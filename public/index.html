@@ -122,6 +122,11 @@
                             <path d="M21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11z"/>
                         </svg>
                     </button>
+                    <button id="music-search-btn" class="control-btn" title="搜尋音樂">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                    </button>
                 </div>
                 
                 <!-- 音量控制 -->
@@ -190,8 +195,13 @@
                         <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
                     </svg>
                     <!-- 歌詞 -->
-                </button>
-            </div>
+                    </button>
+                    <button id="music-search-btn" class="control-btn" title="搜尋音樂">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                    </button>
+                </div>
 
             <!-- 歌詞區域 -->
             <div class="lyrics-container">
@@ -360,6 +370,10 @@
     <div id="playlist-modal" class="modal" style="display: none;">
         <div class="modal-content">
             <h3>播放清單</h3>
+            <div class="search-type-tabs" style="display: flex; gap: 8px; margin-bottom: 12px;">
+                <button class="playlist-tab active" data-tab="queue">播放佇列</button>
+                <button class="playlist-tab" data-tab="my-playlists">我的播放清單</button>
+            </div>
             <div id="playlist-content" class="playlist-content">
                 <div class="loading">載入中...</div>
             </div>
@@ -375,6 +389,56 @@
                 <div class="loading">載入中...</div>
             </div>
             <button id="close-devices-modal" class="close-btn">關閉</button>
+        </div>
+    </div>
+
+    <!-- 音樂搜尋模態框 -->
+    <div id="music-search-modal" class="modal" style="display: none;">
+        <div class="modal-content lyrics-search-modal">
+            <h3>🔍 搜尋音樂</h3>
+            <div class="search-form">
+                <div class="search-input-group">
+                    <input type="text" id="music-search-input" placeholder="搜尋歌曲、歌手、專輯或播放清單..." class="search-input">
+                    <button id="do-music-search-btn" class="search-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="search-type-tabs" style="display: flex; gap: 8px; margin-top: 10px;">
+                    <button class="search-tab active" data-type="track">歌曲</button>
+                    <button class="search-tab" data-type="playlist">播放清單</button>
+                    <button class="search-tab" data-type="album">專輯</button>
+                    <button class="search-tab" data-type="artist">藝人</button>
+                </div>
+            </div>
+            <div id="music-search-loading" class="search-loading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <span>搜尋中...</span>
+            </div>
+            <div id="music-search-results" class="search-results" style="display: none;">
+                <div id="music-results-container" class="results-container"></div>
+            </div>
+            <div class="modal-actions">
+                <button id="close-music-search-modal" class="close-btn">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 播放清單選擇模態框 -->
+    <div id="play-playlist-modal" class="modal" style="display: none;">
+        <div class="modal-content lyrics-search-modal">
+            <h3>📋 選擇播放清單</h3>
+            <div id="play-playlist-loading" class="search-loading">
+                <div class="loading-spinner"></div>
+                <span>載入中...</span>
+            </div>
+            <div id="play-playlist-results" class="search-results" style="display: none;">
+                <div id="play-playlist-container" class="results-container"></div>
+            </div>
+            <div class="modal-actions">
+                <button id="close-play-playlist-modal" class="close-btn">關閉</button>
+            </div>
         </div>
     </div>
 
@@ -606,8 +670,33 @@
     <!-- 使用原始系統但修復自動下載問題 -->
     <!-- <script src="auto-error-logger.js"></script> -->
     
+    <script src="https://sdk.scdn.co/spotify-player.js"></script>
+    <script>
+    // 防止瀏覽器擴充功能（標籤暫停器）注入 inmaintabuse 屬性導致音訊播放中斷
+    (function() {
+        // 立即移除已存在的屬性
+        if (document.body) document.body.removeAttribute('inmaintabuse');
+        // 監聽屬性變化，第一時間移除
+        new MutationObserver(function(mutations) {
+            for (var i = 0; i < mutations.length; i++) {
+                if (mutations[i].attributeName === 'inmaintabuse') {
+                    document.body.removeAttribute('inmaintabuse');
+                }
+            }
+        }).observe(document.body || document.documentElement, { attributes: true, attributeFilter: ['inmaintabuse'] });
+        // 頁面可見時主動恢復播放
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden && window.spotifyWebPlayer && window.spotifyWebPlayer.player) {
+                window.spotifyWebPlayer.player.getCurrentState().then(function(state) {
+                    if (state && state.paused) window.spotifyWebPlayer.player.resume();
+                });
+            }
+        });
+    })();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
     <script src="opencc.js"></script>
+    <script src="spotify-web-player.js"></script>
     
     <!-- 新增功能模塊 -->
     <!-- theme-manager.js 與 mobile-optimizer.js 已依需求移除：
@@ -661,8 +750,8 @@
             const originalAdjustLyricsOffset = window.player.adjustLyricsOffset;
             window.player.adjustLyricsOffset = function(offset) {
                 this.lyricsTimeOffset += offset;
-                // 🔧 修正「歌詞亂跳」：記錄本地剛調整的時間，讓輪詢邏輯短時間內不要拿伺服器的舊值蓋回來
                 this.lastLocalOffsetChangeTime = Date.now();
+                this.localOffsetOverride = true;
                 this.log(`⏰ 歌詞時間調整: ${this.lyricsTimeOffset > 0 ? '+' : ''}${this.lyricsTimeOffset}ms`);
 
                 // 🔧 統一發送：保存歌詞時間調整到永久存儲（這個方法內部已經會
@@ -681,8 +770,8 @@
             const originalResetLyricsOffset = window.player.resetLyricsOffset;
             window.player.resetLyricsOffset = function() {
                 this.lyricsTimeOffset = 0;
-                // 🔧 修正「歌詞亂跳」：同上，記錄本地剛調整的時間
                 this.lastLocalOffsetChangeTime = Date.now();
+                this.localOffsetOverride = false;
                 this.log('⏰ 歌詞時間偏移已重置');
                 
                 // --- 新增：同步到服务器 Session ---
@@ -850,7 +939,7 @@
                         // 🔧 修正：最近本地才調整過的話先不理這裡讀到的值，
                         // 避免跟另一套獨立的偏移儲存系統一樣、把剛調好的值蓋回去
                         const recentlyAdjustedLocallyForSync = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 12000);
-                        if (!recentlyAdjustedLocallyForSync && typeof syncedTrack.lyricsOffset !== 'undefined' && syncedTrack.lyricsOffset !== this.lyricsTimeOffset) {
+                        if (!recentlyAdjustedLocallyForSync && !this.localOffsetOverride && typeof syncedTrack.lyricsOffset !== 'undefined' && syncedTrack.lyricsOffset !== this.lyricsTimeOffset) {
                             this.log(`🔄 從同步伺服器接收到新的時間偏移: ${syncedTrack.lyricsOffset}ms`);
                             this.lyricsTimeOffset = syncedTrack.lyricsOffset;
                             this.updateOffsetDisplay();

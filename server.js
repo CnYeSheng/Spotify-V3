@@ -1081,6 +1081,138 @@ app.post('/api/refresh-token', async (req, res) => {
     }
 });
 
+// Web Playback SDK - Token endpoint for getOAuthToken callback
+app.get('/api/web-player/token', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+
+    const session = await getUserSession(req);
+    if (!session) {
+        return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    // Refresh token if needed (with 1 min grace)
+    if (Date.now() >= session.expiresAt - 60000) {
+        const refreshed = await refreshAccessToken(session, req.sessionId);
+        if (!refreshed) {
+            return res.status(401).json({ error: 'Token refresh failed' });
+        }
+    }
+
+    res.json({ accessToken: session.accessToken });
+});
+
+// Web Playback SDK - Transfer playback to web player device
+app.put('/api/web-player/transfer', async (req, res) => {
+    const session = await getUserSession(req);
+    if (!session) {
+        return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    const { device_id, play } = req.body;
+    if (!device_id) {
+        return res.status(400).json({ error: 'Missing device_id' });
+    }
+
+    if (Date.now() >= session.expiresAt - 60000) {
+        const refreshed = await refreshAccessToken(session, req.sessionId);
+        if (!refreshed) {
+            return res.status(401).json({ error: 'Token refresh failed' });
+        }
+    }
+
+    try {
+        await makeSpotifyAPICall('https://api.spotify.com/v1/me/player', {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${session.accessToken}`,
+                'Content-Type': 'application/json'
+            },
+            data: { device_ids: [device_id], play: play !== false }
+        }, req.sessionId);
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Transfer playback error:', error.response?.data || error.message);
+        res.status(error.response?.status || 500).json({
+            success: false,
+            error: error.response?.data?.error?.message || error.message
+        });
+    }
+});
+
+// Web Playback SDK - Search Spotify
+app.get('/api/search', async (req, res) => {
+    const session = await getUserSession(req);
+    if (!session) {
+        return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    const { q, type = 'track,playlist,album', limit = 20 } = req.query;
+    if (!q) {
+        return res.status(400).json({ error: 'Missing search query' });
+    }
+
+    if (Date.now() >= session.expiresAt - 60000) {
+        const refreshed = await refreshAccessToken(session, req.sessionId);
+        if (!refreshed) {
+            return res.status(401).json({ error: 'Token refresh failed' });
+        }
+    }
+
+    try {
+        const response = await makeSpotifyAPICall(
+            `https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=${type}&limit=${limit}`,
+            {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${session.accessToken}` }
+            },
+            req.sessionId
+        );
+        res.json(response.data);
+    } catch (error) {
+        console.error('Search error:', error.response?.data || error.message);
+        res.status(error.response?.status || 500).json({
+            error: error.response?.data?.error?.message || error.message
+        });
+    }
+});
+
+// Web Playback SDK - Get playlist tracks
+app.get('/api/playlist-tracks/:playlistId', async (req, res) => {
+    const session = await getUserSession(req);
+    if (!session) {
+        return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    const { playlistId } = req.params;
+    const { limit = 100, offset = 0 } = req.query;
+
+    if (Date.now() >= session.expiresAt - 60000) {
+        const refreshed = await refreshAccessToken(session, req.sessionId);
+        if (!refreshed) {
+            return res.status(401).json({ error: 'Token refresh failed' });
+        }
+    }
+
+    try {
+        const response = await makeSpotifyAPICall(
+            `https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=${limit}&offset=${offset}&fields=items(track(id,name,uri,duration_ms,artists,album(images)))`,
+            {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${session.accessToken}` }
+            },
+            req.sessionId
+        );
+        res.json(response.data);
+    } catch (error) {
+        console.error('Get playlist tracks error:', error.response?.data || error.message);
+        res.status(error.response?.status || 500).json({
+            error: error.response?.data?.error?.message || error.message
+        });
+    }
+});
+
 // KV Storage API Endpoints (Bridged to EnhancedStorage)
 
 app.get('/api/kv/status', (req, res) => {
@@ -4439,7 +4571,7 @@ app.put('/api/player/play', async (req, res) => {
         return res.status(401).json({ error: 'Not authenticated' });
     }
     
-    const { uris, device_id } = req.body;
+    const { uris, context_uri, offset, device_id } = req.body;
     const sessionId = req.headers['x-session-id'] || req.query.sessionId;
     
     // Check if token needs refresh
@@ -4452,10 +4584,18 @@ app.put('/api/player/play', async (req, res) => {
     
     try {
         const requestBody = {};
-        if (uris) requestBody.uris = uris;
-        if (device_id) requestBody.device_id = device_id;
+        if (context_uri) {
+            requestBody.context_uri = context_uri;
+        } else if (uris) {
+            requestBody.uris = uris;
+        }
+        if (offset !== undefined) requestBody.offset = offset;
+
+        // device_id 作為 query parameter 傳遞
+        let playUrl = 'https://api.spotify.com/v1/me/player/play';
+        if (device_id) playUrl += `?device_id=${device_id}`;
         
-        await makeSpotifyAPICall('https://api.spotify.com/v1/me/player/play', {
+        await makeSpotifyAPICall(playUrl, {
             method: 'PUT',
             headers: { 
                 'Authorization': `Bearer ${session.accessToken}`,

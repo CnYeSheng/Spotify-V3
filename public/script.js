@@ -81,12 +81,17 @@ class SpotifyLyricsPlayer {
         // 增強的 Session 管理器
         this.sessionManager = null;
         
+        // Web Playback SDK
+        this.webPlayerDeviceId = null;
+        this.isWebPlayerActive = false;
+
         // Podcast 檢測相關
         this.currentContentType = 'music'; // 'music' 或 'podcast'
         
         // 歌詞時間偏移控制
         this.lyricsTimeOffset = 0; // 毫秒，正數代表歌詞提前顯示，負數代表歌詞延後顯示
         this.lastLocalOffsetChangeTime = 0; // 🔧 用於避免輪詢用舊值蓋掉剛調整的偏移量，造成歌詞亂跳
+        this.localOffsetOverride = false; // 本地手動調整過偏移，輪詢不覆蓋
         
         // 歌詞緩存控制
         this.lyricsCache = new Map(); // 內存中的歌詞緩存
@@ -199,21 +204,22 @@ class SpotifyLyricsPlayer {
 
                     if (isReset) {
                         this.log(`🔄 接收重置設定（來自其他分頁）`);
-                        this.lyricsTimeOffset = d.lyricsOffset;
-                        this.lastLocalOffsetChangeTime = Date.now();
-                        this.updateOffsetDisplay();
-                        if (this.currentTrack && this.lyrics.length > 0) {
-                            this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+                        if (!this.localOffsetOverride) {
+                            this.lyricsTimeOffset = d.lyricsOffset;
+                            this.lastLocalOffsetChangeTime = Date.now();
+                            this.updateOffsetDisplay();
+                            if (this.currentTrack && this.lyrics.length > 0) {
+                                this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+                            }
                         }
                         this.checkCurrentTrackWithRateLimit();
                         this.showRemoteControlToast('其他分頁已重置所有歌詞設定');
                     } else {
-                        if (d.lyricsOffset !== undefined) {
+                        if (d.lyricsOffset !== undefined && !this.localOffsetOverride) {
                             this.log(`🔄 接收控制偏移: ${d.lyricsOffset}ms`);
                             this.lyricsTimeOffset = d.lyricsOffset;
                             this.lastLocalOffsetChangeTime = Date.now();
                             this.updateOffsetDisplay();
-                            // 🔧 修正：使用即時進度 + 偏移量，而非只傳入靜態 progress 快照
                             if (this.currentTrack && this.lyrics.length > 0) {
                                 this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
                             }
@@ -264,6 +270,34 @@ class SpotifyLyricsPlayer {
                 }
             };
         }
+
+        // Web Playback SDK 事件監聽
+        window.addEventListener('spotify-web-player-ready', (e) => {
+            this.webPlayerDeviceId = e.detail.deviceId;
+            this.isWebPlayerActive = true;
+            this.log(`🎵 Web Playback SDK 就緒: ${e.detail.deviceId}`);
+            this.showRemoteControlToast('🎵 網頁播放器已就緒');
+
+            // 還原上次的音量到 Web Player
+            const savedVol = localStorage.getItem('spotify_player_volume');
+            if (savedVol !== null) {
+                const vol = parseInt(savedVol);
+                if (!isNaN(vol) && vol >= 0 && vol <= 100) {
+                    window.spotifyWebPlayer.setVolume(vol);
+                }
+            }
+        });
+
+        window.addEventListener('spotify-web-player-state', (e) => {
+            const state = e.detail;
+            if (this.currentTrack) {
+                this.currentTrack.isPlaying = !state.paused;
+                this.currentTrack.progress = state.position;
+                this.currentTrack.duration = state.duration;
+                this.updatePlayButtonState(!state.paused);
+                this.updateProgress();
+            }
+        });
 
         // 初始化自動同步功能
         this.initAutoSync();
@@ -361,16 +395,18 @@ class SpotifyLyricsPlayer {
 
             if (isReset) {
                 this.log(`🔄 應用重置設定（來自其他裝置的控制指令）`);
-                this.lyricsTimeOffset = d.lyricsOffset;
-                this.lastLocalOffsetChangeTime = Date.now();
-                this.updateOffsetDisplay();
-                if (this.currentTrack && this.lyrics.length > 0) {
-                    this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+                if (!this.localOffsetOverride) {
+                    this.lyricsTimeOffset = d.lyricsOffset;
+                    this.lastLocalOffsetChangeTime = Date.now();
+                    this.updateOffsetDisplay();
+                    if (this.currentTrack && this.lyrics.length > 0) {
+                        this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+                    }
                 }
                 this.checkCurrentTrack();
                 if (isFromOtherDevice) this.showRemoteControlToast('其他裝置已重置所有歌詞設定');
             } else {
-                if (d.lyricsOffset !== undefined) {
+                if (d.lyricsOffset !== undefined && !this.localOffsetOverride) {
                     this.log(`🔄 應用控制偏移: ${d.lyricsOffset}ms`);
                     this.lyricsTimeOffset = d.lyricsOffset;
                     this.lastLocalOffsetChangeTime = Date.now();
@@ -1862,7 +1898,36 @@ async initializeStorage() {
         this.volumeSlider?.addEventListener('change', (e) => {
             const volume = parseInt(e.target.value);
             this.setVolume(volume);
+            localStorage.setItem('spotify_player_volume', volume);
         });
+
+        // 從 localStorage 還原上次的音量
+        const savedVolume = localStorage.getItem('spotify_player_volume');
+        if (savedVolume !== null) {
+            const vol = parseInt(savedVolume);
+            if (!isNaN(vol) && vol >= 0 && vol <= 100) {
+                this.volumeSlider.value = vol;
+                this.volumeValue.textContent = `${vol}%`;
+                // 如果 Web Player 已就緒，也套用音量
+                if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
+                    window.spotifyWebPlayer.setVolume(vol);
+                }
+            }
+        }
+
+        // 進度條點擊跳轉
+        const progressBarEl = document.querySelector('.progress-bar');
+        if (progressBarEl) {
+            progressBarEl.addEventListener('click', (e) => {
+                if (!this.currentTrack || !this.currentTrack.duration) return;
+                const rect = progressBarEl.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const percent = clickX / rect.width;
+                const positionMs = Math.round(percent * this.currentTrack.duration);
+                this.seekTo(positionMs);
+            });
+            progressBarEl.style.cursor = 'pointer';
+        }
 
         // 新功能按鈕事件
         this.shuffleBtn?.addEventListener('click', () => {
@@ -1878,11 +1943,33 @@ async initializeStorage() {
         });
 
         this.playlistBtn?.addEventListener('click', () => {
+            // 重置 Tab 到「播放佇列」
+            document.querySelectorAll('.playlist-tab').forEach(t => t.classList.remove('active'));
+            document.querySelector('.playlist-tab[data-tab="queue"]')?.classList.add('active');
             this.showPlaylistModal();
         });
 
         this.devicesBtn?.addEventListener('click', () => {
             this.showDevicesModal();
+        });
+
+        // 音樂搜尋按鈕
+        this.musicSearchBtn = document.getElementById('music-search-btn');
+        this.musicSearchBtn?.addEventListener('click', () => {
+            this.showMusicSearchModal();
+        });
+
+        // 播放清單 Tab 切換
+        document.querySelectorAll('.playlist-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.playlist-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                if (tab.dataset.tab === 'queue') {
+                    this.showPlaylistModal();
+                } else {
+                    this.showBrowsePlaylistsModal();
+                }
+            });
         });
 
         // 增強功能按鈕事件
@@ -1905,6 +1992,16 @@ async initializeStorage() {
 
         this.closeDevicesModalBtn?.addEventListener('click', () => {
             this.devicesModal.style.display = 'none';
+        });
+
+        // 音樂搜尋模態框關閉
+        document.getElementById('close-music-search-modal')?.addEventListener('click', () => {
+            document.getElementById('music-search-modal').style.display = 'none';
+        });
+
+        // 播放清單選擇模態框關閉
+        document.getElementById('close-play-playlist-modal')?.addEventListener('click', () => {
+            document.getElementById('play-playlist-modal').style.display = 'none';
         });
 
         this.closeUserPlaylistsModalBtn?.addEventListener('click', () => {
@@ -3993,12 +4090,9 @@ async initializeStorage() {
         let finalProgress = data.progress;
         
         // 🚀 關鍵：偵測來自伺服器的設定變更（用於跨裝置同步）
-        // 🔧 修正：如果這台裝置自己剛剛才調整過偏移量，暫時忽略輪詢抓到的值。
-        // 原本沒有這個保護，本地調整後、伺服器端還沒來得及存好最新值前，
-        // 剛好輪詢到舊值就會被這裡誤判成「其他裝置改的」而蓋回去，
-        // 下次輪詢抓到新值又跳回來——歌詞高亮就會跟著忽前忽後地亂跳。
-        const recentlyAdjustedLocally = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 12000);
-        if (data.lyricsOffset !== undefined && !recentlyAdjustedLocally) {
+        // 🔧 修正：如果這台裝置自己調整過偏移量，永遠不要讓輪詢的伺服器值蓋回去。
+        // 本地調整優先於伺服器值，直到切換歌曲才重置。
+        if (data.lyricsOffset !== undefined && !this.localOffsetOverride) {
             // 如果伺服器的偏移與本地不同，且當前沒有正在手動調整，則同步
             if (Math.abs(data.lyricsOffset - this.lyricsTimeOffset) > 100) {
                 this.log(`🔄 偵測到來自伺服器的偏移變更: ${data.lyricsOffset}ms`);
@@ -4097,6 +4191,7 @@ async initializeStorage() {
         
                 // 触发歌曲切换动画
                 if (isNewTrack) {
+                    this.localOffsetOverride = false;
                     this.triggerSongChangeAnimation();
                     
                     // 廣播歌曲變化給控制台和其他分頁
@@ -4386,7 +4481,10 @@ async initializeStorage() {
         }
         
         // 更新設備信息
-        if (this.currentTrack.device && this.deviceInfo) {
+        if (this.isWebPlayerActive) {
+            this.deviceName.textContent = '🎵 網頁播放器';
+            this.deviceInfo.style.display = 'block';
+        } else if (this.currentTrack.device && this.deviceInfo) {
             this.deviceName.textContent = `${this.currentTrack.device.name} (${this.currentTrack.device.type})`;
             this.deviceInfo.style.display = 'block';
             
@@ -4572,7 +4670,7 @@ async loadLyrics() {
                 // 如果剛好在使用者手動調整之後又被觸發，會用這裡讀回來的舊值
                 // 把剛調好的覆蓋掉。只有在「最近沒有手動調整過」時才套用。
                 const recentlyAdjustedLocally = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 12000);
-                if (!recentlyAdjustedLocally) {
+                if (!recentlyAdjustedLocally && !this.localOffsetOverride) {
                     const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(this.currentTrack);
                     this.lyricsTimeOffset = savedOffset || 0;
                     this.updateOffsetDisplay();
@@ -4603,6 +4701,18 @@ async loadLyrics() {
         this.lyrics = this.nextSongLyrics;
         this.lyricsType = this.nextSongLyricsType;
         this.currentLyricsTrackId = this.currentTrack.id;
+
+        // 🔧 修正：預加載歌詞也要載入時間偏移
+        if (!this.localOffsetOverride && window.lyricsStorageManager) {
+            try {
+                const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(this.currentTrack);
+                if (savedOffset !== undefined && savedOffset !== null) {
+                    this.lyricsTimeOffset = savedOffset;
+                    this.updateOffsetDisplay();
+                }
+            } catch (e) {}
+        }
+
         this.displayLyrics();
         this.updateStatus('lyrics', true);
         
@@ -4775,7 +4885,7 @@ async loadLyrics() {
                         // ✨ 关键：载入保存的时间偏移
                         // 🔧 修正：同上，最近手動調整過就不要被這裡讀回來的舊值蓋掉
                         const recentlyAdjustedLocally2 = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 12000);
-                        if (!recentlyAdjustedLocally2) {
+                        if (!recentlyAdjustedLocally2 && !this.localOffsetOverride) {
                             const savedOffset = await window.lyricsStorageManager
                                 .getLyricsTimeOffset(this.currentTrack);
                             this.lyricsTimeOffset = savedOffset || 0;
@@ -5267,9 +5377,16 @@ async loadLyrics() {
     // 调整歌词时间偏移
 adjustLyricsOffset(offset) {
     this.lyricsTimeOffset += offset;
+    this.lastLocalOffsetChangeTime = Date.now();
+    this.localOffsetOverride = true;
     this.showOffsetMessage();
     console.log(`⏰ 歌词时间偏移: ${this.lyricsTimeOffset}ms`);
     
+    // 立即更新歌詞高亮顯示
+    if (this.lyrics && this.lyrics.length > 0) {
+        this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+    }
+
     // 廣播到其他分頁
     if (this.controlChannel) {
         this.controlChannel.postMessage({ 
@@ -5290,8 +5407,15 @@ adjustLyricsOffset(offset) {
 // 重置歌词时间偏移
 resetLyricsOffset() {
     this.lyricsTimeOffset = 0;
+    this.lastLocalOffsetChangeTime = Date.now();
+    this.localOffsetOverride = false;
     this.showOffsetMessage();
     console.log('⏰ 歌词时间偏移已重置');
+    
+    // 立即更新歌詞高亮顯示
+    if (this.lyrics && this.lyrics.length > 0) {
+        this.updateLyricsHighlight(this.getCurrentProgress());
+    }
     
     // 廣播到其他分頁
     if (this.controlChannel) {
@@ -6267,7 +6391,28 @@ showOffsetMessage() {
         this.ensureAlbumBackgroundVisible();
         this.ensurePlayerSectionVisible();
 
-        // 發送API請求
+        // 使用 Web Playback SDK（如果可用且設備是當前活躍設備）
+        if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
+            try {
+                if (currentIsPlaying) {
+                    await window.spotifyWebPlayer.pause();
+                } else {
+                    // Try resume first (works if track is paused on this device)
+                    const resumed = await window.spotifyWebPlayer.play();
+                    if (!resumed) {
+                        // If resume fails (playback fully stopped), transfer via API
+                        this.log('⚠️ SDK resume 失敗，嘗試透過 API 在 Web Player 上開始播放');
+                        await this._startPlaybackOnWebPlayer();
+                    }
+                }
+                this.log('✅ Web Playback SDK 播放控制成功');
+                return;
+            } catch (sdkError) {
+                this.log(`⚠️ Web Playback SDK 失敗: ${sdkError.message}，回退到 API`);
+            }
+        }
+
+        // 發送API請求（回退方案）
         try {
             const endpoint = currentIsPlaying ? '/api/player/pause' : '/api/player/play';
             const response = await fetch(`${this.apiBase}${endpoint}`, {
@@ -6304,6 +6449,31 @@ showOffsetMessage() {
         this.playPauseDebounce = setTimeout(() => {
             this.sendPlayPauseRequest();
         }, 200);
+    }
+
+    async _startPlaybackOnWebPlayer() {
+        if (!this.webPlayerDeviceId || !this.sessionId) return;
+
+        try {
+            // Transfer playback to web player, then start playing
+            const transferRes = await fetch('/api/web-player/transfer', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                credentials: 'same-origin',
+                body: JSON.stringify({ device_id: this.webPlayerDeviceId, play: true })
+            });
+
+            if (!transferRes.ok) {
+                // Try the general transfer endpoint
+                await fetch('/api/player/transfer', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                    body: JSON.stringify({ device_ids: [this.webPlayerDeviceId], play: true })
+                });
+            }
+        } catch (e) {
+            this.log(`❌ 啟動 Web Player 播放失敗: ${e.message}`);
+        }
     }
 
     async sendPlayPauseRequest() {
@@ -6355,6 +6525,19 @@ showOffsetMessage() {
 
     async sendPreviousRequest() {
         this.recordUserAction();
+
+        // 使用 Web Playback SDK（如果可用）
+        if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
+            try {
+                await window.spotifyWebPlayer.previousTrack();
+                this.log('✅ Web Playback SDK 上一首成功');
+                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1000);
+                return;
+            } catch (sdkError) {
+                this.log(`⚠️ Web Playback SDK 上一首失敗: ${sdkError.message}，回退到 API`);
+            }
+        }
+
         try {
             const response = await fetch('/api/playback/previous', {
                 method: 'POST',
@@ -6390,6 +6573,19 @@ showOffsetMessage() {
 
     async sendNextRequest() {
         this.recordUserAction();
+
+        // 使用 Web Playback SDK（如果可用）
+        if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
+            try {
+                await window.spotifyWebPlayer.nextTrack();
+                this.log('✅ Web Playback SDK 下一首成功');
+                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1000);
+                return;
+            } catch (sdkError) {
+                this.log(`⚠️ Web Playback SDK 下一首失敗: ${sdkError.message}，回退到 API`);
+            }
+        }
+
         try {
             const response = await fetch('/api/playback/next', {
                 method: 'POST',
@@ -6425,6 +6621,17 @@ showOffsetMessage() {
     }
 
     async sendVolumeRequest(volume) {
+        // 使用 Web Playback SDK（如果可用）
+        if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
+            try {
+                await window.spotifyWebPlayer.setVolume(volume);
+                console.log(`Web Player 音量設置為 ${volume}%`);
+                return;
+            } catch (sdkError) {
+                this.log(`⚠️ Web Playback SDK 音量失敗: ${sdkError.message}，回退到 API`);
+            }
+        }
+
         try {
             const response = await fetch('/api/playback/volume', {
                 method: 'POST',
@@ -6459,6 +6666,18 @@ showOffsetMessage() {
     }
 
     async sendSetVolumeRequest(volume) {
+        // 使用 Web Playback SDK（如果可用）
+        if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
+            try {
+                await window.spotifyWebPlayer.setVolume(volume);
+                console.log(`Web Player 音量設置為 ${volume}%`);
+                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1000);
+                return;
+            } catch (sdkError) {
+                this.log(`⚠️ Web Playback SDK 音量失敗: ${sdkError.message}，回退到 API`);
+            }
+        }
+
         try {
             const response = await fetch('/api/playback/volume', {
                 method: 'POST',
@@ -6479,6 +6698,45 @@ showOffsetMessage() {
         } catch (error) {
             console.error('音量設置請求失敗:', error);
         }
+    }
+
+    seekTo(positionMs) {
+        if (!this.currentTrack) return;
+
+        // 只有當 Web Player 是當前播放設備時才用 SDK seek
+        const isWebDeviceActive = this.isWebPlayerActive &&
+            this.webPlayerDeviceId &&
+            this.currentTrack.device &&
+            this.currentTrack.device.id === this.webPlayerDeviceId;
+
+        if (isWebDeviceActive && window.spotifyWebPlayer?.player) {
+            window.spotifyWebPlayer.seek(positionMs).then(success => {
+                if (success) {
+                    this.currentTrack.progress = positionMs;
+                    this.currentTrack.lastUpdated = Date.now();
+                    this.updateProgress();
+                    this.updateLyricsHighlight(positionMs + this.lyricsTimeOffset);
+                }
+            });
+            return;
+        }
+
+        // 用 API seek（適用於所有設備）
+        fetch('/api/playback/seek', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Session-Id': this.sessionId
+            },
+            body: JSON.stringify({ position_ms: positionMs, sessionId: this.sessionId })
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                this.currentTrack.progress = positionMs;
+                this.currentTrack.lastUpdated = Date.now();
+                this.updateProgress();
+                this.updateLyricsHighlight(positionMs + this.lyricsTimeOffset);
+            }
+        }).catch(e => this.log(`❌ Seek failed: ${e.message}`));
     }
 
     toggleShuffle() {
@@ -6989,12 +7247,7 @@ showOffsetMessage() {
         this.playlistModal.style.display = 'flex';
         this.playlistContent.innerHTML = '<div class="loading">載入中...</div>';
 
-        // 優先使用已獲取的隊列數據
-        if (this.currentTrack?.queue && this.currentTrack.queue.length > 0) {
-            this.displayPlaylist(this.currentTrack.queue);
-            return;
-        }
-
+        // 永遠從 API 獲取最新隊列，不使用快取
         try {
             const headers = {};
             if (this.sessionId) {
@@ -7039,6 +7292,313 @@ showOffsetMessage() {
     }
 
     // 執行靜默 Session 檢查（降低頻率，不顯示動畫）
+    // ==================== 音樂搜尋功能 ====================
+    showMusicSearchModal() {
+        const modal = document.getElementById('music-search-modal');
+        modal.style.display = 'flex';
+        const input = document.getElementById('music-search-input');
+        input.value = '';
+        input.focus();
+
+        // 綁定搜尋按鈕
+        const searchBtn = document.getElementById('do-music-search-btn');
+        searchBtn.onclick = () => this._performMusicSearch();
+
+        // 綁定 Enter 鍵
+        input.onkeydown = (e) => {
+            if (e.key === 'Enter') this._performMusicSearch();
+        };
+
+        // 綁定 Tab 切換
+        document.querySelectorAll('.search-tab').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('.search-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                if (input.value.trim()) this._performMusicSearch();
+            };
+        });
+    }
+
+    async _performMusicSearch() {
+        const input = document.getElementById('music-search-input');
+        const query = input.value.trim();
+        if (!query) return;
+
+        const loading = document.getElementById('music-search-loading');
+        const results = document.getElementById('music-search-results');
+        const container = document.getElementById('music-results-container');
+
+        loading.style.display = 'flex';
+        results.style.display = 'none';
+
+        const activeTab = document.querySelector('.search-tab.active');
+        const searchType = activeTab?.dataset.type || 'track';
+
+        try {
+            const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&type=${searchType}&limit=20`, {
+                headers: { 'X-Session-Id': this.sessionId }
+            });
+
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            loading.style.display = 'none';
+            results.style.display = 'block';
+
+            if (searchType === 'track') {
+                this._renderSearchTracks(container, data.tracks?.items || []);
+            } else if (searchType === 'playlist') {
+                this._renderSearchPlaylists(container, data.playlists?.items || []);
+            } else if (searchType === 'album') {
+                this._renderSearchAlbums(container, data.albums?.items || []);
+            } else if (searchType === 'artist') {
+                this._renderSearchArtists(container, data.artists?.items || []);
+            }
+        } catch (e) {
+            loading.style.display = 'none';
+            container.innerHTML = `<div style="padding: 16px; color: var(--text-secondary);">搜尋失敗: ${e.message}</div>`;
+            results.style.display = 'block';
+        }
+    }
+
+    _renderSearchTracks(container, tracks) {
+        if (!tracks.length) {
+            container.innerHTML = '<div style="padding: 16px; color: var(--text-secondary);">沒有找到歌曲</div>';
+            return;
+        }
+        container.innerHTML = tracks.map(t => {
+            const artists = t.artists?.map(a => a.name).join(', ') || '';
+            const img = t.album?.images?.[2]?.url || t.album?.images?.[0]?.url || '';
+            return `
+            <div class="search-result-item" data-uri="spotify:track:${t.id}" data-track='${JSON.stringify({ id: t.id, name: t.name, artists: t.artists, album: t.album, duration_ms: t.duration_ms }).replace(/'/g, "&#39;")}'>
+                ${img ? `<img src="${img}" alt="">` : '<div style="width:48px;height:48px;background:#333;border-radius:4px;display:flex;align-items:center;justify-content:center;">🎵</div>'}
+                <div class="search-result-info">
+                    <div class="search-result-title">${this.escapeHtml(t.name)}</div>
+                    <div class="search-result-subtitle">${this.escapeHtml(artists)} · ${this.escapeHtml(t.album?.name || '')}</div>
+                </div>
+                <button class="search-result-play" title="播放">▶</button>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('.search-result-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const uri = item.dataset.uri;
+                this._playSearchItem(uri, 'track');
+            });
+        });
+    }
+
+    _renderSearchPlaylists(container, playlists) {
+        if (!playlists.length) {
+            container.innerHTML = '<div style="padding: 16px; color: var(--text-secondary);">沒有找到播放清單</div>';
+            return;
+        }
+        container.innerHTML = playlists.filter(p => p).map(p => {
+            const img = p.images?.[0]?.url || '';
+            return `
+            <div class="search-result-item" data-uri="spotify:playlist:${p.id}" data-name="${this.escapeHtml(p.name)}">
+                ${img ? `<img src="${img}" alt="">` : '<div style="width:48px;height:48px;background:#333;border-radius:4px;display:flex;align-items:center;justify-content:center;">📋</div>'}
+                <div class="search-result-info">
+                    <div class="search-result-title">${this.escapeHtml(p.name)}</div>
+                    <div class="search-result-subtitle">${p.tracks?.total || 0} 首 · by ${this.escapeHtml(p.owner?.display_name || '')}</div>
+                </div>
+                <button class="search-result-play" title="播放">▶</button>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('.search-result-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const uri = item.dataset.uri;
+                this._playSearchItem(uri, 'playlist');
+            });
+        });
+    }
+
+    _renderSearchAlbums(container, albums) {
+        if (!albums.length) {
+            container.innerHTML = '<div style="padding: 16px; color: var(--text-secondary);">沒有找到專輯</div>';
+            return;
+        }
+        container.innerHTML = albums.filter(a => a).map(a => {
+            const img = a.images?.[0]?.url || '';
+            const artists = a.artists?.map(ar => ar.name).join(', ') || '';
+            return `
+            <div class="search-result-item" data-uri="spotify:album:${a.id}">
+                ${img ? `<img src="${img}" alt="">` : '<div style="width:48px;height:48px;background:#333;border-radius:4px;display:flex;align-items:center;justify-content:center;">💿</div>'}
+                <div class="search-result-info">
+                    <div class="search-result-title">${this.escapeHtml(a.name)}</div>
+                    <div class="search-result-subtitle">${this.escapeHtml(artists)} · ${a.total_tracks || 0} 首</div>
+                </div>
+                <button class="search-result-play" title="播放">▶</button>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('.search-result-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const uri = item.dataset.uri;
+                this._playSearchItem(uri, 'album');
+            });
+        });
+    }
+
+    _renderSearchArtists(container, artists) {
+        if (!artists.length) {
+            container.innerHTML = '<div style="padding: 16px; color: var(--text-secondary);">沒有找到藝人</div>';
+            return;
+        }
+        container.innerHTML = artists.filter(a => a).map(a => {
+            const img = a.images?.[0]?.url || '';
+            return `
+            <div class="search-result-item" data-uri="spotify:artist:${a.id}">
+                ${img ? `<img src="${img}" alt="" style="border-radius:50%;">` : '<div style="width:48px;height:48px;background:#333;border-radius:50%;display:flex;align-items:center;justify-content:center;">🎤</div>'}
+                <div class="search-result-info">
+                    <div class="search-result-title">${this.escapeHtml(a.name)}</div>
+                    <div class="search-result-subtitle">藝人 · ${a.followers?.total?.toLocaleString() || 0} 位粉絲</div>
+                </div>
+                <button class="search-result-play" title="播放">▶</button>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('.search-result-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const uri = item.dataset.uri;
+                this._playSearchItem(uri, 'artist');
+            });
+        });
+    }
+
+    async _playSearchItem(contextUri, type) {
+        if (!this.isPremium) {
+            this.showPremiumRequiredMessage('播放功能需要 Spotify Premium');
+            return;
+        }
+
+        // 構建請求體
+        const body = { context_uri: contextUri };
+
+        // 只有當 Web Player 是當前活躍設備時才指定 device_id
+        if (this.isWebPlayerActive && this.webPlayerDeviceId &&
+            this.currentTrack?.device?.id === this.webPlayerDeviceId) {
+            body.device_id = this.webPlayerDeviceId;
+        }
+
+        try {
+            const res = await fetch('/api/player/play', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                body: JSON.stringify(body)
+            });
+
+            const data = await res.json().catch(() => ({}));
+
+            if (res.ok) {
+                document.getElementById('music-search-modal').style.display = 'none';
+                this.showSuccessMessage('🎵 開始播放');
+                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1500);
+            } else if (res.status === 400 && data.details?.includes('Device not found')) {
+                // Web Player 設備不在線，嘗試轉移後再播放
+                this.log('⚠️ 設備不在線，嘗試轉移播放...');
+                if (this.isWebPlayerActive && this.webPlayerDeviceId) {
+                    await fetch('/api/web-player/transfer', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                        body: JSON.stringify({ device_id: this.webPlayerDeviceId, play: true })
+                    });
+                    // 轉移後再嘗試播放
+                    await fetch('/api/player/play', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                        body: JSON.stringify({ context_uri: contextUri })
+                    });
+                    document.getElementById('music-search-modal').style.display = 'none';
+                    this.showSuccessMessage('🎵 已轉移到網頁播放器');
+                    setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1500);
+                } else {
+                    this.showErrorMessage('沒有可用的播放設備，請先在 Spotify 中開始播放');
+                }
+            } else {
+                this.showErrorMessage(data.error || data.details || `播放失敗 (${res.status})`);
+            }
+        } catch (e) {
+            this.showErrorMessage('播放失敗');
+        }
+    }
+
+    // ==================== 瀏覽播放清單功能 ====================
+    async showBrowsePlaylistsModal() {
+        const content = document.getElementById('playlist-content');
+        content.innerHTML = '<div class="loading">載入播放清單中...</div>';
+
+        try {
+            const res = await fetch('/api/playlists', {
+                headers: { 'X-Session-Id': this.sessionId }
+            });
+
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const playlists = data.playlists || [];
+
+            if (!playlists.length) {
+                content.innerHTML = '<div class="loading">沒有找到播放清單</div>';
+                return;
+            }
+
+            content.innerHTML = playlists.map(p => `
+                <div class="playlist-browse-item" data-playlist-id="${p.id}">
+                    ${p.image ? `<img src="${p.image}" alt="">` : '<div style="width:48px;height:48px;background:#333;border-radius:4px;display:flex;align-items:center;justify-content:center;">📋</div>'}
+                    <div class="playlist-browse-info">
+                        <div class="playlist-browse-name">${this.escapeHtml(p.name)}</div>
+                        <div class="playlist-browse-meta">${p.tracks} 首歌曲</div>
+                    </div>
+                    <button class="playlist-browse-play" title="播放此播放清單">▶</button>
+                </div>
+            `).join('');
+
+            content.querySelectorAll('.playlist-browse-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const playlistId = item.dataset.playlistId;
+                    this._playPlaylistContext(playlistId);
+                });
+            });
+        } catch (e) {
+            content.innerHTML = `<div class="loading">載入失敗: ${e.message}</div>`;
+        }
+    }
+
+    async _playPlaylistContext(playlistId) {
+        if (!this.isPremium) {
+            this.showPremiumRequiredMessage('播放功能需要 Spotify Premium');
+            return;
+        }
+
+        const contextUri = `spotify:playlist:${playlistId}`;
+        const body = { context_uri: contextUri };
+
+        if (this.isWebPlayerActive && this.webPlayerDeviceId &&
+            this.currentTrack?.device?.id === this.webPlayerDeviceId) {
+            body.device_id = this.webPlayerDeviceId;
+        }
+
+        try {
+            const res = await fetch('/api/player/play', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                body: JSON.stringify(body)
+            });
+
+            if (res.ok) {
+                this.playlistModal.style.display = 'none';
+                this.showSuccessMessage('🎵 開始播放播放清單');
+                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1500);
+            } else {
+                const err = await res.json().catch(() => ({}));
+                this.showErrorMessage(err.error || err.details || '播放播放清單失敗');
+            }
+        } catch (e) {
+            this.showErrorMessage('播放播放清單失敗');
+        }
+    }
+
     async performQuietSessionCheck() {
         if (!this.sessionId) {
             this.log('⚠️ 沒有 sessionId，跳過靜默檢查');
@@ -7079,14 +7639,20 @@ showOffsetMessage() {
         return;
     }
 
+    // 如果有 context（歌單/專輯），添加「播放整個歌單」按鈕
+    let contextHtml = '';
+    if (this.currentTrack?.context?.uri) {
+        const ctxName = this.currentTrack.context.name || this.currentTrack.context.type;
+        contextHtml = `<button class="playlist-play-all-btn" data-context-uri="${this.currentTrack.context.uri}">▶ 播放「${this.escapeHtml(ctxName)}」</button>`;
+    }
+
     const playlistHTML = tracks.map((track, index) => {
-        // ✅ 正確解析 artists 與 album images
         const artistNames = track.artists?.map(a => a.name).join(', ') || '';
         const imageUrl = track.image || track.album?.images?.[0]?.url || null;
         
 
         return `
-        <div class="playlist-item ${track.id === this.currentTrack?.id ? 'current' : ''}" data-track-id="${track.id}">
+        <div class="playlist-item ${track.id === this.currentTrack?.id ? 'current' : ''}" data-track-id="${track.id}" data-index="${index}">
             ${imageUrl ? 
                 `<img src="${imageUrl}" alt="${track.name}" 
                       style="width: 48px; height: 48px; object-fit: cover; border-radius: 4px; margin-right: 12px;"
@@ -7103,18 +7669,68 @@ showOffsetMessage() {
         </div>`;
     }).join('');
 
-        this.playlistContent.innerHTML = playlistHTML;
+        this.playlistContent.innerHTML = contextHtml + playlistHTML;
 
+        // 「播放整個歌單」按鈕
+        this.playlistContent.querySelector('.playlist-play-all-btn')?.addEventListener('click', (e) => {
+            const contextUri = e.currentTarget.dataset.contextUri;
+            if (contextUri) {
+                this._playPlaylistContextUri(contextUri);
+            }
+        });
+
+        // 點擊單首歌曲：如果有 context，播放 context 並跳到該位置；否則只播放該首
         this.playlistContent.querySelectorAll('.playlist-item').forEach(item => {
             item.addEventListener('click', () => {
                 const trackId = item.dataset.trackId;
+                const index = parseInt(item.dataset.index);
                 if (trackId && trackId !== 'undefined') {
-                    this.playTrack(trackId);
+                    if (this.currentTrack?.context?.uri) {
+                        this._playPlaylistContextUri(this.currentTrack.context.uri, index);
+                    } else {
+                        this.playTrack(trackId);
+                    }
                 } else {
                     this.showErrorMessage('無法播放此歌曲：歌曲ID無效');
                 }
             });
         });
+    }
+
+    async _playPlaylistContextUri(contextUri, startIndex) {
+        if (!this.isPremium) {
+            this.showPremiumRequiredMessage('播放功能需要 Spotify Premium');
+            return;
+        }
+
+        const body = { context_uri: contextUri };
+        if (typeof startIndex === 'number' && startIndex >= 0) {
+            body.offset = { position: startIndex };
+        }
+
+        // 只有當 Web Player 是當前活躍設備時才指定 device_id
+        if (this.isWebPlayerActive && this.webPlayerDeviceId &&
+            this.currentTrack?.device?.id === this.webPlayerDeviceId) {
+            body.device_id = this.webPlayerDeviceId;
+        }
+
+        try {
+            const res = await fetch('/api/player/play', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                body: JSON.stringify(body)
+            });
+            if (res.ok) {
+                this.playlistModal.style.display = 'none';
+                this.showSuccessMessage('🎵 開始播放');
+                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1500);
+            } else {
+                const err = await res.json().catch(() => ({}));
+                this.showErrorMessage(err.error || '播放失敗');
+            }
+        } catch (e) {
+            this.showErrorMessage('播放失敗');
+        }
     }
 
     async showDevicesModal() {
@@ -7148,12 +7764,28 @@ showOffsetMessage() {
     }
 
     displayDevices(devices) {
-        if (!devices || devices.length === 0) {
+        // 如果 Web Playback SDK 已就緒，添加網頁播放器選項
+        let allDevices = devices || [];
+        if (this.isWebPlayerActive && this.webPlayerDeviceId) {
+            const webPlayerDevice = {
+                id: this.webPlayerDeviceId,
+                name: '🎵 此瀏覽器 (網頁播放器)',
+                type: 'Computer',
+                is_active: false,
+                volume_percent: 50
+            };
+            // 檢查是否已在列表中
+            if (!allDevices.some(d => d.id === this.webPlayerDeviceId)) {
+                allDevices.unshift(webPlayerDevice);
+            }
+        }
+
+        if (allDevices.length === 0) {
             this.devicesContent.innerHTML = '<div class="loading">沒有可用設備</div>';
             return;
         }
 
-        const devicesHTML = devices.map(device => `
+        const devicesHTML = allDevices.map(device => `
             <div class="device-item ${device.is_active ? 'active' : ''}" data-device-id="${device.id}">
                 <div class="device-icon">
                     ${this.getDeviceIcon(device.type)}
@@ -7194,6 +7826,22 @@ showOffsetMessage() {
         if (!this.isPremium) {
             this.showPremiumRequiredMessage('設備投放功能需要 Spotify Premium');
             return;
+        }
+
+        // 如果目標是 Web Playback SDK 設備，使用 SDK 方式轉移
+        if (deviceId === this.webPlayerDeviceId && window.spotifyWebPlayer) {
+            try {
+                const success = await window.spotifyWebPlayer.transferPlayback(true);
+                if (success) {
+                    this.devicesModal.style.display = 'none';
+                    this.isWebPlayerActive = true;
+                    this.showSuccessMessage('✅ 已切換到網頁播放器');
+                    setTimeout(() => this.checkCurrentTrackWithRateLimit(), 2000);
+                    return;
+                }
+            } catch (e) {
+                this.log(`⚠️ Web Player 轉移失敗: ${e.message}`);
+            }
         }
 
         try {

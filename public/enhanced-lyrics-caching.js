@@ -85,14 +85,30 @@ function initEnhancedLyricsCaching() {
         // 先檢查增強緩存
         const cachedLyrics = this.getEnhancedCachedLyrics(this.currentTrack);
         if (cachedLyrics) {
-            // ⚠️ 重要修正：必須先設置實例屬性，因为 displayLyrics 不接受參數
+            // 🔧 關鍵：先載入偏移量，再顯示歌詞。
+            // 原本先 displayLyrics() 再 async 讀 offset，中間會有 1-2 幀
+            // 用 offset=0 渲染，造成歌詞「跳一下」。
+            if (!this.localOffsetOverride && window.lyricsStorageManager) {
+                try {
+                    const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(this.currentTrack);
+                    if (savedOffset !== undefined && savedOffset !== null) {
+                        this.lyricsTimeOffset = savedOffset;
+                        this.updateOffsetDisplay();
+                    }
+                } catch (e) {
+                    this.log(`⚠️ 從快取載入歌詞時讀取偏移失敗: ${e.message}`);
+                }
+            }
+
             this.lyrics = cachedLyrics.lyrics;
             this.lyricsType = cachedLyrics.lyricsType;
-            this.currentLyricsTrackId = this.currentTrack.id; // 確保ID匹配
-            
-            this.displayLyrics(); // 調用無參數版本
-            this.log(`⚡ 從增強緩存載入歌詞: ${this.currentTrack.name}`);
-            this.updateStatus('lyrics', true); // 更新狀態指示器
+            this.currentLyricsTrackId = this.currentTrack.id;
+
+            this.displayLyrics();
+            // 立即用正確的偏移量高亮，避免等到下一幀才套用
+            this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+            this.log(`⚡ 從增強緩存載入歌詞: ${this.currentTrack.name} (偏移: ${this.lyricsTimeOffset}ms)`);
+            this.updateStatus('lyrics', true);
             return;
         }
         
