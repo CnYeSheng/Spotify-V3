@@ -1371,6 +1371,10 @@ body {
 
 /* 無音樂播放狀態 */
 .no-music-section {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
     text-align: center;
 }
 

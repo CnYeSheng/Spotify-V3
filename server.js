@@ -709,6 +709,17 @@ app.get('/api/current-track', async (req, res) => {
                 await trackSongChange(sessionId, null, user.id);
             }
 
+            // 如果有暫存的歌曲資料（暫停狀態），保留顯示最後一首歌
+            if (session.currentTrackCache && session.currentTrackCache.data && session.currentTrackCache.data.name) {
+                const cachedTrack = session.currentTrackCache.data;
+                const responseData = {
+                    ...cachedTrack,
+                    isPlaying: false,
+                    progress: cachedTrack.progress || 0
+                };
+                return res.json(responseData);
+            }
+
             const responseData = { 
                 isPlaying: false,
                 name: null,
@@ -726,13 +737,6 @@ app.get('/api/current-track', async (req, res) => {
         const track = data.item;
         const device = data.device;
         const user = userResponse.data;
-        
-        // 調試：記錄 Spotify API 返回的 context 資訊
-        console.log(`🔍 Spotify API context:`, data.context ? {
-            type: data.context.type,
-            uri: data.context.uri,
-            href: data.context.href
-        } : 'null');
 
         // Fetch saved settings for this track (using userId for synchronization)
         const savedSettings = await enhancedStorage.getSongSettings(user.id, track.id) || {};
@@ -786,13 +790,6 @@ app.get('/api/current-track', async (req, res) => {
                 ? (savedSettings.updated_at || savedSettings.updatedAt || savedSettings.lastModified || 0)
                 : 0
         };
-        
-        // 調試：記錄 context 資訊
-        if (currentTrack.context) {
-            console.log(`📀 Context returned: type=${currentTrack.context.type}, name=${currentTrack.context.name}, uri=${currentTrack.context.uri}`);
-        } else {
-            console.log(`⚠️ No context in response`);
-        }
         
         // Save to cache
         session.currentTrackCache = {
@@ -876,8 +873,16 @@ app.get('/api/current-track', async (req, res) => {
 });
 
 // 輔助函數：清除該使用者的所有會話快取
+const _invalidateUserCacheCooldown = new Map();
 async function invalidateUserCache(userId) {
     if (!userId) {return;}
+    
+    // 冷卻：同一用戶 2 秒內不重複觸發
+    const now = Date.now();
+    const lastCall = _invalidateUserCacheCooldown.get(userId) || 0;
+    if (now - lastCall < 2000) return;
+    _invalidateUserCacheCooldown.set(userId, now);
+    
     console.log(`🧹 清除使用者 ${userId} 的所有會話快取以進行同步`);
     
     // Increment settings version for cross-device sync
@@ -3243,15 +3248,6 @@ app.get('/api/player/queue', async (req, res) => {
         }
         
         const rawQueue = response.data.queue.slice(0, 20);
-        console.log(`🎵 原始Queue數據 (${rawQueue.length}首):`, rawQueue.slice(0, 2).map(track => ({
-            id: track.id,
-            name: track.name, 
-            hasArtists: !!track.artists,
-            artistsLength: track.artists?.length,
-            hasAlbum: !!track.album,
-            hasImages: !!track.album?.images?.length,
-            firstImage: track.album?.images?.[0]?.url
-        })));
         
         const queue = rawQueue.map((track, index) => {
             // 修復：確保正確處理藝術家和封面信息
@@ -3268,34 +3264,11 @@ app.get('/api/player/queue', async (req, res) => {
                 artist: artistNames,
                 image: imageUrl,
                 duration: track.duration_ms,
-                // 添加更多詳細信息
                 artists: artists,
                 album: album
             };
             
-            // 調試：記錄前幾首歌的處理結果
-            if (index < 3) {
-                console.log(`🎯 處理後的Track ${index + 1}:`, {
-                    name: trackData.name,
-                    artist: trackData.artist,
-                    hasImage: !!trackData.image,
-                    imageUrl: trackData.image?.substring(0, 60) || 'NO_IMAGE'
-                });
-            }
-            
             return trackData;
-        });
-        
-        // 🚨 最終數據驗證：確保發送給前端的數據完整
-        console.log('🎯 即將發送到前端的Queue數據驗證:', {
-            隊列長度: queue.length,
-            前3首詳情: queue.slice(0, 3).map((track, i) => ({
-                序號: i + 1,
-                歌曲名: track.name,
-                歌手: track.artist,
-                有圖片: !!track.image,
-                圖片預覽: track.image ? track.image.substring(0, 50) + '...' : 'NO_IMAGE'
-            }))
         });
         
         const nextTrack = queue[0] || null;
@@ -4701,7 +4674,8 @@ app.put('/api/player/play', async (req, res) => {
         res.status(error.response?.status || 500).json({ 
             success: false, 
             error: 'Failed to play track',
-            details: error.response?.data?.error?.message || error.message
+            details: error.response?.data?.error?.message || error.message,
+            reason: error.response?.data?.error?.reason || null
         });
     }
 });

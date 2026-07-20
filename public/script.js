@@ -171,6 +171,9 @@ class SpotifyLyricsPlayer {
         this.checkAuthStatus();
         this.startAutoLoginTimer();
         
+        // 初始化系統媒體傳輸控制
+        this.setupMediaSession();
+        
         // 初始化偏移顯示
         this.updateOffsetDisplay();
         
@@ -1716,7 +1719,6 @@ async initializeStorage() {
         // 區域元素
         this.authSection = document.getElementById('auth-section');
         this.playerSection = document.getElementById('player-section');
-        this.noMusicSection = document.getElementById('no-music-section');
         
         // 音樂信息元素
         this.albumImage = document.getElementById('album-image');
@@ -1803,6 +1805,15 @@ async initializeStorage() {
         this.repeatState = 'off';
         this.smartShuffle = false;
         this.isPremium = false;
+
+        // 從 localStorage 恢復 Premium 狀態
+        try {
+            const savedProfile = JSON.parse(localStorage.getItem('spotify_user_profile') || '{}');
+            if (savedProfile.isPremium !== undefined) {
+                this.isPremium = savedProfile.isPremium;
+                this.log(`🔑 從存儲恢復 Premium 狀態: ${this.isPremium}`);
+            }
+        } catch (e) {}
     }
 
     bindEvents() {
@@ -2581,6 +2592,8 @@ async initializeStorage() {
             }
             this.log(`🎮 播放按鈕狀態已更新: ${isPlaying ? '暫停按鈕' : '播放按鈕'}`);
         }
+        // 更新系統媒體傳輸控制播放狀態
+        this.updateMediaSessionState();
     }
 
     // 確保專輯背景容器保持可見
@@ -2601,7 +2614,7 @@ async initializeStorage() {
             if (this.playerSection.style.display === 'none') {
                 this.playerSection.style.display = 'grid';
                 this.authSection.style.display = 'none';
-                this.noMusicSection.style.display = 'none';
+                this.playerSection.style.display = 'none';
                 this.log('🎵 強制顯示播放器區域 - 有當前歌曲');
             }
         }
@@ -2832,7 +2845,6 @@ async initializeStorage() {
     showAuthSection() {
         this.authSection.style.display = 'flex';
         this.playerSection.style.display = 'none';
-        this.noMusicSection.style.display = 'none';
         this.updateStatus('spotify', false);
         
         // 自動觸發自動登入（每次顯示登入畫面都會觸發）
@@ -2853,14 +2865,12 @@ async initializeStorage() {
         this.authSection.style.display = 'none';
         this.playerSection.style.display = 'grid';
         this.log('🎵 播放器區域已顯示');
-        this.noMusicSection.style.display = 'none';
         
         // 檢查播放器界面是否正確顯示
         const playerVisible = this.playerSection.style.display === 'grid';
         const authHidden = this.authSection.style.display === 'none';
-        const noMusicHidden = this.noMusicSection.style.display === 'none';
         
-        this.log(`📊 界面狀態: player=${playerVisible}, auth=${authHidden}, noMusic=${noMusicHidden}`);
+        this.log(`📊 界面狀態: player=${playerVisible}, auth=${authHidden}`);
         
         this.updateStatus('spotify', true);
     }
@@ -2871,22 +2881,6 @@ async initializeStorage() {
         // 🔧 修正：不要隱藏 playerSection，否則搜尋、播放清單、設備按鈕全部消失
         if (this.playerSection.style.display === 'none') {
             this.playerSection.style.display = 'grid';
-        }
-        this.noMusicSection.style.display = 'flex';
-        
-        // 更新無音樂區域的消息
-        const noMusicCard = this.noMusicSection.querySelector('.no-music-card');
-        if (noMusicCard && message) {
-            const messageElement = noMusicCard.querySelector('p') || document.createElement('p');
-            messageElement.textContent = message;
-            if (!noMusicCard.contains(messageElement)) {
-                const h2 = noMusicCard.querySelector('h2');
-                if (h2) {
-                    h2.insertAdjacentElement('afterend', messageElement);
-                } else {
-                    noMusicCard.appendChild(messageElement);
-                }
-            }
         }
         
         this.updateStatus('spotify', true);
@@ -4183,12 +4177,14 @@ async initializeStorage() {
         
                 try {
                     if (data.user_id !== undefined || data.is_premium !== undefined) {
+                        this.isPremium = !!data.is_premium;
                         const profile = {
                             userId: data.user_id,
-                            isPremium: !!data.is_premium,
+                            isPremium: this.isPremium,
                             lastUpdated: Date.now()
                         };
                         localStorage.setItem('spotify_user_profile', JSON.stringify(profile));
+                        this.log(`🔑 Premium 狀態已更新: ${this.isPremium}`);
                     }
                 } catch (e) {}
         
@@ -4530,6 +4526,10 @@ async initializeStorage() {
         // 更新播放清單按鈕狀態
         this.updatePlaylistButton();
         
+        // 更新系統媒體傳輸控制中繼資料
+        this.updateMediaSessionMetadata();
+        this.updateMediaSessionState();
+        
         // 移除這裡的 checkIfTrackIsLiked 呼叫，改在 processTrackData 中僅當歌曲變更時呼叫
         // 檢查當前歌曲是否在已按讚的歌曲中
         // this.checkIfTrackIsLiked();
@@ -4591,6 +4591,12 @@ async initializeStorage() {
                 this.progressFill.style.width = `${Math.min(100, progress)}%`;
                 this.currentTime.textContent = this.formatTime(elapsedTime);
                 this.updateLyricsHighlight(elapsedTime + this.lyricsTimeOffset);
+                // 更新系統媒體傳輸控制進度（每秒更新一次）
+                const now2 = Date.now();
+                if (!this._lastMediaSessionPosUpdate || now2 - this._lastMediaSessionPosUpdate > 1000) {
+                    this._lastMediaSessionPosUpdate = now2;
+                    this.updateMediaSessionPosition();
+                }
             }
 
             const remainingTime = this.currentTrack.duration - elapsedTime;
@@ -6369,6 +6375,133 @@ showOffsetMessage() {
         } else {
             this.playIcon.style.display = 'block';
             this.pauseIcon.style.display = 'none';
+        }
+    }
+
+    // ==========================================
+    // 系統媒體傳輸控制 (Media Session API)
+    // ==========================================
+    setupMediaSession() {
+        if (!('mediaSession' in navigator)) {
+            this.log('⚠️ 此瀏覽器不支援 Media Session API');
+            return;
+        }
+
+        this.log('🎛️ 設置系統媒體傳輸控制');
+
+        navigator.mediaSession.setActionHandler('play', async () => {
+            this.log('🎛️ 系統控制: 播放');
+            if (this.currentTrack && !this.currentTrack.isPlaying) {
+                await this.handlePlayPause();
+            }
+        });
+
+        navigator.mediaSession.setActionHandler('pause', async () => {
+            this.log('🎛️ 系統控制: 暫停');
+            if (this.currentTrack && this.currentTrack.isPlaying) {
+                await this.handlePlayPause();
+            }
+        });
+
+        navigator.mediaSession.setActionHandler('previoustrack', async () => {
+            this.log('🎛️ 系統控制: 上一首');
+            await this.handlePrevious();
+        });
+
+        navigator.mediaSession.setActionHandler('nexttrack', async () => {
+            this.log('🎛️ 系統控制: 下一首');
+            await this.handleNext();
+        });
+
+        navigator.mediaSession.setActionHandler('seekbackward', async (details) => {
+            const offset = details.seekOffset || 10;
+            this.log(`🎛️ 系統控制: 後退 ${offset} 秒`);
+            if (this.currentTrack) {
+                const pos = Math.max(0, (this._getCurrentPosition() || 0) - offset * 1000);
+                this.seekTo(pos);
+                this.updateMediaSessionPosition();
+            }
+        });
+
+        navigator.mediaSession.setActionHandler('seekforward', async (details) => {
+            const offset = details.seekOffset || 10;
+            this.log(`🎛️ 系統控制: 前進 ${offset} 秒`);
+            if (this.currentTrack) {
+                const pos = Math.min(this.currentTrack.duration, (this._getCurrentPosition() || 0) + offset * 1000);
+                this.seekTo(pos);
+                this.updateMediaSessionPosition();
+            }
+        });
+
+        navigator.mediaSession.setActionHandler('seekto', async (details) => {
+            if (this.currentTrack && details.seekTime != null) {
+                const pos = details.seekTime * 1000;
+                this.log(`🎛️ 系統控制: 跳轉到 ${details.seekTime} 秒`);
+                this.seekTo(pos);
+                this.updateMediaSessionPosition();
+            }
+        });
+
+        navigator.mediaSession.setActionHandler('stop', async () => {
+            this.log('🎛️ 系統控制: 停止');
+            if (this.currentTrack && this.currentTrack.isPlaying) {
+                await this.handlePlayPause();
+            }
+        });
+
+        this._mediaSessionInitialized = true;
+        this.log('✅ 系統媒體傳輸控制已設置');
+    }
+
+    _getCurrentPosition() {
+        if (!this.currentTrack) return 0;
+        if (this.currentTrack.isPlaying) {
+            const elapsed = (Date.now() - this.currentTrack.lastUpdated) + this.currentTrack.progress;
+            return Math.min(elapsed, this.currentTrack.duration);
+        }
+        return this.currentTrack.progress;
+    }
+
+    updateMediaSessionMetadata() {
+        if (!('mediaSession' in navigator) || !this.currentTrack) return;
+
+        const track = this.currentTrack;
+        const artwork = track.image ? [
+            { src: track.image, sizes: '512x512', type: 'image/jpeg' },
+            { src: track.image, sizes: '256x256', type: 'image/jpeg' }
+        ] : [];
+
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: track.name || '未知歌曲',
+            artist: track.artist || '未知藝術家',
+            album: track.album || '未知專輯',
+            artwork: artwork
+        });
+
+        this.updateMediaSessionState();
+        this.updateMediaSessionPosition();
+    }
+
+    updateMediaSessionState() {
+        if (!('mediaSession' in navigator) || !this.currentTrack) return;
+        navigator.mediaSession.playbackState = this.currentTrack.isPlaying ? 'playing' : 'paused';
+    }
+
+    updateMediaSessionPosition() {
+        if (!('mediaSession' in navigator) || !this.currentTrack) return;
+        if (!this.currentTrack.duration) return;
+
+        const position = Math.max(0, this._getCurrentPosition());
+        const duration = this.currentTrack.duration / 1000;
+
+        try {
+            navigator.mediaSession.setPositionState({
+                duration: duration,
+                playbackRate: 1,
+                position: Math.min(position / 1000, duration)
+            });
+        } catch (e) {
+            // setPositionState can throw if position > duration
         }
     }
 
