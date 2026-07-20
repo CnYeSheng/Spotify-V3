@@ -3730,7 +3730,7 @@ app.get('/api/lyrics/:artist/:title', async (req, res) => {
 
         // ========== 自動模式：無 ?p= ==========
         if (!provider) {
-            const providers = ['QQMusic', 'Kugou', 'NetEase', 'Lrclib', 'Musixmatch'];
+            const providers = ['QQMusic', 'Kugou', 'NetEase', 'AMLL', 'Lrclib', 'Musixmatch'];
             const isWbw = req.query.wbw !== undefined;
             console.log(`🔍 自動並行載入歌詞 (wbw=${isWbw}): ${artist} - ${title}`);
             
@@ -3739,7 +3739,7 @@ app.get('/api/lyrics/:artist/:title', async (req, res) => {
                     let apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=${p}`;
                     
                     // 如果原請求有 wbw，且該 Provider 支持，則加上參數
-                    if (isWbw && ['NetEase', 'QQMusic', 'Kugou'].includes(p)) {
+                    if (isWbw && ['NetEase', 'QQMusic', 'Kugou', 'AMLL'].includes(p)) {
                         apiUrl += '&wbw';
                     }
                     
@@ -3836,7 +3836,7 @@ app.get('/api/lyrics/:artist/:title', async (req, res) => {
         }
 
         // ========== 指定來源模式：有 ?p= ==========
-        const validProviders = ['Musixmatch', 'Lrclib', 'NetEase', 'QQMusic', 'QM', 'Kugou'];
+        const validProviders = ['Musixmatch', 'Lrclib', 'NetEase', 'QQMusic', 'QM', 'Kugou', 'AMLL'];
         const isWbw = req.query.wbw !== undefined;
 
         // 統一轉為規範化名稱以進行比較
@@ -3848,6 +3848,7 @@ app.get('/api/lyrics/:artist/:title', async (req, res) => {
         else if (normalizedProvider === 'netease') pParam = 'NetEase';
         else if (normalizedProvider === 'qqmusic' || normalizedProvider === 'qm') pParam = 'QQMusic';
         else if (normalizedProvider === 'kugou') pParam = 'Kugou';
+        else if (normalizedProvider === 'amll' || normalizedProvider === 'amlldb' || normalizedProvider === 'amll_db') pParam = 'AMLL';
 
         try {
             let apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=${pParam}`;
@@ -3925,6 +3926,72 @@ app.get('/api/lyrics/lrc/:title/:artist', async (req, res) => {
     return app._router.handle(req, res);
 });
 
+// 獨立歌詞播放器頁面
+app.get('/lyrics-player', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'lyrics-player.html'));
+});
+
+// 歌詞搜尋 API（跨供應商）
+app.get('/api/lyrics/search/:query', async (req, res) => {
+    const { query } = req.params;
+    try {
+        console.log(`🔍 歌詞搜尋: ${query}`);
+        const searchUrl = `${LYRICS_API_URL}/api/search/${encodeURIComponent(query)}`;
+        const response = await axios.get(searchUrl, {
+            timeout: 15000,
+            headers: { 'User-Agent': 'Spotify-Lyrics-Player/1.0' }
+        });
+        if (Array.isArray(response.data)) {
+            res.json({ success: true, results: response.data, total: response.data.length });
+        } else {
+            res.json({ success: false, results: [], total: 0 });
+        }
+    } catch (error) {
+        console.error('❌ 歌詞搜尋失敗:', error.message);
+        res.json({ success: false, error: error.message, results: [] });
+    }
+});
+
+// LRC 格式歌詞端點
+app.get('/api/lyrics/lrc/:artist/:title', async (req, res) => {
+    const { artist: originalArtist, title: originalTitle } = req.params;
+    const provider = req.query.p;
+    const artist = cleanArtist(originalArtist);
+    const title = cleanMetadata(originalTitle);
+    try {
+        let apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?format=lrc`;
+        if (provider) apiUrl += `&p=${provider}`;
+        const response = await axios.get(apiUrl, {
+            timeout: 30000,
+            headers: { 'User-Agent': 'Spotify-Lyrics-Player/1.0' }
+        });
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.send(typeof response.data === 'string' ? response.data : JSON.stringify(response.data));
+    } catch (error) {
+        res.status(500).send('查不到歌詞');
+    }
+});
+
+// 純文字歌詞端點
+app.get('/api/lyrics/text/:artist/:title', async (req, res) => {
+    const { artist: originalArtist, title: originalTitle } = req.params;
+    const provider = req.query.p;
+    const artist = cleanArtist(originalArtist);
+    const title = cleanMetadata(originalTitle);
+    try {
+        let apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?format=text`;
+        if (provider) apiUrl += `&p=${provider}`;
+        const response = await axios.get(apiUrl, {
+            timeout: 30000,
+            headers: { 'User-Agent': 'Spotify-Lyrics-Player/1.0' }
+        });
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.send(typeof response.data === 'string' ? response.data : JSON.stringify(response.data));
+    } catch (error) {
+        res.status(500).send('查不到歌詞');
+    }
+});
+
 // New Routes for OBS/Overlay display
 app.get('/lyrics-text', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'lyrics-text.html'));
@@ -3964,7 +4031,7 @@ app.get('/api/lyrics-search-multi/:artist/:title', async (req, res) => {
     
     try {
         console.log(`🔍 多供應商搜尋（本地）: ${artist} - ${title} (原始: ${originalArtist} - ${originalTitle})`);
-        const providers = ['Musixmatch', 'Lrclib', 'NetEase', 'QQMusic', 'Kugou'];
+        const providers = ['Musixmatch', 'Lrclib', 'NetEase', 'QQMusic', 'Kugou', 'AMLL'];
         const isWbw = req.query.wbw !== undefined;
         const results = [];
         const promises = providers.map(async (provider) => {
@@ -4021,7 +4088,7 @@ app.get('/api/lyrics-search-provider/:provider/:artist/:title', async (req, res)
         console.log(`🔍 從指定供應商搜索歌詞: ${provider} for ${artist} - ${title}`);
         
         // 驗證供應商名稱
-        const validProviders = ['Musixmatch', 'Lrclib', 'NetEase', 'QQMusic', 'QM', 'Kugou', 'Genius'];
+        const validProviders = ['Musixmatch', 'Lrclib', 'NetEase', 'QQMusic', 'QM', 'Kugou', 'AMLL', 'Genius'];
         const isWbw = req.query.wbw !== undefined;
 
         if (!validProviders.includes(provider)) {
@@ -4034,7 +4101,7 @@ app.get('/api/lyrics-search-provider/:provider/:artist/:title', async (req, res)
         let apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=${provider}`;
         
         // 只有指定提供商支持逐字歌詞
-        if (isWbw && ['NetEase', 'QQMusic', 'Kugou'].includes(provider)) {
+        if (isWbw && ['NetEase', 'QQMusic', 'Kugou', 'AMLL'].includes(provider)) {
             apiUrl += '&wbw';
         }
 
@@ -4186,6 +4253,11 @@ app.get('/api/lyrics-legacy/:artist/:title', async (req, res) => {
                         break;
                     case 'kugou':
                         apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=Kugou&wbw`;
+                        break;
+                    case 'amll':
+                    case 'amlldb':
+                    case 'amll_db':
+                        apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=AMLL&wbw`;
                         break;
                     default:
                         console.log(`⚠️ 不支援的提供商: ${provider}`);

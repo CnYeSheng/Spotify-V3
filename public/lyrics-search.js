@@ -444,6 +444,7 @@ SpotifyLyricsPlayer.prototype.getProviderIcon = function(provider) {
     if (p.includes('netease') || p.includes('163')) return '🔴';
     if (p.includes('qq') || p.includes('kugou')) return '🔵';
     if (p.includes('lrclib')) return '📚';
+    if (p.includes('amll')) return '🟣';
     return '🎵';
 };
 

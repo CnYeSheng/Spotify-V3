@@ -2867,8 +2867,11 @@ async initializeStorage() {
 
     showNoMusicSection(message = null) {
         this.authSection.style.display = 'none';
-        this.log('🚫 隱藏播放器區域 - 顯示無音樂狀態');
-        this.playerSection.style.display = 'none';
+        this.log('🚫 顯示無音樂狀態（保留播放器控制項）');
+        // 🔧 修正：不要隱藏 playerSection，否則搜尋、播放清單、設備按鈕全部消失
+        if (this.playerSection.style.display === 'none') {
+            this.playerSection.style.display = 'grid';
+        }
         this.noMusicSection.style.display = 'flex';
         
         // 更新無音樂區域的消息

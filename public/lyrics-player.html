@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歌詞播放器</title>
+    <style>
+        @font-face {
+            font-family: 'Spotify Mix';
+            src: url('font/SpotifyMix-Extrabold.woff2') format('woff2'),
+                 url('font/SpotifyMix-Extrabold.woff') format('woff'),
+                 url('font/SpotifyMix-Extrabold.ttf') format('truetype');
+            font-weight: bold;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --bg: #0b0b0c;
+            --bg-secondary: #121212;
+            --bg-card: #181818;
+            --text: #ffffff;
+            --text-dim: rgba(255, 255, 255, 0.38);
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --accent: #1ed760;
+            --accent-dim: rgba(30, 215, 96, 0.35);
+            --border: rgba(255, 255, 255, 0.1);
+            --hover: rgba(255, 255, 255, 0.05);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Spotify Mix', 'Inter', -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            padding: 32px 0;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .search-section {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .search-input {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 18px;
+            color: var(--text);
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .search-btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 28px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .search-btn:hover {
+            transform: scale(1.02);
+            background: #1fdf64;
+        }
+
+        .search-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .options-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .option-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .option-group label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .option-group select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: var(--text);
+            font-size: 14px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .option-group select:focus {
+            border-color: var(--accent);
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .checkbox-label input {
+            cursor: pointer;
+        }
+
+        .results-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .results-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .search-results-panel {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .lyrics-display-panel {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .panel-header {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-item {
+            background: var(--hover);
+            border: 1px solid transparent;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .result-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent);
+        }
+
+        .result-item.selected {
+            border-color: var(--accent);
+            background: rgba(30, 215, 96, 0.1);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .provider-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            color: #ddd;
+        }
+
+        .type-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .type-wbw {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .type-synced {
+            background: rgba(29, 185, 84, 0.2);
+            color: #1db954;
+            border: 1px solid rgba(29, 185, 84, 0.3);
+        }
+
+        .type-plain {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ccc;
+        }
+
+        .result-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 4px;
+        }
+
+        .result-artist {
+            font-size: 14px;
+            color: #bbb;
+        }
+
+        .result-preview {
+            font-size: 13px;
+            color: #888;
+            font-style: italic;
+            margin-top: 8px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lyrics-line {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            padding: 4px 0;
+            transition: color 0.2s;
+        }
+
+        .lyrics-line:hover {
+            color: var(--text);
+        }
+
+        .lyrics-line.active {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .lyric-word {
+            display: inline-block;
+            margin-right: 0.15em;
+            transition: color 0.15s;
+        }
+
+        .lyric-word.played {
+            color: var(--accent);
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid rgba(255, 255, 255, 0.15);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-dim);
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .format-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .format-tab {
+            padding: 8px 16px;
+            background: var(--hover);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .format-tab:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .format-tab.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        .copy-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s;
+            display: none;
+        }
+
+        .copy-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .copy-btn.visible {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>歌詞播放器</h1>
+            <p>搜尋並查看來自多個平台的歌詞</p>
+        </header>
+
+        <div class="search-section">
+            <div class="search-bar">
+                <input type="text" id="search-input" class="search-input" 
+                       placeholder="輸入歌曲名稱和歌手，例如：晴天 周杰倫" 
+                       autocomplete="off">
+                <button id="search-btn" class="search-btn">搜尋</button>
+            </div>
+            <div class="options-row">
+                <div class="option-group">
+                    <label for="provider-select">供應商:</label>
+                    <select id="provider-select">
+                        <option value="auto">全部 (自動並行)</option>
+                        <option value="QQMusic">QQ音樂 (支持逐字)</option>
+                        <option value="Kugou">酷狗音樂 (支持逐字)</option>
+                        <option value="NetEase">網易雲音樂 (支持逐字)</option>
+                        <option value="AMLL">AMLL DB (支持逐字)</option>
+                        <option value="Musixmatch">Musixmatch</option>
+                        <option value="Lrclib">Lrclib</option>
+                    </select>
+                </div>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="wbw-checkbox">
+                    <span>逐字歌詞</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="results-section">
+            <div class="search-results-panel">
+                <div class="panel-header">搜尋結果</div>
+                <div id="search-results">
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                        <div>輸入關鍵字開始搜尋</div>
+                    </div>
+                </div>
+                <div id="loading" class="loading-spinner">
+                    <div class="spinner"></div>
+                    <div>搜尋中...</div>
+                </div>
+            </div>
+
+            <div class="lyrics-display-panel">
+                <div class="panel-header">歌詞內容</div>
+                <div class="format-tabs" id="format-tabs" style="display: none;">
+                    <button class="format-tab active" data-format="json">JSON</button>
+                    <button class="format-tab" data-format="lrc">LRC</button>
+                    <button class="format-tab" data-format="text">純文字</button>
+                </div>
+                <div id="lyrics-display">
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                        </svg>
+                        <div>選擇搜尋結果以顯示歌詞</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button id="copy-btn" class="copy-btn" title="複製歌詞">📋</button>
+
+    <script>
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const providerSelect = document.getElementById('provider-select');
+        const wbwCheckbox = document.getElementById('wbw-checkbox');
+        const searchResults = document.getElementById('search-results');
+        const loading = document.getElementById('loading');
+        const lyricsDisplay = document.getElementById('lyrics-display');
+        const formatTabs = document.getElementById('format-tabs');
+        const copyBtn = document.getElementById('copy-btn');
+
+        let currentLyrics = null;
+        let currentFormat = 'json';
+
+        searchBtn.addEventListener('click', performSearch);
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') performSearch();
+        });
+
+        formatTabs.addEventListener('click', (e) => {
+            const tab = e.target.closest('.format-tab');
+            if (!tab) return;
+            document.querySelectorAll('.format-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            currentFormat = tab.dataset.format;
+            if (currentLyrics) displayLyrics(currentLyrics);
+        });
+
+        copyBtn.addEventListener('click', () => {
+            if (!currentLyrics) return;
+            const text = getLyricsText(currentLyrics);
+            navigator.clipboard.writeText(text).then(() => {
+                copyBtn.textContent = '✅';
+                setTimeout(() => copyBtn.textContent = '📋', 2000);
+            });
+        });
+
+        async function performSearch() {
+            const query = searchInput.value.trim();
+            if (!query) return;
+
+            searchBtn.disabled = true;
+            searchBtn.textContent = '搜尋中...';
+            searchResults.innerHTML = '';
+            loading.classList.add('active');
+            formatTabs.style.display = 'none';
+            copyBtn.classList.remove('visible');
+
+            try {
+                const provider = providerSelect.value;
+                const isWbw = wbwCheckbox.checked;
+                let response;
+
+                if (provider === 'auto') {
+                    const parts = parseQuery(query);
+                    const url = `/api/lyrics-search-multi/${encodeURIComponent(parts.artist)}/${encodeURIComponent(parts.title)}${isWbw ? '?wbw' : ''}`;
+                    response = await fetch(url);
+                } else {
+                    const parts = parseQuery(query);
+                    const url = `/api/lyrics/${encodeURIComponent(parts.artist)}/${encodeURIComponent(parts.title)}?p=${provider}${isWbw ? '&wbw' : ''}`;
+                    response = await fetch(url);
+                }
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+
+                loading.classList.remove('active');
+                searchBtn.disabled = false;
+                searchBtn.textContent = '搜尋';
+
+                if (provider === 'auto' && data.results) {
+                    renderSearchResults(data.results);
+                } else if (data.success && data.lyrics) {
+                    renderSearchResults([{
+                        provider: provider,
+                        success: true,
+                        lyrics: data.lyrics,
+                        type: data.type || 'plain',
+                        artist: parts.artist,
+                        title: parts.title
+                    }]);
+                } else {
+                    renderNoResults();
+                }
+            } catch (error) {
+                loading.classList.remove('active');
+                searchBtn.disabled = false;
+                searchBtn.textContent = '搜尋';
+                renderError(error.message);
+            }
+        }
+
+        function parseQuery(query) {
+            if (query.includes(' - ')) {
+                const parts = query.split(' - ');
+                return { artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim() };
+            }
+            if (query.includes('-')) {
+                const parts = query.split('-');
+                return { artist: parts[0].trim(), title: parts.slice(1).join('-').trim() };
+            }
+            const parts = query.split(/\s+/);
+            if (parts.length >= 2) {
+                return { artist: parts[0].trim(), title: parts.slice(1).join(' ').trim() };
+            }
+            return { artist: '', title: query };
+        }
+
+        function renderSearchResults(results) {
+            if (!results || results.length === 0) {
+                renderNoResults();
+                return;
+            }
+
+            const successResults = results.filter(r => r.success !== false);
+            const failedResults = results.filter(r => r.success === false);
+
+            if (successResults.length === 0 && failedResults.length === 0) {
+                renderNoResults();
+                return;
+            }
+
+            let html = '';
+
+            const wbwResults = successResults.filter(r => 
+                r.lyrics && r.lyrics.some(line => line.words && line.words.length > 0)
+            );
+            const nonWbwResults = successResults.filter(r => 
+                !r.lyrics || !r.lyrics.some(line => line.words && line.words.length > 0)
+            );
+
+            if (wbwResults.length > 0) {
+                html += '<div style="color: #ffd700; font-size: 14px; font-weight: 600; margin-bottom: 12px;">✨ 逐字歌詞</div>';
+                wbwResults.forEach((result, idx) => {
+                    html += renderResultItem(result, idx, 'wbw');
+                });
+            }
+
+            if (nonWbwResults.length > 0) {
+                html += '<div style="color: #1db954; font-size: 14px; font-weight: 600; margin: 20px 0 12px;">📄 同步歌詞</div>';
+                nonWbwResults.forEach((result, idx) => {
+                    html += renderResultItem(result, idx, 'normal');
+                });
+            }
+
+            if (failedResults.length > 0) {
+                html += '<div style="color: #888; font-size: 13px; margin-top: 20px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);">未找到歌詞:</div>';
+                failedResults.forEach(result => {
+                    html += `<div style="color: #ff6b6b; font-size: 13px; padding: 4px 0; opacity: 0.7;">❌ ${escapeHtml(result.provider || 'Unknown')}: ${escapeHtml(result.error || '無法獲取')}</div>`;
+                });
+            }
+
+            searchResults.innerHTML = html;
+
+            searchResults.querySelectorAll('.result-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const idx = parseInt(item.dataset.index);
+                    const type = item.dataset.type;
+                    const list = type === 'wbw' ? wbwResults : nonWbwResults;
+                    selectResult(list[idx]);
+                    searchResults.querySelectorAll('.result-item').forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+                });
+            });
+        }
+
+        function renderResultItem(result, index, type) {
+            const provider = result.provider || 'Unknown';
+            const isWbw = result.lyrics && result.lyrics.some(line => line.words && line.words.length > 0);
+            const isSynced = result.type === 'synced' || (result.lyrics && result.lyrics[0] && result.lyrics[0].time !== undefined);
+
+            let preview = '';
+            if (result.lyrics && result.lyrics.length > 0) {
+                preview = result.lyrics.slice(0, 2)
+                    .map(l => typeof l === 'string' ? l : l.text || '')
+                    .filter(l => l.trim())
+                    .join(' / ');
+                if (preview.length > 80) preview = preview.substring(0, 80) + '...';
+            }
+
+            let typeLabel = '📄 純文本';
+            let typeClass = 'type-plain';
+            if (isWbw) { typeLabel = '✨ 逐字'; typeClass = 'type-wbw'; }
+            else if (isSynced) { typeLabel = '⚡ 同步'; typeClass = 'type-synced'; }
+
+            return `
+                <div class="result-item" data-index="${index}" data-type="${type}">
+                    <div class="result-header">
+                        <div class="provider-badge">${getProviderIcon(provider)} ${escapeHtml(provider)}</div>
+                        <div class="type-badge ${typeClass}">${typeLabel}</div>
+                    </div>
+                    <div class="result-title">${escapeHtml(result.title || '')}</div>
+                    <div class="result-artist">${escapeHtml(result.artist || '')}</div>
+                    ${preview ? `<div class="result-preview">"${escapeHtml(preview)}"</div>` : ''}
+                </div>
+            `;
+        }
+
+        function selectResult(result) {
+            currentLyrics = result;
+            formatTabs.style.display = 'flex';
+            copyBtn.classList.add('visible');
+            displayLyrics(result);
+        }
+
+        function displayLyrics(result) {
+            if (!result || !result.lyrics) {
+                lyricsDisplay.innerHTML = '<div class="empty-state">無歌詞數據</div>';
+                return;
+            }
+
+            if (currentFormat === 'json') {
+                displayJsonLyrics(result);
+            } else if (currentFormat === 'lrc') {
+                displayLrcLyrics(result);
+            } else {
+                displayTextLyrics(result);
+            }
+        }
+
+        function displayJsonLyrics(result) {
+            const lines = result.lyrics.map((line, idx) => {
+                const timeStr = line.time !== undefined ? `<span style="color: #888;">${line.time}ms</span>` : '';
+                const wordsStr = line.words && line.words.length > 0 
+                    ? `<div style="margin-left: 20px; font-size: 13px; color: #888;">words: [${line.words.map(w => `"${w.text}"`).join(', ')}]</div>` 
+                    : '';
+                return `<div class="lyrics-line">${timeStr} ${escapeHtml(line.text || '')} ${wordsStr}</div>`;
+            }).join('');
+
+            lyricsDisplay.innerHTML = lines || '<div class="empty-state">無歌詞內容</div>';
+        }
+
+        function displayLrcLyrics(result) {
+            const lines = result.lyrics.map(line => {
+                if (line.time !== undefined) {
+                    const mins = Math.floor(line.time / 60000);
+                    const secs = Math.floor((line.time % 60000) / 1000);
+                    const ms = Math.floor((line.time % 1000) / 10);
+                    const timeStr = `[${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}]`;
+                    return `<div class="lyrics-line"><span style="color: #888;">${timeStr}</span> ${escapeHtml(line.text || '')}</div>`;
+                }
+                return `<div class="lyrics-line">${escapeHtml(line.text || '')}</div>`;
+            }).join('');
+
+            lyricsDisplay.innerHTML = lines || '<div class="empty-state">無歌詞內容</div>';
+        }
+
+        function displayTextLyrics(result) {
+            const lines = result.lyrics.map(line => 
+                `<div class="lyrics-line">${escapeHtml(line.text || '')}</div>`
+            ).join('');
+
+            lyricsDisplay.innerHTML = lines || '<div class="empty-state">無歌詞內容</div>';
+        }
+
+        function getLyricsText(result) {
+            if (!result || !result.lyrics) return '';
+            
+            if (currentFormat === 'lrc') {
+                return result.lyrics.map(line => {
+                    if (line.time !== undefined) {
+                        const mins = Math.floor(line.time / 60000);
+                        const secs = Math.floor((line.time % 60000) / 1000);
+                        const ms = Math.floor((line.time % 1000) / 10);
+                        return `[${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}]${line.text || ''}`;
+                    }
+                    return line.text || '';
+                }).join('\n');
+            }
+            
+            if (currentFormat === 'text') {
+                return result.lyrics.map(l => l.text || '').join('\n');
+            }
+
+            return JSON.stringify(result.lyrics, null, 2);
+        }
+
+        function renderNoResults() {
+            searchResults.innerHTML = `
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                    </svg>
+                    <div>沒有找到相關歌詞</div>
+                    <div style="font-size: 14px; margin-top: 8px;">請嘗試其他關鍵字</div>
+                </div>
+            `;
+        }
+
+        function renderError(message) {
+            searchResults.innerHTML = `
+                <div class="empty-state" style="color: #ff6b6b;">
+                    <div>搜尋失敗</div>
+                    <div style="font-size: 14px; margin-top: 8px;">${escapeHtml(message)}</div>
+                </div>
+            `;
+        }
+
+        function getProviderIcon(provider) {
+            const p = provider.toLowerCase();
+            if (p.includes('spotify')) return '🟢';
+            if (p.includes('apple') || p.includes('music')) return '🍎';
+            if (p.includes('musixmatch')) return '🟧';
+            if (p.includes('netease') || p.includes('163')) return '🔴';
+            if (p.includes('qq') || p.includes('kugou')) return '🔵';
+            if (p.includes('lrclib')) return '📚';
+            if (p.includes('amll')) return '🟣';
+            return '🎵';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
