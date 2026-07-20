@@ -1,0 +1,1078 @@
+<!-- public/index.html -->
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify 即時歌詞播放器</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="preload" href="font/SpotifyMix-Extrabold.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+    <!-- 动态背景系统已移除，恢复原始专辑封面背景 -->
+
+    <div class="container">
+        <!-- 認證區域 -->
+        <div id="auth-section" class="auth-section">
+            <div class="auth-card">
+                <h1>🎵 Spotify 即時歌詞播放器</h1>
+                <p>連接你的 Spotify 帳戶來查看正在播放的音樂和即時歌詞</p>
+                <button id="login-btn" class="login-btn">連接 Spotify</button>
+            </div>
+        </div>
+
+        <!-- 主播放器區域 -->
+        <div id="player-section" class="player-section" style="display: none;">
+            <!-- 下一首歌曲預覽 -->
+            <div id="next-song-preview" class="next-song-preview" style="display: none;">
+                <div class="next-song-content">
+                    <div class="next-song-header">
+                        <div class="next-song-label">下一首</div>
+                        <!-- <button id="next-song-settings-btn" class="next-song-settings-btn" title="設置預覽模式">⚙️</button> -->
+                    </div>
+                    <div class="next-song-info">
+                        <img id="next-song-cover" class="next-song-cover" src="" alt="下一首封面">
+                        <div class="next-song-details">
+                            <div id="next-song-title" class="next-song-title">-</div>
+                            <div id="next-song-artist" class="next-song-artist">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            
+            <!-- 音樂信息卡片 -->
+            <div class="music-card">
+                <div class="album-art">
+                    <img id="album-image" src="" alt="專輯封面">
+                </div>
+                
+                <div class="track-info">
+                    <h2 id="track-name">-</h2>
+                    <p id="artist-name">-</p>
+                    <p id="album-name">-</p>
+                    <div id="device-info" class="device-info" style="display: none;">
+                        <span id="device-name">-</span>
+                    </div>
+                </div>
+                
+                <!-- 播放控制 -->
+                <div class="player-controls">
+                    <button id="shuffle-btn" class="control-btn" title="隨機播放">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>
+                        </svg>
+                    </button>
+                    <button id="prev-btn" class="control-btn" title="上一首">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+                        </svg>
+                    </button>
+                    <button id="play-pause-btn" class="control-btn play-pause" title="播放/暫停">
+                        <svg id="play-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <svg id="pause-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                        </svg>
+                    </button>
+                    <button id="next-btn" class="control-btn" title="下一首">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+                        </svg>
+                    </button>
+                    <button id="repeat-btn" class="control-btn" title="重複播放">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- 額外功能按鈕 -->
+                <div class="extra-controls">
+                    <button id="share-song-btn" class="control-btn" title="分享歌曲">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92z"/>
+                        </svg>
+                    </button>
+                    <button id="add-to-playlists-btn" class="control-btn" title="加入歌單">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                    </button>
+                    <button id="add-to-playlist-btn" class="control-btn" title="加入喜歡的歌曲">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                    </button>
+                    <button id="playlist-btn" class="control-btn" title="播放清單">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/>
+                        </svg>
+                    </button>
+                    <button id="stats-btn" class="control-btn" title="聽歌統計" onclick="window.location.href='/stats.html'">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+                        </svg>
+                    </button>
+                    <button id="devices-btn" class="control-btn" title="投放設備">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11z"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- 音量控制 -->
+                <div class="volume-control">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                    </svg>
+                    <input type="range" id="volume-slider" min="0" max="100" value="50" class="volume-slider">
+                    <span id="volume-value">50%</span>
+                </div>
+                
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <div class="time-info">
+                        <span id="current-time">0:00</span>
+                        <span id="total-time">0:00</span>
+                    </div>
+                </div>
+
+                <!-- 即時聽歌統計 -->
+                <div id="live-stats-bar" class="live-stats-bar">
+                    <div class="stats-item">
+                        <span class="stats-icon">🕒</span>
+                        <span id="live-total-time">0 時 0 分 0 秒</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-icon">🎵</span>
+                        <span id="live-song-count">0首</span>
+                    </div>
+                </div>
+                
+                <!-- 下一首預覽 -->
+                <div id="next-track-preview" class="next-track-preview" style="display: none;">
+                    <div class="next-track-info">
+                        <span class="next-label">下一首：</span>
+                        <span id="next-track-name">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最近聽過列表已移除 -->
+
+            <!-- 手機頁面指示器 -->
+            <div class="mobile-page-indicator" id="mobile-page-indicator" style="display: none;">
+                <div class="page-dots">
+                    <div class="page-dot active" data-page="info"></div>
+                    <div class="page-dot" data-page="lyrics"></div>
+                </div>
+                <div class="swipe-hint">
+                    <span>← 滑動切換 →</span>
+                </div>
+            </div>
+
+            <!-- 手機頁面切換按鈕 -->
+            <div class="mobile-nav" id="mobile-nav" style="display: none;">
+                <button id="mobile-info-btn" class="mobile-nav-btn active">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    <!-- 音樂資訊 -->
+                </button>
+                <button id="mobile-lyrics-btn" class="mobile-nav-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                    </svg>
+                    <!-- 歌詞 -->
+                </button>
+            </div>
+
+            <!-- 歌詞區域 -->
+            <div class="lyrics-container">
+                <div class="lyrics-header">
+                    <h3>🎤 歌詞</h3>
+                    <div class="lyrics-controls">
+                        <!-- 下一首歌曲預覽設定 -->
+                        <div class="preview-settings-section">
+                            <button id="toggle-preview-settings" class="lyrics-control-btn" title="預覽設定">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.98C19.47,12.66 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11.02L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.97 19.05,5.05L16.56,6.05C16.04,5.65 15.48,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.52,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11.02C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.66 4.57,12.98L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.95C7.96,18.35 8.52,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.48,18.68 16.04,18.34 16.56,17.95L19.05,18.95C19.27,19.04 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.98Z"/>
+                                </svg>
+                                預覽
+                            </button>
+                            <div id="preview-settings-dropdown" class="preview-settings-dropdown" style="display: none;">
+                                <div class="settings-header">
+                                    <span>下一首預覽</span>
+                                </div>
+                                <div class="radio-group-compact">
+                                    <label class="radio-option-compact">
+                                        <input type="radio" name="preview-mode" value="10" checked>
+                                        <span>10秒</span>
+                                    </label>
+                                    <label class="radio-option-compact">
+                                        <input type="radio" name="preview-mode" value="20">
+                                        <span>20秒</span>
+                                    </label>
+                                    <label class="radio-option-compact">
+                                        <input type="radio" name="preview-mode" value="30">
+                                        <span>30秒</span>
+                                    </label>
+                                    <label class="radio-option-compact">
+                                        <input type="radio" name="preview-mode" value="always">
+                                        <span>始終</span>
+                                    </label>
+                                    <label class="radio-option-compact">
+                                        <input type="radio" name="preview-mode" value="never">
+                                        <span>從不</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button id="lyrics-fast-btn" class="lyrics-control-btn" title="歌詞快0.1秒">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/>
+                            </svg>
+                            -0.1s
+                        </button>
+                        <button id="lyrics-reset-btn" class="lyrics-control-btn" title="重置歌詞時間">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                            </svg>
+                            <span id="lyrics-offset-display">0.0s</span>
+                        </button>
+                        <button id="lyrics-slow-btn" class="lyrics-control-btn" title="歌詞慢0.1秒">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/>
+                            </svg>
+                            +0.1s
+                        </button>
+                        <button id="search-lyrics-btn" class="lyrics-control-btn" title="搜尋歌詞">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                            </svg>
+                            搜尋
+                        </button>
+                        <button id="download-lyrics-btn" class="lyrics-control-btn" title="下載歌詞">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                            </svg>
+                            下載
+                        </button>
+                        <button id="upload-lyrics-btn" class="lyrics-control-btn" title="上傳歌詞">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/>
+                            </svg>
+                            上傳
+                        </button>
+                        <button id="edit-lyrics-btn" class="lyrics-control-btn" title="編輯歌詞">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                            </svg>
+                            編輯
+                        </button>
+                        <button id="user-lyrics-manager-btn" class="lyrics-control-btn" title="自定義歌詞管理">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                            管理
+                        </button>
+                        
+                        <!-- 同步控制區域 -->
+                        <div class="sync-controls-section">
+                            <button id="toggle-sync-controls" class="lyrics-control-btn" title="同步設定">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                                </svg>
+                                同步
+                            </button>
+                        </div>
+                        <!-- <button id="auto-scroll-btn" class="control-btn active">自動滾動</button>
+                        <button id="font-size-btn" class="control-btn">字體大小</button> -->
+                    </div>
+                </div>
+                
+                <div id="lyrics-content" class="lyrics-content">
+                    <div class="lyrics-placeholder">
+                        <p>等待播放音樂...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 狀態指示器 -->
+            <!-- 
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-dot" id="spotify-status"></span>
+                    <span>Spotify 連接</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot" id="lyrics-status"></span>
+                    <span>歌詞服務</span>
+                </div>
+            </div>
+        </div>
+        -->
+
+        <!-- 無音樂播放狀態 -->
+        <div id="no-music-section" class="no-music-section" style="display: none;">
+            <div class="no-music-card">
+                <div class="no-music-icon">🎵</div>
+                <h2>沒有正在播放的音樂</h2>
+                <p>請在 Spotify 中開始播放音樂</p>
+                <button id="refresh-btn" class="refresh-btn">重新檢查</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 字體大小選擇器 -->
+    <div id="font-size-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>選擇字體大小</h3>
+            <div class="font-size-options">
+                <button class="font-option" data-size="small">小</button>
+                <button class="font-option" data-size="medium">中</button>
+                <button class="font-option" data-size="large">大</button>
+                <button class="font-option" data-size="extra-large">特大</button>
+            </div>
+            <button id="close-modal" class="close-btn">關閉</button>
+        </div>
+    </div>
+
+    <!-- 用戶播放清單模態框 -->
+    <div id="user-playlists-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>選擇播放清單</h3>
+            <div id="user-playlists-content" class="user-playlists-content">
+                <div class="loading">載入中...</div>
+            </div>
+            <button id="close-user-playlists-modal" class="close-btn">關閉</button>
+        </div>
+    </div>
+
+    <!-- 播放清單模態框 -->
+    <div id="playlist-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>播放清單</h3>
+            <div id="playlist-content" class="playlist-content">
+                <div class="loading">載入中...</div>
+            </div>
+            <button id="close-playlist-modal" class="close-btn">關閉</button>
+        </div>
+    </div>
+
+    <!-- 設備選擇模態框 -->
+    <div id="devices-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>選擇播放設備</h3>
+            <div id="devices-content" class="devices-content">
+                <div class="loading">載入中...</div>
+            </div>
+            <button id="close-devices-modal" class="close-btn">關閉</button>
+        </div>
+    </div>
+
+    <!-- 歌詞搜尋模態框 -->
+    <div id="lyrics-search-modal" class="modal" style="display: none;">
+        <div class="modal-content lyrics-search-modal">
+            <h3>搜尋歌詞</h3>
+            <div class="search-form">
+                <div class="search-input-group">
+                    <input type="text" id="lyrics-search-input" placeholder="輸入歌曲名稱或歌手..." class="search-input">
+                    <button id="do-search-btn" class="search-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                        搜尋
+                    </button>
+                </div>
+                <div class="search-options" style="margin-bottom: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 15px;">
+                    <div class="provider-select-group" style="display: flex; align-items: center; gap: 8px;">
+                        <span style="color: #ddd; font-size: 14px;">供應商:</span>
+                        <select id="search-provider-select" style="background: #333; color: white; border: 1px solid #555; border-radius: 4px; padding: 4px 8px; font-size: 14px; cursor: pointer; outline: none;">
+                            <option value="auto">全部 (自動並行)</option>
+                            <option value="QQMusic">QQ音樂 (支持逐字)</option>
+                            <option value="Kugou">酷狗音樂 (支持逐字)</option>
+                            <option value="NetEase">網易雲音樂 (支持逐字)</option>
+                            <option value="Musixmatch">Musixmatch</option>
+                            <option value="Lrclib">Lrclib</option>
+                        </select>
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: #ddd; font-size: 14px;">
+                        <input type="checkbox" id="wbw-checkbox" style="cursor: pointer;">
+                        <span>逐字歌詞 (僅支援部分來源)</span>
+                    </label>
+                </div>
+                <div class="current-track-info" id="current-track-info" style="display: none;">
+                    <span class="current-label">當前播放：</span>
+                    <span id="current-track-text"></span>
+                    <button id="search-current-btn" class="search-current-btn">搜尋此歌曲</button>
+                </div>
+            </div>
+            
+            <div id="search-results" class="search-results" style="display: none;">
+                <h4>搜尋結果</h4>
+                <div id="results-container" class="results-container">
+                    <!-- 搜尋結果將在這裡顯示 -->
+                </div>
+            </div>
+            
+            <div id="search-loading" class="search-loading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <span>搜尋中...</span>
+            </div>
+            
+            <div class="modal-actions">
+                <button id="close-lyrics-search-modal" class="close-btn">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 歌詞上傳模態框 -->
+    <div id="lyrics-upload-modal" class="modal" style="display: none;">
+        <div class="modal-content lyrics-upload-modal">
+            <h3>📤 上傳歌詞</h3>
+            
+            <div class="upload-section">
+                <div class="upload-methods">
+                    <div class="upload-method">
+                        <h4>📄 文件上傳</h4>
+                        <input type="file" id="lyrics-file-input" accept=".lrc,.txt,.srt" />
+                        <div class="file-info">
+                            支持 .srt (同步歌詞) 和 .lrc (同步歌詞) 和 .txt (普通歌詞) 格式
+                        </div>
+                    </div>
+                    
+                    <div class="upload-method">
+                        <h4>📝 文本輸入</h4>
+                        <textarea id="lyrics-text-input" placeholder="請輸入歌詞內容...&#10;&#10;同步歌詞格式：&#10;[00:12.34]第一行歌詞&#10;[00:18.67]第二行歌詞&#10;&#10;或直接輸入普通歌詞文本"></textarea>
+                    </div>
+                </div>
+                
+                <div class="upload-actions">
+                    <button id="apply-uploaded-lyrics" class="apply-btn">套用歌詞</button>
+                    <button id="preview-uploaded-lyrics" class="preview-btn">預覽</button>
+                </div>
+            </div>
+            
+            <div id="upload-preview" class="upload-preview" style="display: none;">
+                <h4>歌詞預覽</h4>
+                <div id="upload-preview-content" class="preview-content"></div>
+            </div>
+            
+            <div class="modal-actions">
+                <button id="close-lyrics-upload-modal" class="close-btn">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 同步控制模態框 -->
+    <div id="sync-controls-modal" class="modal" style="display: none;">
+        <div class="modal-content sync-modal">
+            <h3>🔄 自動同步設定</h3>
+            
+            <div class="sync-status-section">
+                <div class="sync-status-header">
+                    <span class="sync-status-label">同步狀態</span>
+                    <div class="sync-status" id="sync-status">
+                        <span class="sync-dot" id="sync-indicator"></span>
+                        <span id="sync-status-text">未知</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sync-settings-section">
+                <div class="sync-toggle-section">
+                    <div class="setting-group">
+                        <label class="setting-label">
+                            <span>啟用自動同步</span>
+                            <label class="switch">
+                                <input type="checkbox" id="auto-sync-toggle" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </label>
+                        <p class="setting-description">自動在背景同步歌詞和時間調整到雲端</p>
+                    </div>
+                </div>
+                
+                <div class="sync-interval-section">
+                    <div class="setting-group">
+                        <label class="setting-label">同步間隔</label>
+                        <select id="sync-interval-select" class="setting-select">
+                            <option value="60000">1分鐘</option>
+                            <option value="300000" selected>5分鐘</option>
+                            <option value="600000">10分鐘</option>
+                            <option value="1800000">30分鐘</option>
+                            <option value="3600000">1小時</option>
+                        </select>
+                        <p class="setting-description">設定多久同步一次資料</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sync-actions-section">
+                <div class="action-buttons">
+                    <button id="manual-sync-btn" class="action-btn primary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        </svg>
+                        立即同步
+                    </button>
+                    <button id="clear-kv-btn" class="action-btn danger">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                        清除雲端資料
+                    </button>
+                </div>
+            </div>
+            
+            <div class="sync-info-section">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">上次同步</span>
+                        <span class="info-value" id="last-sync-time">從未</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">本地歌詞</span>
+                        <span class="info-value" id="local-lyrics-count">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">雲端狀態</span>
+                        <span class="info-value" id="cloud-status">未知</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">連線狀態</span>
+                        <span class="info-value" id="connection-status">檢查中...</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button id="close-sync-modal" class="close-btn">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 歌詞編輯模態框 -->
+    <div id="lyrics-edit-modal" class="modal" style="display: none;">
+        <div class="modal-content lyrics-edit-modal">
+            <h3>✏️ 編輯歌詞</h3>
+            
+            <div class="edit-section">
+                <div class="edit-toolbar">
+                    <button id="edit-mode-toggle" class="mode-toggle-btn" data-mode="text">切換模式</button>
+                    <div class="shift-controls">
+                        <span class="toolbar-label">整體偏移:</span>
+                        <button id="shift-lyrics-back" class="toolbar-btn" title="整體提前 0.5s">⏪ -0.5s</button>
+                        <button id="shift-lyrics-forward" class="toolbar-btn" title="整體延後 0.5s">⏩ +0.5s</button>
+                    </div>
+                </div>
+                
+                <div id="visual-edit-container" class="edit-container" style="display: none;">
+                    <div id="visual-lyrics-editor" class="visual-editor"></div>
+                </div>
+                
+                <div id="text-edit-container" class="edit-container" style="display: block;">
+                    <textarea id="text-lyrics-editor" class="text-editor" placeholder="在此貼上 LRC 格式歌詞..."></textarea>
+                    <div class="editor-help">
+                        支持格式: [mm:ss.xx]歌詞內容
+                    </div>
+                </div>
+                
+                <div class="edit-actions">
+                    <button id="save-edited-lyrics" class="save-btn">保存並套用</button>
+                    <button id="export-edited-lyrics" class="export-btn">導出 .lrc</button>
+                    <button id="reset-lyrics-edit" class="reset-btn">重置</button>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button id="close-lyrics-edit-modal" class="close-btn">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 手機版歌詞控制開關按鈕 - 使用 mobile-lyrics-trigger 作為觸發 -->
+    <!-- 已由 mobile-lyrics-controls 中的 mobile-lyrics-trigger 替代 -->
+
+    <!-- 自動錯誤日誌系統 - 必須在其他腳本之前載入 -->
+    <!-- 使用原始系統但修復自動下載問題 -->
+    <!-- <script src="auto-error-logger.js"></script> -->
+    
+    <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+    <script src="opencc.js"></script>
+    
+    <!-- 新增功能模塊 -->
+    <!-- theme-manager.js 與 mobile-optimizer.js 已依需求移除：
+         styles.css 已有自己的 :root 變數與 fallback 值，不受影響 -->
+    
+    <script src="enhanced-session-manager.js"></script>
+    <script src="js/modules/enhanced-lyrics-parser.js"></script>
+    <script src="script.js"></script>
+    <script src="lyrics-search.js"></script>
+    <script src="lyrics-manager.js"></script>
+    <script src="kv-storage-manager.js"></script>
+    <script src="user-lyrics-manager.js"></script>
+    <script src="enhanced-lyrics-caching.js"></script>
+    <!-- 动态背景脚本已移除 -->
+    
+    <!-- 增強功能模組 -->
+    <script>
+    // 增強功能模組 - 實現所有要求的改進
+    (function() {
+        'use strict';
+        
+        // 等待主腳本載入完成
+        function waitForPlayer() {
+            if (typeof SpotifyLyricsPlayer !== 'undefined' && window.player) {
+                initEnhancedFeatures();
+            } else {
+                setTimeout(waitForPlayer, 100);
+            }
+        }
+        
+        function initEnhancedFeatures() {
+            window.player.log('🚀 初始化增強功能模組');
+            
+            // 1. 增強歌詞時間調整功能 - 自動保存時間調整
+            enhanceLyricsTimeAdjustment();
+            
+            // 2. 增強歌詞載入功能 - 自動保存歌詞和供應商
+            enhanceLyricsLoading();
+            
+            // 3. 防止重複刷新頁面
+            enhanceSessionManagement();
+            
+            // 4. 歌名繁體中文轉換
+            enhanceTraditionalDisplay();
+            
+            window.player.log('✅ 增強功能模組初始化完成');
+        }
+        
+        // 1. 增強歌詞時間調整功能
+        function enhanceLyricsTimeAdjustment() {
+            const originalAdjustLyricsOffset = window.player.adjustLyricsOffset;
+            window.player.adjustLyricsOffset = function(offset) {
+                this.lyricsTimeOffset += offset;
+                // 🔧 修正「歌詞亂跳」：記錄本地剛調整的時間，讓輪詢邏輯短時間內不要拿伺服器的舊值蓋回來
+                this.lastLocalOffsetChangeTime = Date.now();
+                this.log(`⏰ 歌詞時間調整: ${this.lyricsTimeOffset > 0 ? '+' : ''}${this.lyricsTimeOffset}ms`);
+
+                // 🔧 統一發送：保存歌詞時間調整到永久存儲（這個方法內部已經會
+                // 呼叫 /api/kv/save-time-offset 同步到伺服器，原本這裡還另外
+                // 自己直接 fetch 了一次同一個端點，兩份重複的請求會增加無謂
+                // 的網路來回、也讓「到底哪個請求先/後完成」變得不確定。
+                if (this.currentTrack) {
+                    this.saveLyricsTimeAdjustment(this.currentTrack, this.lyricsTimeOffset);
+                }
+                
+                // 🔧 修正：帶入目前進度+偏移量，讓調整立即生效（無論播放中或暫停）
+                this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+                this.showOffsetMessage();
+            };
+            
+            const originalResetLyricsOffset = window.player.resetLyricsOffset;
+            window.player.resetLyricsOffset = function() {
+                this.lyricsTimeOffset = 0;
+                // 🔧 修正「歌詞亂跳」：同上，記錄本地剛調整的時間
+                this.lastLocalOffsetChangeTime = Date.now();
+                this.log('⏰ 歌詞時間偏移已重置');
+                
+                // --- 新增：同步到服务器 Session ---
+                if (this.sessionId) {
+                    fetch('/api/control/reset', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'X-Session-Id': this.sessionId
+                        },
+                        // 🔧 修正：帶上 trackId，避免伺服器端快取被清空時找不到目前歌曲而回傳 400
+                        body: JSON.stringify({ sessionId: this.sessionId, trackId: this.currentTrack?.id })
+                    }).catch(e => console.error('同步重置失敗:', e));
+                }
+                // -------------------------------
+
+                if (this.currentTrack) {
+                    const cacheKey = this.generateTrackCacheKey(this.currentTrack);
+                    this.lyricsTimeAdjustments.delete(cacheKey);
+                    this.saveTimeAdjustmentsToStorage();
+                }
+                
+                // 🔧 修正：帶入目前進度+偏移量（此時為0），讓重置立即生效
+                this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+                this.showOffsetMessage();
+            };
+        }
+        
+        // 2. 增強歌詞載入功能
+        function enhanceLyricsLoading() {
+            const originalOverrideLyrics = window.player.overrideLyrics;
+            if (originalOverrideLyrics) {
+                window.player.overrideLyrics = function(lyrics, lyricsType, source) {
+                    originalOverrideLyrics.call(this, lyrics, lyricsType, source);
+                    
+                    // 🔧 修正無限迴圈（最關鍵的一層）：如果這份歌詞內容本來就是
+                    // 因為收到其他裝置/伺服器同步過來才套用的（source.fromSync === true），
+                    // 絕對不能再把它 POST 回 /api/control/manual-lyrics——那樣會讓伺服器
+                    // 又廣播一次給所有裝置（包含自己），自己收到後又套用一次、又送一次，
+                    // 瞬間變成停不下來的無限迴圈（就是一次調整卻瘋狂洗出幾十行同步紀錄的原因）。
+                    // 本地快取（saveLyrics）不會觸發網路請求，可以照樣做，讓這台裝置
+                    // 離線時也記得目前套用的歌詞。
+                    const skipServerSync = !!(source && source.fromSync);
+                    if (skipServerSync) {
+                        this.log('⏭️ 這份歌詞是同步收到的，跳過回傳伺服器（避免無限迴圈）');
+                    }
+
+                    // --- 新增：同步到服务器 Session (手动套用/搜索/上传) ---
+                    if (!skipServerSync && this.sessionId && source && source.source !== 'auto_applied') {
+                        const syncId = source.id || (source.title && source.artist ? (source.title + '-' + source.artist) : null);
+                        if (syncId && syncId !== 'undefined' && syncId !== 'null') {
+                            fetch('/api/control/manual-lyrics', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ 
+                                    id: syncId,
+                                    source: source.source || 'manual',
+                                    title: source.title,
+                                    artist: source.artist,
+                                    // 🔧 修正：把實際歌詞內容一併送出，其他裝置才能直接顯示，
+                                    // 不需要再用這個臨時拼湊出來的 id 去反查（那個反查常常對不上而失敗）
+                                    lyrics: lyrics,
+                                    lyricsType: lyricsType,
+                                    sessionId: this.sessionId,
+                                    // 🔧 修正：帶上 trackId，避免伺服器端快取被清空時找不到目前歌曲而回傳 400
+                                    trackId: this.currentTrack?.id
+                                })
+                            }).catch(e => console.error('同步手动歌词失敗:', e));
+                        }
+                    }
+                    // -----------------------------------------------------
+
+                    // 自動保存用戶修改的歌詞（純本地快取，不會觸發網路請求，不受上面的迴圈保護影響）
+                    if (this.currentTrack && source && source.source !== 'auto_applied') {
+                        this.saveLyrics(this.currentTrack, lyrics, lyricsType, {
+                            ...source,
+                            appliedAt: Date.now(),
+                            appliedBy: 'manual_override'
+                        });
+                        this.log(`💾 已自動保存修改的歌詞: ${this.currentTrack.name} - ${this.currentTrack.artist}`);
+                    }
+                };
+            }
+        }
+        
+        // 3. 防止重複刷新頁面
+        function enhanceSessionManagement() {
+            if (!window.player.hasOwnProperty('isRefreshing')) {
+                window.player.isRefreshing = false;
+                window.player.lastRefreshTime = 0;
+            }
+            
+            const originalHandleAuthError = window.player.handleAuthError;
+            if (originalHandleAuthError) {
+                window.player.handleAuthError = async function(error, context = '') {
+                    this.log(`🔑 處理認證錯誤 (增強版) (${context}): ${error.message}`);
+                    
+                    const now = Date.now();
+                    
+                    // 防止重複刷新，但不影響自動登入流程
+                    if (this.isRefreshing || (now - this.lastRefreshTime < 5000)) {
+                        this.log('🔄 頁面刷新操作進行中，跳過重複處理');
+                        return;
+                    }
+                    
+                    // 首先嘗試靜默恢復
+                    try {
+                        const silentRefreshResponse = await fetch('/api/refresh-token', {
+                            method: 'POST',
+                            headers: this.sessionId ? { 'X-Session-Id': this.sessionId } : {},
+                            credentials: 'same-origin'
+                        });
+                        
+                        if (silentRefreshResponse.ok) {
+                            const refreshData = await silentRefreshResponse.json();
+                            if (refreshData.success) {
+                                this.log('✅ 靜默 token 恢復成功 (無需刷新頁面)');
+                                this.consecutiveAuthErrors = 0; // 重置錯誤計數
+                                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1000);
+                                return;
+                            }
+                        }
+                    } catch (e) {
+                        this.log(`❌ 靜默恢復失敗: ${e.message}`);
+                    }
+                    
+                    // 如果靜默恢復失敗，但仍保留自動登入功能，只是減少刷新頻率
+                    this.log('🔄 靜默恢復失敗，嘗試智能自動登入...');
+                    
+                    // 確保自動登入仍然可以正常運作
+                    if (this.autoLoginEnabled && (!this.lastAutoLoginAttempt || (now - this.lastAutoLoginAttempt > 15000))) {
+                        this.lastAutoLoginAttempt = now;
+                        this.log('🔄 觸發自動登入流程...');
+                        
+                        // 延遲執行自動登入，避免與其他操作衝突
+                        setTimeout(() => {
+                            if (this.scheduleAutoLogin) {
+                                this.scheduleAutoLogin();
+                            }
+                        }, 2000);
+                        return;
+                    }
+                    
+                    // 最後回退到原始方法，但增加延遲避免頻繁操作
+                    setTimeout(() => {
+                        return originalHandleAuthError.call(this, error, context);
+                    }, 3000);
+                };
+            }
+        }
+        
+        // 4. 歌名繁體中文轉換
+        function enhanceTraditionalDisplay() {
+            const originalUpdateTrackInfo = window.player.updateTrackInfo;
+            if (originalUpdateTrackInfo) {
+                window.player.updateTrackInfo = function(track) {
+                    // --- 新增：从服务器同步状态 (来自 /control 的控制) ---
+                    // 🔧 修正：processTrackData 呼叫 this.updateTrackInfo() 時從來不帶參數
+                    // （這是這個方法原本的設計——內部本來就是用 this.currentTrack），
+                    // 所以這裡如果依賴 track 參數，這整段同步邏輯永遠不會執行到。
+                    // 改成用 this.currentTrack，同時保留 track 參數以防萬一真的有傳入。
+                    const syncedTrack = track || this.currentTrack;
+                    if (syncedTrack) {
+                        // 同步时间偏移
+                        // 🔧 修正：最近本地才調整過的話先不理這裡讀到的值，
+                        // 避免跟另一套獨立的偏移儲存系統一樣、把剛調好的值蓋回去
+                        const recentlyAdjustedLocallyForSync = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 12000);
+                        if (!recentlyAdjustedLocallyForSync && typeof syncedTrack.lyricsOffset !== 'undefined' && syncedTrack.lyricsOffset !== this.lyricsTimeOffset) {
+                            this.log(`🔄 從同步伺服器接收到新的時間偏移: ${syncedTrack.lyricsOffset}ms`);
+                            this.lyricsTimeOffset = syncedTrack.lyricsOffset;
+                            this.updateOffsetDisplay();
+                            // 🔧 修正：帶入目前進度+偏移量，讓其他裝置同步過來的偏移立即生效
+                            this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+                            // 🔧 新增：讓這台裝置的使用者知道是被其他裝置調整的
+                            // (SSE 已經即時處理過的話這裡數值會相同、不會重複顯示；這裡主要是 SSE 斷線時的備援)
+                            if (typeof this.formatOffsetToastMessage === 'function') {
+                                this.showRemoteControlToast(this.formatOffsetToastMessage(syncedTrack.lyricsOffset));
+                            }
+                        }
+
+                        // 同步手动指定的歌词
+                        if (syncedTrack.manualLyrics && (!this.overriddenLyricsSource || this.overriddenLyricsSource.id !== syncedTrack.manualLyrics.id)) {
+                            this.log(`🔄 從同步伺服器接收到手動指定的歌詞: ${syncedTrack.manualLyrics.source}`);
+                            this.fetchManualLyricsFromServer(syncedTrack.manualLyrics);
+                            if (typeof this.formatManualLyricsToastMessage === 'function') {
+                                this.showRemoteControlToast(this.formatManualLyricsToastMessage(syncedTrack.manualLyrics));
+                            }
+                        } else if (!syncedTrack.manualLyrics && this.isLyricsOverridden && this.overriddenLyricsSource && this.overriddenLyricsSource.source !== 'auto_applied') {
+                            // 如果服务器重置了手动歌词，主页面也应恢复自动模式
+                            this.log(`🔄 同步伺服器已重置手動歌詞，恢復自動獲取`);
+                            this.isLyricsOverridden = false;
+                            this.overriddenLyricsSource = null;
+                            if (typeof this.checkCurrentTrackWithRateLimit === 'function') {
+                                this.checkCurrentTrackWithRateLimit();
+                            } else {
+                                this.checkCurrentTrack();
+                            }
+                            if (typeof this.formatManualLyricsToastMessage === 'function') {
+                                this.showRemoteControlToast(this.formatManualLyricsToastMessage(null));
+                            }
+                        }
+                    }
+                    // ----------------------------------------------
+
+                    // 調用原始方法
+                    const result = originalUpdateTrackInfo.call(this, track);
+                    
+                    // 轉換繁體中文顯示
+                    if (typeof convertToTraditional === 'function') {
+                        if (this.trackName) {
+                            this.trackName.textContent = convertToTraditional(this.trackName.textContent);
+                        }
+                        if (this.artistName && !this.artistName.textContent.startsWith('🎙️')) {
+                            this.artistName.textContent = convertToTraditional(this.artistName.textContent);
+                        }
+                        if (this.albumName && !this.albumName.textContent.startsWith('Podcast:')) {
+                            this.albumName.textContent = convertToTraditional(this.albumName.textContent);
+                        }
+                    }
+                    
+                    return result;
+                };
+            }
+
+            // 辅助函数：主页面根据服务器指令获取并切换歌词
+            window.player.fetchManualLyricsFromServer = async function(manualData) {
+                try {
+                    // 🔧 修正：如果同步過來的資料已經帶有完整歌詞內容，直接使用，
+                    // 不需要再用 id 去反查（反查常常因為 id 對不上真正的供應商 ID 而失敗）
+                    if (manualData && manualData.lyrics && Array.isArray(manualData.lyrics) && manualData.lyrics.length > 0) {
+                        this.overrideLyrics(manualData.lyrics, manualData.lyricsType || 'plain', {
+                            ...manualData,
+                            appliedAt: Date.now(),
+                            // 🔧 修正無限迴圈：標記這份內容是同步收到的，
+                            // overrideLyrics 各層看到這個標記就不會再往外廣播/回傳伺服器
+                            fromSync: true
+                        });
+                        return;
+                    }
+
+                    // 防禦性檢查：避免無效 ID 導致的請求循環
+                    if (!manualData || !manualData.id || manualData.id === 'undefined' || manualData.id === 'null') {
+                        this.log('⚠️ 同步手動歌詞：無效的 ID，跳過獲取');
+                        return;
+                    }
+                    
+                    const response = await fetch(`/api/get-lyrics/${manualData.source}/${encodeURIComponent(manualData.id)}`);
+                    const data = await response.json();
+                    if (data.success) {
+                        this.overrideLyrics(data.lyrics, data.type, {
+                            ...manualData,
+                            id: manualData.id,
+                            source: manualData.source,
+                            appliedAt: Date.now(),
+                            fromSync: true
+                        });
+                    }
+                } catch (e) {
+                    this.log(`❌ 同步手動歌詞內容失敗: ${e.message}`);
+                }
+            };
+        }
+        
+        // 啟動增強功能
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', waitForPlayer);
+        } else {
+            waitForPlayer();
+        }
+    })();
+    </script>
+    
+    <!-- 手機版增強歌詞控制 -->
+    <div class="mobile-lyrics-controls" id="mobile-lyrics-controls">
+        <button class="mobile-lyrics-trigger" id="mobile-lyrics-trigger" title="歌詞控制">
+            🎵
+        </button>
+        <div class="mobile-lyrics-panel" id="mobile-lyrics-panel">
+            <div class="mobile-lyrics-grid">
+                <button class="mobile-lyrics-btn" id="mobile-lyrics-fast">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/>
+                    </svg>
+                    -0.1s
+                </button>
+                <button class="mobile-lyrics-btn" id="mobile-lyrics-reset">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                    </svg>
+                    重置
+                </button>
+                <button class="mobile-lyrics-btn" id="mobile-lyrics-slow">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/>
+                    </svg>
+                    +0.1s
+                </button>
+                <button class="mobile-lyrics-btn" id="mobile-search">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                    </svg>
+                    搜尋
+                </button>
+                <button class="mobile-lyrics-btn" id="mobile-download">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                    </svg>
+                    下載
+                </button>
+                <button class="mobile-lyrics-btn" id="mobile-upload">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/>
+                    </svg>
+                    上傳
+                </button>
+                
+                <div class="mobile-sync-section">
+                    <div class="mobile-sync-toggle">
+                        <span style="font-size: 13px; font-weight: 500;">自動同步</span>
+                        <div class="mobile-sync-status">
+                            <span class="sync-dot" id="mobile-sync-indicator"></span>
+                            <span id="mobile-sync-status-text">已啟用</span>
+                        </div>
+                    </div>
+                    <button class="mobile-lyrics-btn" id="mobile-manual-sync" style="grid-column: 1 / -1;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        </svg>
+                        立即同步
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 动态背景相关脚本已完全移除 -->
+    
+    <!-- Missing Sync Settings Dropdown -->
+    <div id="sync-settings-dropdown" class="settings-dropdown" style="display: none; position: absolute; background: white; border: 1px solid #ccc; border-radius: 8px; padding: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000;">
+        <div class="dropdown-content">
+            <div class="setting-item" style="margin-bottom: 12px;">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="auto-sync-enable" checked>
+                    <span>啟用自動同步</span>
+                </label>
+            </div>
+            <div class="setting-item" style="margin-bottom: 12px;">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="sync-notifications" checked>
+                    <span>同步通知</span>
+                </label>
+            </div>
+            <div class="setting-item">
+                <label for="sync-interval-input" style="display: block; margin-bottom: 4px;">同步間隔 (秒):</label>
+                <input type="number" id="sync-interval-input" min="60" value="300" style="width: 100%; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Missing KV Sync Elements -->
+    <div id="kv-sync-panel" style="display: none;">
+        <button id="kv-sync-btn" style="display: none;">KV Sync</button>
+        <button id="kv-close-btn" style="display: none;">Close</button>
+        <div id="kv-status"></div>
+    </div>
+
+    <!-- Duplicate Sync Control Elements Removed -->
+
+    <!-- Additional Missing Elements -->
+    <div id="sync-settings-btn" style="display: none;"></div>
+    <button id="force-sync-btn" style="display: none;">強制同步</button>
+    <button id="sync-close-btn" style="display: none;">關閉</button>
+    
+    <!-- Sync Progress Elements -->
+    <div id="sync-progress-container" style="display: none;">
+        <div id="sync-progress-bar" style="width: 0%;"></div>
+        <span id="synced-count">0</span>
+        <span id="failed-count">0</span>
+        <span id="sync-status-icon">⏸️</span>
+    </div>
+
+    <!-- 全局同步進度指示器 -->
+    <div id="global-sync-progress" class="global-sync-progress" style="display: none;">
+        <div class="sync-progress-content">
+            <div class="sync-spinner"></div>
+            <div class="sync-text">
+                <span id="sync-action-text">正在同步...</span>
+                <span id="sync-count-text">0/0</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
