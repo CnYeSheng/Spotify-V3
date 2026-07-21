@@ -400,7 +400,13 @@ class KVStorageManager {
             
             if (estimatedSize > maxAllowedSize) {
                 console.warn(`⚠️ ${storageKey} 數據大小 (${Math.round(estimatedSize/1024)}KB) 接近配額限制，執行自動清理...`);
-                this.cleanupOldData(storageKey, existingData, 100); // 保留最近 100 條記錄
+                // 清理歌詞內容（最佔空間）後再按數量限制清理
+                for (const [key, val] of Object.entries(existingData)) {
+                    if (val && val.lyrics && Array.isArray(val.lyrics)) {
+                        delete existingData[key].lyrics;
+                    }
+                }
+                Object.assign(existingData, this.cleanupOldData(storageKey, existingData, 100));
             }
             
             localStorage.setItem(storageKey, JSON.stringify(existingData));
@@ -412,18 +418,35 @@ class KVStorageManager {
             // 如果是配額超限錯誤，嘗試自動清理後重試
             if (error.name === 'QuotaExceededError') {
                 console.warn('⚠️ localStorage 配額超限，嘗試清理舊數據...');
-                try {
-                    const existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
-                    this.cleanupOldData(storageKey, existingData, 50); // 激進清理，只保留 50 條
-                    localStorage.setItem(storageKey, JSON.stringify(existingData));
-                    console.log('✅ 清理完成，重新保存...');
-                    const trackKey = this.generateTrackKey(trackInfo);
-                    existingData[trackKey] = { ...data, trackKey };
-                    localStorage.setItem(storageKey, JSON.stringify(existingData));
-                    return true;
-                } catch (retryError) {
-                    console.error('❌ 清理後仍無法保存:', retryError);
+                // 多級清理策略：逐步縮減保留數量，直到能保存成功
+                for (const maxItems of [50, 20, 10, 0]) {
+                    try {
+                        const existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
+                        // 先清理歌詞內容（最佔空間的欄位）
+                        for (const [key, val] of Object.entries(existingData)) {
+                            if (val && val.lyrics && Array.isArray(val.lyrics)) {
+                                delete existingData[key].lyrics;
+                            }
+                        }
+                        if (maxItems > 0) {
+                            Object.assign(existingData, this.cleanupOldData(storageKey, existingData, maxItems));
+                        } else {
+                            // 極端清理：清空整個 key
+                            for (const key of Object.keys(existingData)) {
+                                delete existingData[key];
+                            }
+                        }
+                        // 加入新資料後一次性保存
+                        const trackKey = this.generateTrackKey(trackInfo);
+                        existingData[trackKey] = { ...data, trackKey };
+                        localStorage.setItem(storageKey, JSON.stringify(existingData));
+                        console.log(`✅ 清理完成（保留 ${maxItems} 條），重新保存成功`);
+                        return true;
+                    } catch (retryError) {
+                        console.warn(`⚠️ 保留 ${maxItems} 條仍失敗，嘗試更激進清理...`);
+                    }
                 }
+                console.error('❌ 所有清理策略都失敗了');
             }
             return false;
         }

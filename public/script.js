@@ -376,8 +376,16 @@ class SpotifyLyricsPlayer {
             };
 
             source.onerror = () => {
-                // 瀏覽器原生 EventSource 會自動重連，這裡只記錄不需要手動處理
-                this.log('⚠️ SSE 連線中斷，瀏覽器將自動重連...');
+                this.log('⚠️ SSE 連線中斷，嘗試手動重連...');
+                // QUIC 協議錯誤時瀏覽器自動重連可能失敗，手動關閉後延遲重建
+                try { source.close(); } catch (e) { /* 忽略 */ }
+                if (this._sseReconnectTimer) clearTimeout(this._sseReconnectTimer);
+                this._sseReconnectTimer = setTimeout(() => {
+                    if (this.sessionId) {
+                        this.log('🔄 SSE 手動重連中...');
+                        this.connectSSEForSync();
+                    }
+                }, 3000 + Math.random() * 2000); // 3~5 秒隨機延遲避免重連風暴
             };
 
             this.log('📡 SSE 連接已啟動');
@@ -4180,7 +4188,9 @@ async initializeStorage() {
 
         // 更新 currentTrack
         // 🔧 修正：如果 SDK 是時間源，保留 SDK 的進度，只更新其他元數據
-        if (this._sdkTimeSource && this.currentTrack && this.currentTrack.isPlaying) {
+        // 但如果 SDK 資料太舊（>5秒），則切換回 API 時間源，避免時間卡住
+        const sdkDataAge = this._sdkTimeSource ? (Date.now() - (this.currentTrack?.lastUpdated || 0)) : Infinity;
+        if (this._sdkTimeSource && this.currentTrack && this.currentTrack.isPlaying && sdkDataAge < 5000) {
             const sdkProgress = this.currentTrack.progress;
             const sdkLastUpdated = this.currentTrack.lastUpdated;
             this.currentTrack = {
@@ -4189,6 +4199,10 @@ async initializeStorage() {
                 lastUpdated: sdkLastUpdated
             };
         } else {
+            if (this._sdkTimeSource && sdkDataAge >= 5000) {
+                this.log(`⚠️ SDK 時間源已過期 (${Math.round(sdkDataAge)}ms)，切換為 API 時間源`);
+                this._sdkTimeSource = false;
+            }
             this.currentTrack = {
                 ...data,
                 progress: finalProgress,
