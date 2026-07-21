@@ -477,15 +477,30 @@ class SpotifyLyricsPlayer {
         if (d.type === 'raw-lyrics-sync' && d.lyrics) {
             this.log(`🔄 應用原始歌詞數據同步`);
             if (this.currentTrack && d.trackId === this.currentTrack.id) {
-                const parsed = this.parseLrcFormat(d.lyrics);
-                if (parsed && parsed.lyrics) {
-                    this.lyrics = parsed.lyrics;
-                    this.lyricsType = d.lyricsType || (parsed.isLrc ? 'synced' : 'plain');
+                let parsedLyrics = null;
+                let parsedType = d.lyricsType || 'plain';
+                
+                // 歌詞可能是數組（已解析）或 LRC 文本（需解析）
+                if (Array.isArray(d.lyrics) && d.lyrics.length > 0) {
+                    parsedLyrics = d.lyrics;
+                } else if (typeof d.lyrics === 'string') {
+                    const parsed = this.parseLrcFormat(d.lyrics);
+                    if (parsed && parsed.lyrics) {
+                        parsedLyrics = parsed.lyrics;
+                        parsedType = d.lyricsType || (parsed.isLrc ? 'synced' : 'plain');
+                    }
+                }
+                
+                if (parsedLyrics && parsedLyrics.length > 0) {
+                    this.lyrics = parsedLyrics;
+                    this.lyricsType = parsedType;
                     this.currentLyricIndex = 0;
                     this.isLyricsOverridden = true;
                     this.overriddenLyricsSource = d.source || 'manual';
+                    this.currentLyricsTrackId = this.currentTrack.id;
                     this.displayLyrics();
                     this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+                    this.log(`✅ 歌詞同步完成: ${parsedLyrics.length} 行`);
                 }
             }
         }
