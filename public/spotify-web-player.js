@@ -283,6 +283,36 @@ class SpotifyWebPlayer {
             this.player.disconnect();
         }
     }
+
+    async reconnect() {
+        if (!this.player) return false;
+        try {
+            // 已就緒就直接返回
+            if (this.isReady && this.deviceId) {
+                this.log('SDK 已就緒');
+                return true;
+            }
+            this.log('嘗試重新連接 SDK...');
+            const connected = await this.player.connect();
+            if (!connected) {
+                this.log('SDK 連接失敗');
+                return false;
+            }
+            // 等待最多 3 秒讓 ready 事件觸發
+            for (let i = 0; i < 30; i++) {
+                if (this.isReady && this.deviceId) {
+                    this.log(`SDK 就緒: ${this.deviceId}`);
+                    return true;
+                }
+                await new Promise(r => setTimeout(r, 100));
+            }
+            this.log('SDK 等待就緒逾時');
+            return this.isReady && !!this.deviceId;
+        } catch (e) {
+            this.log(`重新連接失敗: ${e.message}`);
+            return false;
+        }
+    }
 }
 
 window.spotifyWebPlayer = new SpotifyWebPlayer();

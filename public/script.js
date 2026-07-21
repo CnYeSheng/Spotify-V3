@@ -279,7 +279,6 @@ class SpotifyLyricsPlayer {
             this.webPlayerDeviceId = e.detail.deviceId;
             this.isWebPlayerActive = true;
             this.log(`🎵 Web Playback SDK 就緒: ${e.detail.deviceId}`);
-            this.showRemoteControlToast('🎵 網頁播放器已就緒');
 
             // 還原上次的音量到 Web Player
             const savedVol = localStorage.getItem('spotify_player_volume');
@@ -289,6 +288,9 @@ class SpotifyLyricsPlayer {
                     window.spotifyWebPlayer.setVolume(vol);
                 }
             }
+
+            // 自動檢查：如果沒有活躍裝置，自動將此瀏覽器設為播放裝置
+            this._autoActivateIfNoDevice();
         });
 
         window.addEventListener('spotify-web-player-state', (e) => {
@@ -297,6 +299,7 @@ class SpotifyLyricsPlayer {
                 this.currentTrack.isPlaying = !state.paused;
                 this.currentTrack.progress = state.position;
                 this.currentTrack.duration = state.duration;
+                this.currentTrack.lastUpdated = Date.now();
                 this.updatePlayButtonState(!state.paused);
                 this.updateProgress();
             }
@@ -4674,12 +4677,9 @@ async loadLyrics() {
                 this.currentLyricsTrackId = this.currentTrack.id;
                 
                 // 載入時間偏移
-                // 🔧 修正「調快調慢感覺沒效果」：這是另一套獨立的偏移儲存系統
-                // （跟按鈕直接寫入的 this.lyricsTimeOffset 不是同一條路徑），
-                // 如果剛好在使用者手動調整之後又被觸發，會用這裡讀回來的舊值
-                // 把剛調好的覆蓋掉。只有在「最近沒有手動調整過」時才套用。
-                const recentlyAdjustedLocally = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 12000);
-                if (!recentlyAdjustedLocally && !this.localOffsetOverride) {
+                // 🔧 修正：用戶手動調整過的偏移量不應被任何來源覆蓋
+                // localOffsetOverride 是唯一判斷標準，不再使用時間窗口
+                if (!this.localOffsetOverride) {
                     const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(this.currentTrack);
                     this.lyricsTimeOffset = savedOffset || 0;
                     this.updateOffsetDisplay();
@@ -4892,9 +4892,8 @@ async loadLyrics() {
                         }
                         
                         // ✨ 关键：载入保存的时间偏移
-                        // 🔧 修正：同上，最近手動調整過就不要被這裡讀回來的舊值蓋掉
-                        const recentlyAdjustedLocally2 = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 12000);
-                        if (!recentlyAdjustedLocally2 && !this.localOffsetOverride) {
+                        // 🔧 修正：用戶手動調整過的偏移量不應被任何來源覆蓋
+                        if (!this.localOffsetOverride) {
                             const savedOffset = await window.lyricsStorageManager
                                 .getLyricsTimeOffset(this.currentTrack);
                             this.lyricsTimeOffset = savedOffset || 0;
@@ -6550,9 +6549,10 @@ showOffsetMessage() {
 
         // 發送API請求（回退方案）
         try {
-            const endpoint = currentIsPlaying ? '/api/player/pause' : '/api/player/play';
+            const endpoint = currentIsPlaying ? '/api/playback/play-pause' : '/api/player/play';
+            const method = currentIsPlaying ? 'POST' : 'PUT';
             const response = await fetch(`${this.apiBase}${endpoint}`, {
-                method: 'POST',
+                method: method,
                 headers: {
                     'Content-Type': 'application/json',
                     'X-Session-Id': this.sessionId
@@ -6560,6 +6560,30 @@ showOffsetMessage() {
             });
 
             if (!response.ok) {
+                const errData = await response.json().catch(() => ({}));
+                // 如果是「無活躍裝置」，嘗試重新連接 SDK 並轉移播放
+                if (errData.reason === 'NO_ACTIVE_DEVICE') {
+                    this.log('🔄 無活躍裝置，嘗試重新連接 SDK');
+                    // 如果 SDK 不可用或未就緒，先嘗試重新連接（會等待 ready）
+                    if (window.spotifyWebPlayer?.player) {
+                        const reconnected = await window.spotifyWebPlayer.reconnect();
+                        if (reconnected) {
+                            this.isWebPlayerActive = true;
+                            this.webPlayerDeviceId = window.spotifyWebPlayer.deviceId;
+                        }
+                    }
+                    // 嘗試轉移播放到 Web Player
+                    const deviceId = this.webPlayerDeviceId || window.spotifyWebPlayer?.deviceId;
+                    if (deviceId) {
+                        await this._startPlaybackOnWebPlayer();
+                        return;
+                    }
+                    // SDK 完全不可用，顯示提示
+                    this.currentTrack.isPlaying = currentIsPlaying;
+                    this.updatePlayButtonState(currentIsPlaying);
+                    this.showErrorMessage('無活躍播放裝置，請先在 Spotify 開始播放');
+                    return;
+                }
                 // 如果API調用失敗，還原本地狀態
                 this.currentTrack.isPlaying = currentIsPlaying;
                 this.updatePlayButtonState(currentIsPlaying);
@@ -6587,8 +6611,38 @@ showOffsetMessage() {
         }, 200);
     }
 
+    // 自動檢查：如果沒有活躍裝置，自動將此瀏覽器設為播放裝置
+    async _autoActivateIfNoDevice() {
+        const deviceId = this.webPlayerDeviceId || window.spotifyWebPlayer?.deviceId;
+        if (!deviceId || !this.sessionId) return;
+
+        try {
+            const headers = {};
+            if (this.sessionId) headers['X-Session-Id'] = this.sessionId;
+            const response = await fetch('/api/devices', { headers });
+            if (!response.ok) return;
+
+            const data = await response.json();
+            const devices = data.devices || [];
+            const hasActiveDevice = devices.some(d => d.is_active);
+
+            if (!hasActiveDevice) {
+                this.log('🔄 沒有活躍裝置，自動將此瀏覽器設為播放裝置');
+                await this._startPlaybackOnWebPlayer();
+            } else {
+                this.log('ℹ️ 已有活躍裝置，不自動轉移');
+            }
+        } catch (e) {
+            this.log(`⚠️ 自動檢查裝置失敗: ${e.message}`);
+        }
+    }
+
     async _startPlaybackOnWebPlayer() {
-        if (!this.webPlayerDeviceId || !this.sessionId) return;
+        const deviceId = this.webPlayerDeviceId || window.spotifyWebPlayer?.deviceId;
+        if (!deviceId || !this.sessionId) {
+            this.log('❌ 無法啟動 Web Player：缺少 device ID');
+            return;
+        }
 
         try {
             // Transfer playback to web player, then start playing
@@ -6596,7 +6650,7 @@ showOffsetMessage() {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
                 credentials: 'same-origin',
-                body: JSON.stringify({ device_id: this.webPlayerDeviceId, play: true })
+                body: JSON.stringify({ device_id: deviceId, play: true })
             });
 
             if (!transferRes.ok) {
@@ -6604,7 +6658,7 @@ showOffsetMessage() {
                 await fetch('/api/player/transfer', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
-                    body: JSON.stringify({ device_ids: [this.webPlayerDeviceId], play: true })
+                    body: JSON.stringify({ device_ids: [deviceId], play: true })
                 });
             }
         } catch (e) {
@@ -7815,15 +7869,17 @@ showOffsetMessage() {
             }
         });
 
-        // 點擊單首歌曲：如果有 context，播放 context 並跳到該位置；否則只播放該首
+        // 點擊單首歌曲：從 context 中該位置開始播放，保留播放清單
         this.playlistContent.querySelectorAll('.playlist-item').forEach(item => {
             item.addEventListener('click', () => {
                 const trackId = item.dataset.trackId;
-                const index = parseInt(item.dataset.index);
                 if (trackId && trackId !== 'undefined') {
-                    if (this.currentTrack?.context?.uri) {
-                        this._playPlaylistContextUri(this.currentTrack.context.uri, index);
+                    const contextUri = this.currentTrack?.context?.uri;
+                    if (contextUri) {
+                        // 有 context：從 context 中該歌曲位置開始播放
+                        this._playFromContext(contextUri, `spotify:track:${trackId}`);
                     } else {
+                        // 無 context：退回到播放單曲
                         this.playTrack(trackId);
                     }
                 } else {
@@ -7869,6 +7925,46 @@ showOffsetMessage() {
         }
     }
 
+    async _playFromContext(contextUri, trackUri) {
+        if (!this.isPremium) {
+            this.showPremiumRequiredMessage('播放功能需要 Spotify Premium');
+            return;
+        }
+
+        const body = {
+            context_uri: contextUri,
+            offset: { uri: trackUri }
+        };
+
+        if (this.isWebPlayerActive && this.webPlayerDeviceId &&
+            this.currentTrack?.device?.id === this.webPlayerDeviceId) {
+            body.device_id = this.webPlayerDeviceId;
+        }
+
+        try {
+            const res = await fetch('/api/player/play', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                body: JSON.stringify(body)
+            });
+            if (res.ok) {
+                this.playlistModal.style.display = 'none';
+                this.showSuccessMessage('🎵 開始播放');
+                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1500);
+            } else {
+                const err = await res.json().catch(() => ({}));
+                // 如果 context 播放失敗，退回到單曲播放
+                if (err.error) {
+                    const trackId = trackUri.replace('spotify:track:', '');
+                    this.playTrack(trackId);
+                }
+            }
+        } catch (e) {
+            const trackId = trackUri.replace('spotify:track:', '');
+            this.playTrack(trackId);
+        }
+    }
+
     async showDevicesModal() {
         this.devicesModal.style.display = 'flex';
         this.devicesContent.innerHTML = '<div class="loading">載入中...</div>';
@@ -7900,21 +7996,36 @@ showOffsetMessage() {
     }
 
     displayDevices(devices) {
-        // 如果 Web Playback SDK 已就緒，添加網頁播放器選項
-        let allDevices = devices || [];
-        if (this.isWebPlayerActive && this.webPlayerDeviceId) {
-            const webPlayerDevice = {
-                id: this.webPlayerDeviceId,
-                name: '🎵 此瀏覽器 (網頁播放器)',
-                type: 'Computer',
-                is_active: false,
-                volume_percent: 50
-            };
-            // 檢查是否已在列表中
-            if (!allDevices.some(d => d.id === this.webPlayerDeviceId)) {
-                allDevices.unshift(webPlayerDevice);
+        // 去重：以 id 為主，合併 SDK 設備資訊
+        let allDevices = (devices || []).map(d => ({ ...d }));
+        
+        // 如果 Web Playback SDK 已就緒，確保列表中有 SDK 設備
+        if (this.webPlayerDeviceId) {
+            const existingIdx = allDevices.findIndex(d => d.id === this.webPlayerDeviceId);
+            if (existingIdx >= 0) {
+                // 已存在：標記為 SDK 設備，使用更友好的名稱
+                allDevices[existingIdx].name = '🎵 此瀏覽器 (網頁播放器)';
+                allDevices[existingIdx]._isSdk = true;
+            } else {
+                // 不存在：添加
+                allDevices.unshift({
+                    id: this.webPlayerDeviceId,
+                    name: '🎵 此瀏覽器 (網頁播放器)',
+                    type: 'Computer',
+                    is_active: this.isWebPlayerActive,
+                    volume_percent: 50,
+                    _isSdk: true
+                });
             }
         }
+
+        // 進一步去重（以防 API 返回重複 ID）
+        const seen = new Set();
+        allDevices = allDevices.filter(d => {
+            if (seen.has(d.id)) return false;
+            seen.add(d.id);
+            return true;
+        });
 
         if (allDevices.length === 0) {
             this.devicesContent.innerHTML = '<div class="loading">沒有可用設備</div>';
@@ -7936,8 +8047,11 @@ showOffsetMessage() {
         this.devicesContent.innerHTML = devicesHTML;
 
         this.devicesContent.querySelectorAll('.device-item').forEach(item => {
-            item.addEventListener('click', () => {
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
                 const deviceId = item.dataset.deviceId;
+                console.log('🎯 設備點擊:', deviceId);
+                this.showSuccessMessage('正在切換設備...');
                 this.transferPlayback(deviceId);
             });
         });
@@ -7964,28 +8078,36 @@ showOffsetMessage() {
             return;
         }
 
-        // 如果目標是 Web Playback SDK 設備，使用 SDK 方式轉移
-        if (deviceId === this.webPlayerDeviceId && window.spotifyWebPlayer) {
+        this.log(`🔄 嘗試切換到設備: ${deviceId}`);
+
+        // 如果目標是 Web Playback SDK 設備
+        const isSdkDevice = deviceId === this.webPlayerDeviceId || 
+                           deviceId === window.spotifyWebPlayer?.deviceId;
+        if (isSdkDevice && window.spotifyWebPlayer?.player) {
+            this.log('🔄 使用 SDK 轉移');
             try {
+                // 先確保 SDK 已連接
+                if (!window.spotifyWebPlayer.isReady) {
+                    this.log('SDK 未就緒，嘗試重新連接...');
+                    await window.spotifyWebPlayer.reconnect();
+                }
                 const success = await window.spotifyWebPlayer.transferPlayback(true);
                 if (success) {
                     this.devicesModal.style.display = 'none';
                     this.isWebPlayerActive = true;
+                    this.webPlayerDeviceId = window.spotifyWebPlayer.deviceId;
                     this.showSuccessMessage('✅ 已切換到網頁播放器');
                     setTimeout(() => this.checkCurrentTrackWithRateLimit(), 2000);
                     return;
                 }
+                this.log('⚠️ SDK 轉移返回 false，嘗試 API 轉移');
             } catch (e) {
-                this.log(`⚠️ Web Player 轉移失敗: ${e.message}`);
+                this.log(`⚠️ Web Player SDK 轉移失敗: ${e.message}，嘗試 API 轉移`);
             }
         }
 
+        // API 轉移（所有設備通用）
         try {
-            const headers = { 'Content-Type': 'application/json' };
-            if (this.sessionId) {
-                headers['X-Session-Id'] = this.sessionId;
-            }
-
             const response = await fetch('/api/player/transfer', {
                 method: 'PUT',
                 headers: {
@@ -8007,6 +8129,7 @@ showOffsetMessage() {
                 setTimeout(() => this.checkCurrentTrackWithRateLimit(), 2000);
             } else {
                 const data = await response.json().catch(() => ({}));
+                this.log(`❌ API 轉移失敗: ${data.error}`);
                 this.showErrorMessage(data.error || '切換設備失敗');
             }
         } catch (error) {
