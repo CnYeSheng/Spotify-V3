@@ -1321,6 +1321,35 @@ app.get('/api/kv/user-lyrics/:trackKey', async (req, res) => {
     }
 });
 
+// Delete user lyrics by trackKey
+app.delete('/api/kv/user-lyrics/:trackKey', async (req, res) => {
+    try {
+        const session = await getUserSession(req);
+        if (!session) return res.status(401).json({ error: 'Not authenticated' });
+        
+        const userId = await getSpotifyUserId(session, req.sessionId);
+        if (!userId) return res.status(401).json({ error: 'Could not identify user' });
+
+        const { trackKey } = req.params;
+        let trackId = trackKey.split('-')[0];
+
+        if (!trackId) {
+            return res.status(400).json({ error: 'Could not determine track ID' });
+        }
+
+        // Clear the song settings (lyrics content)
+        await enhancedStorage.saveSongSettings(userId, trackId, {
+            lyricsContent: null,
+            customLyricsMeta: null
+        });
+
+        res.json({ success: true, message: '歌詞已刪除' });
+    } catch (error) {
+        console.error('刪除歌詞失敗:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // Endpoint to get specific user lyrics via POST
 app.post('/api/kv/user-lyrics/get', async (req, res) => {
     try {
@@ -1432,9 +1461,8 @@ app.post('/api/kv/save-time-offset', async (req, res) => {
             offset: timeOffset,
             trackInfo: trackInfo
         });
-        await invalidateUserCache(userId);
 
-        // 廣播即時同步事件
+        // 廣播即時同步事件（只同步偏移量，不觸發完整的 track 重新獲取）
         broadcastSyncEvent(userId, {
             type: 'control-sync',
             lyricsOffset: timeOffset,

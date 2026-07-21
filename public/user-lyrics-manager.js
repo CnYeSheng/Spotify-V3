@@ -582,7 +582,20 @@ function initUserLyricsManager() {
             // 自定義歌詞部分
             html += '<h3 style="color: var(--primary-color, #1db954); margin: 0 0 16px 0; font-size: 14px; font-weight: 600; letter-spacing: 0.02em;">自定義歌詞</h3>';
 
-            const customEntries = Object.values(allCustomLyrics);
+            // 過濾掉無效的條目（「未知 — 未知」或缺少必要字段的）
+            const customEntries = Object.values(allCustomLyrics).filter(entry => {
+                const trackInfo = entry.trackInfo || {};
+                const hasValidInfo = trackInfo.id && trackInfo.name && trackInfo.artist &&
+                    trackInfo.name !== '未知' && trackInfo.artist !== '未知';
+                if (!hasValidInfo) {
+                    // 自動清理無效條目
+                    const key = entry.trackKey || this.generateTrackCacheKey(trackInfo);
+                    const local = JSON.parse(localStorage.getItem('user_custom_lyrics') || '{}');
+                    if (local[key]) { delete local[key]; localStorage.setItem('user_custom_lyrics', JSON.stringify(local)); }
+                    return false;
+                }
+                return true;
+            });
             if (customEntries.length > 0) {
                 customEntries
                     .sort((a, b) => (b.lastUsed || b.updated_at || Date.now()) - (a.lastUsed || a.updated_at || Date.now()))

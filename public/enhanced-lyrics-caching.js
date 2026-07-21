@@ -120,17 +120,19 @@ function initEnhancedLyricsCaching() {
             this.cacheEnhancedLyrics(this.currentTrack, this.lyrics, this.lyricsType);
             
             // 同時保存到 KV 存儲，讓其他裝置也能使用相同歌詞
-            if (this.sessionId && window.lyricsStorageManager) {
+            // 只在 trackInfo 完整時才保存，避免產生「未知 — 未知」的無效條目
+            const track = this.currentTrack;
+            if (this.sessionId && window.kvStorageManager && 
+                track.id && track.name && track.artist) {
                 try {
-                    const trackKey = this.currentTrack.id || `${this.currentTrack.name}-${this.currentTrack.artist}`;
-                    const existing = await window.lyricsStorageManager.getUserLyrics(this.currentTrack);
+                    const existing = await window.lyricsStorageManager.getUserLyrics(track);
                     // 只有在雲端還沒有這首歌的歌詞時才保存，避免覆蓋用戶手動選擇的
-                    if (!existing && window.kvStorageManager) {
+                    if (!existing) {
                         await window.kvStorageManager.saveUserCustomLyrics(
-                            this.currentTrack, this.lyrics, this.lyricsType,
+                            track, this.lyrics, this.lyricsType,
                             { source: 'auto', fetchedAt: Date.now() }
                         );
-                        this.log(`☁️ 自動歌詞已同步到雲端: ${this.currentTrack.name}`);
+                        this.log(`☁️ 自動歌詞已同步到雲端: ${track.name}`);
                     }
                 } catch (e) {
                     this.log(`⚠️ 雲端同步歌詞失敗: ${e.message}`);

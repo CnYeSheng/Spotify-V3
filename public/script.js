@@ -207,20 +207,20 @@ class SpotifyLyricsPlayer {
 
                     if (isReset) {
                         this.log(`🔄 接收重置設定（來自其他分頁）`);
-                        if (!this.localOffsetOverride) {
-                            this.lyricsTimeOffset = d.lyricsOffset;
-                            this.lastLocalOffsetChangeTime = Date.now();
-                            this.updateOffsetDisplay();
-                            if (this.currentTrack && this.lyrics.length > 0) {
-                                this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
-                            }
+                        this.lyricsTimeOffset = d.lyricsOffset || 0;
+                        this.localOffsetOverride = false;
+                        this.lastLocalOffsetChangeTime = Date.now();
+                        this.updateOffsetDisplay();
+                        if (this.currentTrack && this.lyrics.length > 0) {
+                            this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
                         }
                         this.checkCurrentTrackWithRateLimit();
                         this.showRemoteControlToast('其他分頁已重置所有歌詞設定');
                     } else {
-                        if (d.lyricsOffset !== undefined && !this.localOffsetOverride) {
+                        if (d.lyricsOffset !== undefined) {
                             this.log(`🔄 接收控制偏移: ${d.lyricsOffset}ms`);
                             this.lyricsTimeOffset = d.lyricsOffset;
+                            this.localOffsetOverride = false;
                             this.lastLocalOffsetChangeTime = Date.now();
                             this.updateOffsetDisplay();
                             if (this.currentTrack && this.lyrics.length > 0) {
@@ -401,20 +401,21 @@ class SpotifyLyricsPlayer {
 
             if (isReset) {
                 this.log(`🔄 應用重置設定（來自其他裝置的控制指令）`);
-                if (!this.localOffsetOverride) {
-                    this.lyricsTimeOffset = d.lyricsOffset;
-                    this.lastLocalOffsetChangeTime = Date.now();
-                    this.updateOffsetDisplay();
-                    if (this.currentTrack && this.lyrics.length > 0) {
-                        this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
-                    }
+                this.lyricsTimeOffset = d.lyricsOffset || 0;
+                this.localOffsetOverride = false;
+                this.lastLocalOffsetChangeTime = Date.now();
+                this.updateOffsetDisplay();
+                if (this.currentTrack && this.lyrics.length > 0) {
+                    this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
                 }
                 this.checkCurrentTrack();
                 if (isFromOtherDevice) this.showRemoteControlToast('其他裝置已重置所有歌詞設定');
             } else {
-                if (d.lyricsOffset !== undefined && !this.localOffsetOverride) {
+                if (d.lyricsOffset !== undefined) {
                     this.log(`🔄 應用控制偏移: ${d.lyricsOffset}ms`);
+                    // 如果是來自其他裝置的偏移更新，強制覆蓋本地偏移
                     this.lyricsTimeOffset = d.lyricsOffset;
+                    if (isFromOtherDevice) this.localOffsetOverride = false;
                     this.lastLocalOffsetChangeTime = Date.now();
                     this.updateOffsetDisplay();
                     if (this.currentTrack && this.lyrics.length > 0) {
