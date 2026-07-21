@@ -31,34 +31,85 @@ function initLyricsManager() {
             return;
         }
 
-        const trackInfo = this.currentTrack;
-        const filename = trackInfo ? `${trackInfo.artist} - ${trackInfo.name}.lrc` : 'lyrics.lrc';
-        
-        let lyricsContent = '';
-        
-        // 檢查是否有同步歌詞
-        if (this.lyricsType === 'synced' && this.lyrics[0].time !== undefined) {
-            // 生成 LRC 格式
-            this.lyrics.forEach(line => {
-                if (line.time !== undefined) {
-                    const minutes = Math.floor(line.time / 60000);
-                    const seconds = Math.floor((line.time % 60000) / 1000);
-                    const centiseconds = Math.floor(((line.time % 1000) / 10));
-                    const timeStr = `[${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${centiseconds.toString().padStart(2, '0')}]`;
-                    lyricsContent += `${timeStr}${line.text}\n`;
-                } else {
-                    lyricsContent += `${line.text}\n`;
-                }
-            });
+        // 如果有同步歌詞，顯示格式選擇
+        const hasTiming = this.lyrics.some(l => l.time !== undefined);
+        if (hasTiming) {
+            this.showExportFormatDialog();
         } else {
-            // 普通文本格式
-            this.lyrics.forEach(line => {
-                lyricsContent += `${line.text || line}\n`;
+            this.exportLyricsAs('text');
+        }
+    };
+
+    SpotifyLyricsPlayer.prototype.showExportFormatDialog = function() {
+        let dialog = document.getElementById('export-format-dialog');
+        if (!dialog) {
+            dialog = document.createElement('div');
+            dialog.id = 'export-format-dialog';
+            dialog.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.7); display: flex; align-items: center;
+                justify-content: center; z-index: 10000;
+            `;
+            dialog.innerHTML = `
+                <div style="background: #282828; border-radius: 12px; padding: 24px; min-width: 280px;">
+                    <h3 style="color: white; margin: 0 0 16px;">選擇匯出格式</h3>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <button class="export-option" data-format="lrc" style="background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 8px; cursor: pointer; text-align: left;">
+                            <strong>LRC</strong> <span style="color: #888;">— 歌詞時間軸格式</span>
+                        </button>
+                        <button class="export-option" data-format="srt" style="background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 8px; cursor: pointer; text-align: left;">
+                            <strong>SRT</strong> <span style="color: #888;">— 字幕格式</span>
+                        </button>
+                        <button class="export-option" data-format="ass" style="background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 8px; cursor: pointer; text-align: left;">
+                            <strong>ASS</strong> <span style="color: #888;">— 高級字幕格式</span>
+                        </button>
+                        <button class="export-option" data-format="text" style="background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 8px; cursor: pointer; text-align: left;">
+                            <strong>純文字</strong> <span style="color: #888;">— 無時間戳</span>
+                        </button>
+                        <button id="cancel-export" style="background: transparent; color: #888; border: none; padding: 8px; cursor: pointer; margin-top: 8px;">取消</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(dialog);
+
+            dialog.querySelectorAll('.export-option').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.exportLyricsAs(btn.dataset.format);
+                    dialog.remove();
+                });
             });
+            dialog.querySelector('#cancel-export').addEventListener('click', () => dialog.remove());
+            dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.remove(); });
+        } else {
+            dialog.style.display = 'flex';
+        }
+    };
+
+    SpotifyLyricsPlayer.prototype.exportLyricsAs = function(format) {
+        const trackInfo = this.currentTrack;
+        const baseName = trackInfo ? `${trackInfo.artist} - ${trackInfo.name}` : 'lyrics';
+        let content = '';
+        let filename = '';
+
+        switch(format) {
+            case 'lrc':
+                content = this.toLRC();
+                filename = baseName + '.lrc';
+                break;
+            case 'srt':
+                content = this.toSRT();
+                filename = baseName + '.srt';
+                break;
+            case 'ass':
+                content = this.toASS();
+                filename = baseName + '.ass';
+                break;
+            default:
+                content = this.lyrics.map(l => l.text || '').join('\n');
+                filename = baseName + '.txt';
         }
 
-        // 創建並觸發下載
-        const blob = new Blob([lyricsContent], { type: 'text/plain;charset=utf-8' });
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -67,9 +118,61 @@ function initLyricsManager() {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        
-        this.showSuccessMessage(`✅ 歌詞已下載: ${filename}`);
-        this.log(`📥 歌詞下載完成: ${filename}`);
+        this.showSuccessMessage(`✅ 已匯出 ${format.toUpperCase()}: ${filename}`);
+    };
+
+    SpotifyLyricsPlayer.prototype.toLRC = function() {
+        let lrc = '';
+        if (this.currentTrack) {
+            lrc += `[ti:${this.currentTrack.name}]\n[ar:${this.currentTrack.artist}]\n`;
+        }
+        this.lyrics.forEach(line => {
+            if (line.time !== undefined) {
+                const min = Math.floor(line.time / 60000);
+                const sec = Math.floor((line.time % 60000) / 1000);
+                const ms = Math.floor((line.time % 1000) / 10);
+                lrc += `[${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(ms).padStart(2,'0')}]${line.text}\n`;
+            } else {
+                lrc += `${line.text}\n`;
+            }
+        });
+        return lrc;
+    };
+
+    SpotifyLyricsPlayer.prototype.toSRT = function() {
+        let srt = '';
+        this.lyrics.forEach((line, i) => {
+            if (line.time !== undefined) {
+                const start = this._fmtSRT(line.time);
+                const end = this._fmtSRT(this.lyrics[i+1]?.time || line.time + 3000);
+                srt += `${i+1}\n${start} --> ${end}\n${line.text}\n\n`;
+            }
+        });
+        return srt;
+    };
+
+    SpotifyLyricsPlayer.prototype.toASS = function() {
+        let ass = '[Script Info]\nTitle: Lyrics\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1\n\n[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n';
+        this.lyrics.forEach((line, i) => {
+            if (line.time !== undefined) {
+                const start = this._fmtASS(line.time);
+                const end = this._fmtASS(this.lyrics[i+1]?.time || line.time + 3000);
+                ass += `Dialogue: 0,${start},${end},Default,,0,0,0,,${line.text}\n`;
+            }
+        });
+        return ass;
+    };
+
+    SpotifyLyricsPlayer.prototype._fmtSRT = function(ms) {
+        const h = Math.floor(ms/3600000), m = Math.floor((ms%3600000)/60000);
+        const s = Math.floor((ms%60000)/1000), ml = Math.floor((ms%1000)/10);
+        return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ml).padStart(2,'0')}`;
+    };
+
+    SpotifyLyricsPlayer.prototype._fmtASS = function(ms) {
+        const h = Math.floor(ms/3600000), m = Math.floor((ms%3600000)/60000);
+        const s = Math.floor((ms%60000)/1000), cs = Math.floor((ms%1000)/10);
+        return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
     };
 
     // =================
