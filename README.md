@@ -126,8 +126,9 @@ npm start
 | `/song` | 當前歌曲資訊 |
 | `/stats` | 即時統計 |
 | `/image` | 當前歌曲封面 |
-| `/pre` | 上一首（OBS 用） |
-| `/next` | 下一首（OBS 用） |
+| `/pre` | 上一句歌詞（OBS 用） |
+| `/next` | 下一句歌詞（OBS 用） |
+| `/lyrics-lookup` | 歌詞查詢頁面 |
 
 ---
 

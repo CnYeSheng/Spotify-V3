@@ -84,6 +84,7 @@ class SpotifyLyricsPlayer {
         // Web Playback SDK
         this.webPlayerDeviceId = null;
         this.isWebPlayerActive = false;
+        this._sdkTimeSource = false; // SDK 為時間源時為 true，API 輪詢不覆蓋進度
 
         // Podcast 檢測相關
         this.currentContentType = 'music'; // 'music' 或 'podcast'
@@ -300,6 +301,8 @@ class SpotifyLyricsPlayer {
                 this.currentTrack.progress = state.position;
                 this.currentTrack.duration = state.duration;
                 this.currentTrack.lastUpdated = Date.now();
+                // 標記 SDK 為時間源（API 輪詢不覆蓋 SDK 的進度）
+                this._sdkTimeSource = true;
                 this.updatePlayButtonState(!state.paused);
                 this.updateProgress();
             }
@@ -4105,17 +4108,19 @@ async initializeStorage() {
         // ✨ 穩定進度處理：防止 API 延遲導致的進度回跳
         let finalProgress = data.progress;
         
-        // 🚀 關鍵：偵測來自伺服器的設定變更（用於跨裝置同步）
-        // 🔧 修正：如果這台裝置自己調整過偏移量，永遠不要讓輪詢的伺服器值蓋回去。
-        // 本地調整優先於伺服器值，直到切換歌曲才重置。
-        if (data.lyricsOffset !== undefined && !this.localOffsetOverride) {
-            // 如果伺服器的偏移與本地不同，且當前沒有正在手動調整，則同步
+        // 🔧 修正：不再做客戶端延遲補償。
+        // 伺服器已經在返回快取數據時補償了快取時間，
+        // 並同時更新 timestamp 為伺服器的「現在」。
+        // 客戶端再加一次延遲補償會導致「一個裝置快、一個裝置慢」。
+        // 客戶端只需用 lastUpdated 和 progress 做本地插值即可。
+
+        // 🔧 歌詞偏移同步（來自伺服器的設定）
+        // 🔧 修正：用戶手動調整過偏移後，10秒內不讓伺服器值覆蓋
+        const recentlyAdjusted = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 10000);
+        if (data.lyricsOffset !== undefined && !this.localOffsetOverride && !recentlyAdjusted) {
             if (Math.abs(data.lyricsOffset - this.lyricsTimeOffset) > 100) {
-                this.log(`🔄 偵測到來自伺服器的偏移變更: ${data.lyricsOffset}ms`);
                 this.lyricsTimeOffset = data.lyricsOffset;
                 this.updateOffsetDisplay();
-                // 重新高亮歌詞以立即應用偏移
-                this.updateLyricsHighlight(finalProgress + this.lyricsTimeOffset);
             }
         }
 
@@ -4154,18 +4159,13 @@ async initializeStorage() {
             this.lastLyricsRequest = null;
         }
 
-        // 🚀 延遲補償：如果伺服器提供了數據採樣時的時間戳
-        // Store RAW values BEFORE compensation for accurate cross-device timing
+        // Store raw values for reference
         const rawSpotifyProgress = data.progress;
         const rawSpotifyTimestamp = data.timestamp;
-        
-        if (data.timestamp && data.isPlaying) {
-            const latency = Date.now() - data.timestamp;
-            if (latency > 0 && latency < 5000) { 
-                finalProgress += latency;
-                this.log(`⏱️ 延遲補償: ${latency}ms`);
-            }
-        }
+
+        // 🔧 修正：移除客戶端延遲補償。
+        // 伺服器已補償快取時間並更新 timestamp，客戶端再加會導致跨裝置不同步。
+        // 客戶端只用 lastUpdated + progress 做本地插值。
 
         if (!isNewTrack && data.isPlaying && this.currentTrack) {
             const currentEstimatedTime = (Date.now() - this.currentTrack.lastUpdated) + this.currentTrack.progress;
@@ -4179,11 +4179,22 @@ async initializeStorage() {
         }
 
         // 更新 currentTrack
-        this.currentTrack = {
-            ...data,
-            progress: finalProgress,
-            lastUpdated: Date.now()
-        };
+        // 🔧 修正：如果 SDK 是時間源，保留 SDK 的進度，只更新其他元數據
+        if (this._sdkTimeSource && this.currentTrack && this.currentTrack.isPlaying) {
+            const sdkProgress = this.currentTrack.progress;
+            const sdkLastUpdated = this.currentTrack.lastUpdated;
+            this.currentTrack = {
+                ...data,
+                progress: sdkProgress,
+                lastUpdated: sdkLastUpdated
+            };
+        } else {
+            this.currentTrack = {
+                ...data,
+                progress: finalProgress,
+                lastUpdated: Date.now()
+            };
+        }
         
         // Store raw Spotify timestamp for accurate cross-device timing
         // Use RAW values (before latency compensation) to avoid double-counting
@@ -4694,8 +4705,8 @@ async loadLyrics() {
                 
                 // 載入時間偏移
                 // 🔧 修正：用戶手動調整過的偏移量不應被任何來源覆蓋
-                // localOffsetOverride 是唯一判斷標準，不再使用時間窗口
-                if (!this.localOffsetOverride) {
+                const recentlyAdj = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 10000);
+                if (!this.localOffsetOverride && !recentlyAdj) {
                     const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(this.currentTrack);
                     this.lyricsTimeOffset = savedOffset || 0;
                     this.updateOffsetDisplay();
@@ -4728,7 +4739,8 @@ async loadLyrics() {
         this.currentLyricsTrackId = this.currentTrack.id;
 
         // 🔧 修正：預加載歌詞也要載入時間偏移
-        if (!this.localOffsetOverride && window.lyricsStorageManager) {
+        const recentlyAdj2 = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 10000);
+        if (!this.localOffsetOverride && !recentlyAdj2 && window.lyricsStorageManager) {
             try {
                 const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(this.currentTrack);
                 if (savedOffset !== undefined && savedOffset !== null) {
@@ -4869,6 +4881,14 @@ async loadLyrics() {
                             word.duration = word.end - (word.start || word.time || 0);
                         }
                         
+                        // 🔧 修正：確保 time 和 duration 都是毫秒
+                        if (word.time !== undefined && word.time < 10000) {
+                            word.time = Math.round(word.time * 1000);
+                        }
+                        if (word.duration !== undefined && word.duration < 10000) {
+                            word.duration = Math.round(word.duration * 1000);
+                        }
+                        
                         // 清理單個字的標籤
                         if (typeof word.text === 'string') {
                             word.text = word.text.replace(/<[^>]*>/g, '');
@@ -4909,7 +4929,8 @@ async loadLyrics() {
                         
                         // ✨ 关键：载入保存的时间偏移
                         // 🔧 修正：用戶手動調整過的偏移量不應被任何來源覆蓋
-                        if (!this.localOffsetOverride) {
+                        const recentlyAdj3 = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 10000);
+                        if (!this.localOffsetOverride && !recentlyAdj3) {
                             const savedOffset = await window.lyricsStorageManager
                                 .getLyricsTimeOffset(this.currentTrack);
                             this.lyricsTimeOffset = savedOffset || 0;
@@ -5017,6 +5038,16 @@ async loadLyrics() {
                     if (word.end !== undefined && word.duration === undefined) {
                         word.duration = word.end - (word.start || word.time || 0);
                     }
+                    
+                    // 🔧 修正：確保 time 和 duration 都是毫秒
+                    // 有些 API 回傳秒（< 10000），需要轉換為毫秒
+                    if (word.time !== undefined && word.time < 10000) {
+                        word.time = Math.round(word.time * 1000);
+                    }
+                    if (word.duration !== undefined && word.duration < 10000) {
+                        word.duration = Math.round(word.duration * 1000);
+                    }
+                    
                     // 清洗字詞文本
                     if (typeof word.text === 'string') {
                         word.text = word.text
@@ -5411,20 +5442,20 @@ adjustLyricsOffset(offset) {
         this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
     }
 
-    // 廣播到其他分頁
-    if (this.controlChannel) {
-        this.controlChannel.postMessage({ 
-            type: 'control-sync', 
-            lyricsOffset: this.lyricsTimeOffset 
-        });
-    }
-
-    // ✨ 关键修复：立即保存时间偏移
+    // ✨ 关键修复：立即保存时间偏移（先存本地，再同步伺服器）
     if (this.currentTrack && window.lyricsStorageManager) {
         window.lyricsStorageManager.saveLyricsTimeOffset(
             this.currentTrack, 
             this.lyricsTimeOffset
         );
+    }
+
+    // 廣播到其他分頁（放最後，避免觸發自身的 SSE 回應）
+    if (this.controlChannel) {
+        this.controlChannel.postMessage({ 
+            type: 'control-sync', 
+            lyricsOffset: this.lyricsTimeOffset 
+        });
     }
 }
 
@@ -6579,8 +6610,8 @@ showOffsetMessage() {
                 const errData = await response.json().catch(() => ({}));
                 // 如果是「無活躍裝置」，嘗試重新連接 SDK 並轉移播放
                 if (errData.reason === 'NO_ACTIVE_DEVICE') {
-                    this.log('🔄 無活躍裝置，嘗試重新連接 SDK');
-                    // 如果 SDK 不可用或未就緒，先嘗試重新連接（會等待 ready）
+                    this.log('🔄 無活躍裝置，自動將此瀏覽器設為播放裝置');
+                    // 嘗試重新連接 SDK
                     if (window.spotifyWebPlayer?.player) {
                         const reconnected = await window.spotifyWebPlayer.reconnect();
                         if (reconnected) {
@@ -8001,13 +8032,17 @@ showOffsetMessage() {
             
             if (response.ok) {
                 const data = await response.json();
-                this.displayDevices(data.devices || []);
+                // 確保 SDK 設備永遠出現在列表中（即使 API 返回空）
+                const devices = data.devices || [];
+                this.displayDevices(devices);
             } else {
-                this.devicesContent.innerHTML = '<div class="loading">無法載入設備</div>';
+                // API 失敗時，至少顯示 SDK 設備
+                this.displayDevices([]);
             }
         } catch (error) {
             console.error('載入設備失敗:', error);
-            this.devicesContent.innerHTML = '<div class="loading">載入失敗</div>';
+            // 網路錯誤時，至少顯示 SDK 設備
+            this.displayDevices([]);
         }
     }
 
@@ -8015,17 +8050,20 @@ showOffsetMessage() {
         // 去重：以 id 為主，合併 SDK 設備資訊
         let allDevices = (devices || []).map(d => ({ ...d }));
         
-        // 如果 Web Playback SDK 已就緒，確保列表中有 SDK 設備
-        if (this.webPlayerDeviceId) {
-            const existingIdx = allDevices.findIndex(d => d.id === this.webPlayerDeviceId);
+        // 確保 SDK 設備永遠出現在列表中（即使 API 返回空或 SDK 未連接）
+        const sdkDeviceId = this.webPlayerDeviceId || window.spotifyWebPlayer?.deviceId;
+        if (sdkDeviceId) {
+            const existingIdx = allDevices.findIndex(d => d.id === sdkDeviceId);
             if (existingIdx >= 0) {
-                // 已存在：標記為 SDK 設備，使用更友好的名稱
                 allDevices[existingIdx].name = '🎵 此瀏覽器 (網頁播放器)';
                 allDevices[existingIdx]._isSdk = true;
+                // 標記為活躍（如果是當前設備）
+                if (this.isWebPlayerActive) {
+                    allDevices[existingIdx].is_active = true;
+                }
             } else {
-                // 不存在：添加
                 allDevices.unshift({
-                    id: this.webPlayerDeviceId,
+                    id: sdkDeviceId,
                     name: '🎵 此瀏覽器 (網頁播放器)',
                     type: 'Computer',
                     is_active: this.isWebPlayerActive,

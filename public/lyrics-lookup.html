@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歌詞查詢 - Spotify Lyrics Player</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+            background: #0b0b0c;
+            color: #fff;
+            min-height: 100vh;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+        h1 { font-size: 1.8rem; margin-bottom: 8px; }
+        .subtitle { color: #888; margin-bottom: 24px; font-size: 0.95rem; }
+        .search-section {
+            background: #181818;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .search-row { display: flex; gap: 12px; margin-bottom: 16px; }
+        .search-row input {
+            flex: 1;
+            background: #282828;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+        }
+        .search-row input:focus { border-color: #1db954; }
+        .search-row input::placeholder { color: #666; }
+        .search-btn {
+            background: #1db954;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 28px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .search-btn:hover { background: #1ed760; }
+        .search-options { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .search-options label { color: #888; font-size: 14px; }
+        .search-options input[type="text"] {
+            background: #282828;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            padding: 6px 12px;
+            color: #fff;
+            font-size: 13px;
+            width: 220px;
+            outline: none;
+        }
+        .results-section { margin-top: 24px; }
+        .result-card {
+            background: #181818;
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .result-title { font-size: 1.1rem; font-weight: 700; }
+        .result-meta { color: #888; font-size: 13px; }
+        .format-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .format-tab {
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            color: #aaa;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .format-tab:hover { background: rgba(255,255,255,0.1); }
+        .format-tab.active { background: #1db954; color: #000; border-color: #1db954; }
+        .lyrics-content {
+            background: #121212;
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: "SF Mono", "Fira Code", monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .lyrics-content .timestamp { color: #1db954; }
+        .lyrics-content .text { color: #ddd; }
+        .copy-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1db954;
+            color: #000;
+            border: none;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .copy-btn.show { display: flex; }
+        .empty { color: #666; text-align: center; padding: 40px; }
+        .loading { color: #888; text-align: center; padding: 20px; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 歌詞查詢</h1>
+        <p class="subtitle">查詢資料庫中的共用歌詞，支援多種格式顯示</p>
+
+        <div class="search-section">
+            <div class="search-row">
+                <input type="text" id="search-input" placeholder="輸入歌名 + 歌手，或 Spotify Track ID">
+                <button class="search-btn" id="search-btn">查詢</button>
+            </div>
+            <div class="search-options">
+                <label>或直接輸入 Spotify ID：</label>
+                <input type="text" id="track-id-input" placeholder="例如: 7ouDOUfDOv8e8dgAgFVfKg">
+            </div>
+        </div>
+
+        <div class="results-section" id="results-section">
+            <div class="empty" id="empty-state">輸入歌名或 Spotify ID 開始查詢</div>
+        </div>
+    </div>
+
+    <button class="copy-btn" id="copy-btn" title="複製歌詞">📋</button>
+
+    <script>
+        const searchInput = document.getElementById('search-input');
+        const trackIdInput = document.getElementById('track-id-input');
+        const searchBtn = document.getElementById('search-btn');
+        const resultsSection = document.getElementById('results-section');
+        const emptyState = document.getElementById('empty-state');
+        const loadingEl = document.getElementById('loading');
+        const copyBtn = document.getElementById('copy-btn');
+
+        let currentLyrics = null;
+        let currentFormat = 'text';
+
+        searchBtn.addEventListener('click', doSearch);
+        searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+        trackIdInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+        copyBtn.addEventListener('click', () => {
+            if (!currentLyrics) return;
+            const text = formatLyrics(currentLyrics.lyrics, currentFormat);
+            navigator.clipboard.writeText(text).then(() => {
+                copyBtn.textContent = '✅';
+                setTimeout(() => copyBtn.textContent = '📋', 2000);
+            });
+        });
+
+        async function doSearch() {
+            const query = searchInput.value.trim();
+            const trackId = trackIdInput.value.trim();
+
+            if (!query && !trackId) return;
+
+            loadingEl.style.display = 'block';
+            resultsSection.innerHTML = '';
+            copyBtn.classList.remove('show');
+
+            try {
+                let url;
+                if (trackId) {
+                    url = `/api/shared-lyrics/search?trackId=${encodeURIComponent(trackId)}`;
+                } else {
+                    url = `/api/shared-lyrics/search?q=${encodeURIComponent(query)}`;
+                }
+
+                const res = await fetch(url);
+                const data = await res.json();
+
+                loadingEl.style.display = 'none';
+
+                if (data.success && data.results && data.results.length > 0) {
+                    renderResults(data.results);
+                } else {
+                    resultsSection.innerHTML = '<div class="empty">未找到歌詞</div>';
+                }
+            } catch (e) {
+                loadingEl.style.display = 'none';
+                resultsSection.innerHTML = `<div class="empty">查詢失敗: ${e.message}</div>`;
+            }
+        }
+
+        function renderResults(results) {
+            resultsSection.innerHTML = '';
+            results.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.innerHTML = `
+                    <div class="result-header">
+                        <div>
+                            <div class="result-title">${escapeHtml(item.trackId)}</div>
+                            <div class="result-meta">類型: ${item.lyricsType || 'plain'} | 來源: ${item.source || 'auto'} | 歌詞行數: ${item.lyrics ? item.lyrics.length : 0}</div>
+                        </div>
+                    </div>
+                    <div class="format-tabs">
+                        <button class="format-tab active" data-idx="${idx}" data-fmt="text">純文字</button>
+                        <button class="format-tab" data-idx="${idx}" data-fmt="json">JSON</button>
+                        <button class="format-tab" data-idx="${idx}" data-fmt="lrc">LRC</button>
+                        <button class="format-tab" data-idx="${idx}" data-fmt="srt">SRT</button>
+                        <button class="format-tab" data-idx="${idx}" data-fmt="ass">ASS</button>
+                    </div>
+                    <div class="lyrics-content" id="lyrics-${idx}">${renderLyricsText(item.lyrics, 'text')}</div>
+                `;
+                resultsSection.appendChild(card);
+
+                card.querySelectorAll('.format-tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        card.querySelectorAll('.format-tab').forEach(t => t.classList.remove('active'));
+                        tab.classList.add('active');
+                        document.getElementById(`lyrics-${idx}`).innerHTML = renderLyricsText(item.lyrics, tab.dataset.fmt);
+                        currentLyrics = item;
+                        currentFormat = tab.dataset.fmt;
+                    });
+                });
+
+                // 預設選中第一個
+                if (idx === 0) {
+                    currentLyrics = item;
+                }
+            });
+        }
+
+        function renderLyricsText(lyrics, format) {
+            if (!lyrics) return '<span class="empty">無歌詞內容</span>';
+
+            switch(format) {
+                case 'json':
+                    return escapeHtml(JSON.stringify(lyrics, null, 2));
+                case 'lrc':
+                    return escapeHtml(toLRC(lyrics));
+                case 'srt':
+                    return escapeHtml(toSRT(lyrics));
+                case 'ass':
+                    return escapeHtml(toASS(lyrics));
+                default:
+                    return lyrics.map(l => `<span class="text">${escapeHtml(l.text || '')}</span>`).join('\n');
+            }
+        }
+
+        function toLRC(lyrics) {
+            let lrc = '';
+            lyrics.forEach(line => {
+                if (line.time !== undefined) {
+                    const min = Math.floor(line.time / 60000);
+                    const sec = Math.floor((line.time % 60000) / 1000);
+                    const ms = Math.floor((line.time % 1000) / 10);
+                    lrc += `[${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(ms).padStart(2,'0')}]${line.text}\n`;
+                } else {
+                    lrc += `${line.text}\n`;
+                }
+            });
+            return lrc;
+        }
+
+        function toSRT(lyrics) {
+            let srt = '';
+            lyrics.forEach((line, i) => {
+                if (line.time !== undefined) {
+                    const start = fmtSRT(line.time);
+                    const nextTime = lyrics[i+1]?.time || line.time + 3000;
+                    const end = fmtSRT(nextTime);
+                    srt += `${i+1}\n${start} --> ${end}\n${line.text}\n\n`;
+                }
+            });
+            return srt;
+        }
+
+        function toASS(lyrics) {
+            let ass = '[Script Info]\nTitle: Lyrics\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1\n\n[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n';
+            lyrics.forEach((line, i) => {
+                if (line.time !== undefined) {
+                    const start = fmtASS(line.time);
+                    const nextTime = lyrics[i+1]?.time || line.time + 3000;
+                    const end = fmtASS(nextTime);
+                    ass += `Dialogue: 0,${start},${end},Default,,0,0,0,,${line.text}\n`;
+                }
+            });
+            return ass;
+        }
+
+        function fmtSRT(ms) {
+            const h = Math.floor(ms/3600000), m = Math.floor((ms%3600000)/60000);
+            const s = Math.floor((ms%60000)/1000), ml = Math.floor((ms%1000)/10);
+            return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ml).padStart(2,'0')}`;
+        }
+
+        function fmtASS(ms) {
+            const h = Math.floor(ms/3600000), m = Math.floor((ms%3600000)/60000);
+            const s = Math.floor((ms%60000)/1000), cs = Math.floor((ms%1000)/10);
+            return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatLyrics(lyrics, format) {
+            if (!lyrics) return '';
+            switch(format) {
+                case 'json': return JSON.stringify(lyrics, null, 2);
+                case 'lrc': return toLRC(lyrics);
+                case 'srt': return toSRT(lyrics);
+                case 'ass': return toASS(lyrics);
+                default: return lyrics.map(l => l.text || '').join('\n');
+            }
+        }
+    </script>
+</body>
+</html>

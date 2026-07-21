@@ -123,6 +123,18 @@ class EnhancedStorage {
                         CREATE INDEX IF NOT EXISTS listening_history_user_played_at 
                         ON listening_history (user_id, played_at)
                     `);
+
+                    // Create shared_lyrics table (所有用戶共享歌詞)
+                    await this.db.query(`
+                        CREATE TABLE IF NOT EXISTS shared_lyrics (
+                            track_id TEXT PRIMARY KEY,
+                            lyrics_content TEXT,
+                            lyrics_type VARCHAR(20) DEFAULT 'plain',
+                            source VARCHAR(50) DEFAULT 'auto',
+                            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        )
+                    `);
+
                     console.log('✅ PostgreSQL connected');
                     break;
 
@@ -162,6 +174,15 @@ class EnhancedStorage {
                             context_uri TEXT,
                             INDEX (user_id),
                             INDEX (played_at)
+                        )
+                    `);
+                    await this.db.execute(`
+                        CREATE TABLE IF NOT EXISTS shared_lyrics (
+                            track_id VARCHAR(255) PRIMARY KEY,
+                            lyrics_content LONGTEXT,
+                            lyrics_type VARCHAR(20) DEFAULT 'plain',
+                            source VARCHAR(50) DEFAULT 'auto',
+                            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                         )
                     `);
                     console.log('✅ MySQL/MariaDB connected');
@@ -986,6 +1007,270 @@ class EnhancedStorage {
             console.error('Get history error:', e.message);
         }
         return [];
+    }
+
+    // =================
+    // 共用歌詞存儲（所有用戶共享）
+    // =================
+
+    async getSharedLyrics(trackId) {
+        if (!trackId) return null;
+
+        // 1. Try Redis
+        if (this.useRedis && this.redis) {
+            try {
+                const cached = await this.redis.get(`shared_lyrics:${trackId}`);
+                if (cached) return JSON.parse(cached);
+            } catch (e) {
+                console.error('Redis shared lyrics read error:', e.message);
+            }
+        }
+
+        // 2. Try DB
+        let lyrics = null;
+        try {
+            if (this.dbType === 'postgres' && this.db) {
+                const result = await this.db.query(
+                    'SELECT lyrics_content, lyrics_type, source, updated_at FROM shared_lyrics WHERE track_id = $1',
+                    [trackId]
+                );
+                if (result.rows && result.rows.length > 0) {
+                    const row = result.rows[0];
+                    lyrics = {
+                        lyrics: row.lyrics_content ? JSON.parse(row.lyrics_content) : null,
+                        lyricsType: row.lyrics_type || 'plain',
+                        source: row.source || 'auto',
+                        updatedAt: row.updated_at
+                    };
+                }
+            } else if (this.dbType === 'mysql' && this.db) {
+                const [rows] = await this.db.query(
+                    'SELECT lyrics_content, lyrics_type, source, updated_at FROM shared_lyrics WHERE track_id = ?',
+                    [trackId]
+                );
+                if (rows && rows.length > 0) {
+                    const row = rows[0];
+                    lyrics = {
+                        lyrics: row.lyrics_content ? JSON.parse(row.lyrics_content) : null,
+                        lyricsType: row.lyrics_type || 'plain',
+                        source: row.source || 'auto',
+                        updatedAt: row.updated_at
+                    };
+                }
+            } else if (this.dbType === 'mongo' && this.db) {
+                const doc = await this.db.collection('sharedLyrics').findOne({ trackId });
+                if (doc) {
+                    lyrics = {
+                        lyrics: doc.lyricsContent || null,
+                        lyricsType: doc.lyricsType || 'plain',
+                        source: doc.source || 'auto',
+                        updatedAt: doc.updatedAt
+                    };
+                }
+            } else if (this.dbType === 'json') {
+                if (this.localData.sharedLyrics && this.localData.sharedLyrics[trackId]) {
+                    lyrics = this.localData.sharedLyrics[trackId];
+                }
+            }
+        } catch (e) {
+            if (e.message && e.message.includes('does not exist')) {
+                // 表不存在，靜默處理（使用 JSON 存儲作為備用）
+            } else {
+                console.error('Shared lyrics DB read error:', e.message);
+            }
+        }
+
+        // 3. Cache to Redis
+        if (lyrics && this.useRedis && this.redis) {
+            try {
+                await this.redis.set(`shared_lyrics:${trackId}`, JSON.stringify(lyrics), { EX: 60 * 60 * 24 * 7 });
+            } catch (e) {
+                console.error('Redis shared lyrics write error:', e.message);
+            }
+        }
+
+        return lyrics;
+    }
+
+    async saveSharedLyrics(trackId, lyrics, lyricsType = 'plain', source = 'auto') {
+        if (!trackId) return false;
+
+        const data = {
+            lyrics,
+            lyricsType,
+            source,
+            updatedAt: new Date()
+        };
+
+        // 1. Write to Redis
+        if (this.useRedis && this.redis) {
+            try {
+                await this.redis.set(`shared_lyrics:${trackId}`, JSON.stringify(data), { EX: 60 * 60 * 24 * 7 });
+            } catch (e) {
+                console.error('Redis shared lyrics write error:', e.message);
+            }
+        }
+
+        // 2. Write to DB
+        try {
+            const lyricsContentStr = lyrics ? JSON.stringify(lyrics) : null;
+
+            if (this.dbType === 'postgres' && this.db) {
+                await this.db.query(`
+                    INSERT INTO shared_lyrics (track_id, lyrics_content, lyrics_type, source, updated_at)
+                    VALUES ($1, $2, $3, $4, NOW())
+                    ON CONFLICT (track_id) DO UPDATE SET
+                        lyrics_content = EXCLUDED.lyrics_content,
+                        lyrics_type = EXCLUDED.lyrics_type,
+                        source = EXCLUDED.source,
+                        updated_at = NOW()
+                `, [trackId, lyricsContentStr, lyricsType, source]);
+            } else if (this.dbType === 'mysql' && this.db) {
+                await this.db.query(`
+                    INSERT INTO shared_lyrics (track_id, lyrics_content, lyrics_type, source, updated_at)
+                    VALUES (?, ?, ?, ?, NOW())
+                    ON DUPLICATE KEY UPDATE
+                        lyrics_content = VALUES(lyrics_content),
+                        lyrics_type = VALUES(lyrics_type),
+                        source = VALUES(source),
+                        updated_at = NOW()
+                `, [trackId, lyricsContentStr, lyricsType, source]);
+            } else if (this.dbType === 'mongo' && this.db) {
+                await this.db.collection('sharedLyrics').updateOne(
+                    { trackId },
+                    { $set: { lyricsContent: lyrics, lyricsType, source, updatedAt: new Date() } },
+                    { upsert: true }
+                );
+            } else if (this.dbType === 'json') {
+                if (!this.localData.sharedLyrics) this.localData.sharedLyrics = {};
+                this.localData.sharedLyrics[trackId] = data;
+                await this.saveLocalData();
+            }
+        } catch (e) {
+            if (e.message && e.message.includes('does not exist')) {
+                // 表不存在，使用 JSON 存儲作為備用
+                if (this.dbType !== 'json') {
+                    if (!this.localData.sharedLyrics) this.localData.sharedLyrics = {};
+                    this.localData.sharedLyrics[trackId] = data;
+                    await this.saveLocalData();
+                }
+            } else {
+                console.error('Shared lyrics DB write error:', e.message);
+            }
+            return false;
+        }
+
+        return true;
+    }
+
+    async deleteSharedLyrics(trackId) {
+        if (!trackId) return false;
+
+        // 1. Delete from Redis
+        if (this.useRedis && this.redis) {
+            try {
+                await this.redis.del(`shared_lyrics:${trackId}`);
+            } catch (e) {
+                console.error('Redis shared lyrics delete error:', e.message);
+            }
+        }
+
+        // 2. Delete from DB
+        try {
+            if (this.dbType === 'postgres' && this.db) {
+                await this.db.query('DELETE FROM shared_lyrics WHERE track_id = $1', [trackId]);
+            } else if (this.dbType === 'mysql' && this.db) {
+                await this.db.query('DELETE FROM shared_lyrics WHERE track_id = ?', [trackId]);
+            } else if (this.dbType === 'mongo' && this.db) {
+                await this.db.collection('sharedLyrics').deleteOne({ trackId });
+            } else if (this.dbType === 'json') {
+                if (this.localData.sharedLyrics) {
+                    delete this.localData.sharedLyrics[trackId];
+                    await this.saveLocalData();
+                }
+            }
+        } catch (e) {
+            if (e.message && e.message.includes('does not exist')) {
+                // 表不存在，靜默處理
+            } else {
+                console.error('Shared lyrics DB delete error:', e.message);
+            }
+            return false;
+        }
+
+        return true;
+    }
+
+    async searchSharedLyrics(query) {
+        if (!query) return [];
+        const results = [];
+
+        try {
+            if (this.dbType === 'postgres' && this.db) {
+                const result = await this.db.query(
+                    `SELECT track_id, lyrics_content, lyrics_type, source, updated_at FROM shared_lyrics 
+                     WHERE track_id ILIKE $1 OR track_id ILIKE $2`,
+                    [`%${query}%`, `%${query.replace(/\s+/g, '-')}%`]
+                );
+                if (result.rows) {
+                    result.rows.forEach(row => {
+                        results.push({
+                            trackId: row.track_id,
+                            lyrics: row.lyrics_content ? JSON.parse(row.lyrics_content) : null,
+                            lyricsType: row.lyrics_type || 'plain',
+                            source: row.source || 'auto',
+                            updatedAt: row.updated_at
+                        });
+                    });
+                }
+            } else if (this.dbType === 'mysql' && this.db) {
+                const [rows] = await this.db.query(
+                    `SELECT track_id, lyrics_content, lyrics_type, source, updated_at FROM shared_lyrics 
+                     WHERE track_id LIKE ? OR track_id LIKE ?`,
+                    [`%${query}%`, `%${query.replace(/\s+/g, '-')}%`]
+                );
+                if (rows) {
+                    rows.forEach(row => {
+                        results.push({
+                            trackId: row.track_id,
+                            lyrics: row.lyrics_content ? JSON.parse(row.lyrics_content) : null,
+                            lyricsType: row.lyrics_type || 'plain',
+                            source: row.source || 'auto',
+                            updatedAt: row.updated_at
+                        });
+                    });
+                }
+            } else if (this.dbType === 'mongo' && this.db) {
+                const docs = await this.db.collection('sharedLyrics').find({
+                    $or: [
+                        { trackId: { $regex: query, $options: 'i' } },
+                        { trackId: { $regex: query.replace(/\s+/g, '-'), $options: 'i' } }
+                    ]
+                }).toArray();
+                docs.forEach(doc => {
+                    results.push({
+                        trackId: doc.trackId,
+                        lyrics: doc.lyricsContent || null,
+                        lyricsType: doc.lyricsType || 'plain',
+                        source: doc.source || 'auto',
+                        updatedAt: doc.updatedAt
+                    });
+                });
+            } else if (this.dbType === 'json') {
+                if (this.localData.sharedLyrics) {
+                    Object.entries(this.localData.sharedLyrics).forEach(([trackId, data]) => {
+                        if (trackId.toLowerCase().includes(query.toLowerCase()) ||
+                            trackId.toLowerCase().includes(query.replace(/\s+/g, '-').toLowerCase())) {
+                            results.push({ trackId, ...data });
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.error('Search shared lyrics error:', e.message);
+        }
+
+        return results;
     }
 }
 

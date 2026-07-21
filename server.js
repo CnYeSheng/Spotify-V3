@@ -213,7 +213,7 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
             tracker.wasPaused = true;
             if (!tracker.lastPauseTime) {
                 tracker.lastPauseTime = Date.now();
-                console.log(`⏸️ Playback paused: ${track.name} at ${progressMs}ms for user ${userId.substring(0, 8)}`);
+                console.log(`⏸️ Playback paused: ${track?.name || 'unknown'} at ${progressMs}ms for user ${userId.substring(0, 8)}`);
             }
             songChangeTracker.set(trackerKey, tracker);
             return; 
@@ -258,7 +258,7 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
             });
             
             // 儲存 context（歌單）資訊
-            if (track.context) {
+            if (track && track.context) {
                 const contextType = track.context.type;
                 const contextUri = track.context.uri || track.context.href;
                 
@@ -416,7 +416,17 @@ async function getUserSession(req) {
     
     // 優先檢查內存緩存
     if (userSessions.has(sessionId)) {
-        return userSessions.get(sessionId);
+        const session = userSessions.get(sessionId);
+        // 如果 session 沒有 accessToken 但有 refreshToken，嘗試刷新
+        if (!session.accessToken && session.refreshToken) {
+            console.log('🔑 Session 缺少 accessToken，嘗試刷新...');
+            const refreshed = await refreshAccessToken(session, sessionId);
+            if (!refreshed) {
+                console.log('❌ Token 刷新失敗');
+                return null;
+            }
+        }
+        return session;
     }
     
     // 從 KV 存儲中恢復
@@ -425,6 +435,15 @@ async function getUserSession(req) {
             const session = await kvStorage.getSession(sessionId);
             if (session) {
                 userSessions.set(sessionId, session);
+                // 如果 session 沒有 accessToken 但有 refreshToken，嘗試刷新
+                if (!session.accessToken && session.refreshToken) {
+                    console.log('🔑 KV Session 缺少 accessToken，嘗試刷新...');
+                    const refreshed = await refreshAccessToken(session, sessionId);
+                    if (!refreshed) {
+                        console.log('❌ Token 刷新失敗');
+                        return null;
+                    }
+                }
                 return session;
             }
         }
@@ -880,7 +899,7 @@ async function invalidateUserCache(userId) {
     // 冷卻：同一用戶 2 秒內不重複觸發
     const now = Date.now();
     const lastCall = _invalidateUserCacheCooldown.get(userId) || 0;
-    if (now - lastCall < 2000) return;
+    if (now - lastCall < 5000) return;
     _invalidateUserCacheCooldown.set(userId, now);
     
     console.log(`🧹 清除使用者 ${userId} 的所有會話快取以進行同步`);
@@ -1237,23 +1256,20 @@ app.post('/api/kv/user-lyrics', async (req, res) => {
         const userId = await getSpotifyUserId(session, req.sessionId);
         if (!userId) return res.status(401).json({ error: 'Could not identify user' });
 
-        const { trackInfo, lyrics, lyricsType, source } = req.body;
+        const { trackInfo, lyrics, lyricsType, source, offset } = req.body;
         if (!trackInfo || !trackInfo.id) {
             return res.status(400).json({ error: 'Missing trackInfo' });
         }
 
-        await enhancedStorage.saveSongSettings(userId, trackInfo.id, {
-            lyricsContent: lyrics,
-            customLyricsMeta: {
-                type: lyricsType,
-                source: source,
-                savedAt: Date.now()
-            },
-            trackInfo: trackInfo // Store original trackInfo for reference
-        });
-        await invalidateUserCache(userId);
+        // 歌詞內容存到共用存儲（所有用戶共享）
+        await enhancedStorage.saveSharedLyrics(trackInfo.id, lyrics, lyricsType, source);
+        
+        // 偏移量存到用戶私有存儲（每個用戶獨立）
+        if (offset !== undefined) {
+            await enhancedStorage.saveSongSettings(userId, trackInfo.id, { offset });
+        }
 
-        // 廣播即時同步事件
+        // 廣播即時同步事件（通知所有用戶歌詞已更新）
         broadcastSyncEvent(userId, {
             type: 'raw-lyrics-sync',
             lyrics: lyrics,
@@ -1299,17 +1315,18 @@ app.get('/api/kv/user-lyrics/:trackKey', async (req, res) => {
             return res.status(400).json({ error: 'Could not determine track ID' });
         }
 
-        const settings = await enhancedStorage.getSongSettings(userId, trackId);
+        // 從共用存儲讀取歌詞（所有用戶共享）
+        const sharedLyrics = await enhancedStorage.getSharedLyrics(trackId);
         
-        if (settings && settings.lyricsContent) {
+        if (sharedLyrics && sharedLyrics.lyrics) {
             res.json({
                 success: true,
                 data: {
-                    lyrics: settings.lyricsContent,
-                    lyricsType: settings.customLyricsMeta?.type || 'plain',
-                    source: settings.customLyricsMeta?.source || 'custom',
-                    lastModified: settings.updated_at || Date.now(),
-                    trackInfo: settings.trackInfo || { id: trackId }
+                    lyrics: sharedLyrics.lyrics,
+                    lyricsType: sharedLyrics.lyricsType || 'plain',
+                    source: sharedLyrics.source || 'custom',
+                    lastModified: sharedLyrics.updatedAt || Date.now(),
+                    trackInfo: { id: trackId }
                 }
             });
         } else {
@@ -1321,7 +1338,7 @@ app.get('/api/kv/user-lyrics/:trackKey', async (req, res) => {
     }
 });
 
-// Delete user lyrics by trackKey
+// Delete user lyrics by trackKey (deletes shared lyrics)
 app.delete('/api/kv/user-lyrics/:trackKey', async (req, res) => {
     try {
         const session = await getUserSession(req);
@@ -1337,11 +1354,8 @@ app.delete('/api/kv/user-lyrics/:trackKey', async (req, res) => {
             return res.status(400).json({ error: 'Could not determine track ID' });
         }
 
-        // Clear the song settings (lyrics content)
-        await enhancedStorage.saveSongSettings(userId, trackId, {
-            lyricsContent: null,
-            customLyricsMeta: null
-        });
+        // 從共用存儲刪除歌詞
+        await enhancedStorage.deleteSharedLyrics(trackId);
 
         res.json({ success: true, message: '歌詞已刪除' });
     } catch (error) {
@@ -1366,16 +1380,17 @@ app.post('/api/kv/user-lyrics/get', async (req, res) => {
             return res.status(400).json({ error: 'Missing track ID' });
         }
 
-        const settings = await enhancedStorage.getSongSettings(userId, trackId);
-        if (settings && settings.lyricsContent) {
+        // 從共用存儲讀取歌詞
+        const sharedLyrics = await enhancedStorage.getSharedLyrics(trackId);
+        if (sharedLyrics && sharedLyrics.lyrics) {
             res.json({
                 success: true,
                 data: {
-                    lyrics: settings.lyricsContent,
-                    lyricsType: settings.customLyricsMeta?.type || 'plain',
-                    source: settings.customLyricsMeta?.source || 'custom',
-                    lastModified: settings.updated_at || Date.now(),
-                    trackInfo: settings.trackInfo || trackInfo || { id: trackId }
+                    lyrics: sharedLyrics.lyrics,
+                    lyricsType: sharedLyrics.lyricsType || 'plain',
+                    source: sharedLyrics.source || 'custom',
+                    lastModified: sharedLyrics.updatedAt || Date.now(),
+                    trackInfo: trackInfo || { id: trackId }
                 }
             });
         } else {
@@ -1383,6 +1398,35 @@ app.post('/api/kv/user-lyrics/get', async (req, res) => {
         }
     } catch (error) {
         console.error('Error in user-lyrics/get:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// 共用歌詞搜尋端點
+app.get('/api/shared-lyrics/search', async (req, res) => {
+    try {
+        const { trackId, artist, title, q } = req.query;
+        let results = [];
+
+        if (trackId) {
+            // 直接用 trackId 查詢
+            const lyrics = await enhancedStorage.getSharedLyrics(trackId);
+            if (lyrics && lyrics.lyrics) {
+                results.push({ trackId, ...lyrics });
+            }
+        } else if (q) {
+            // 用搜尋關鍵字查詢（搜索標題+歌手）
+            const query = q.toLowerCase();
+            results = await enhancedStorage.searchSharedLyrics(query);
+        } else if (title) {
+            // 用標題+歌手查詢
+            const query = (title + ' ' + (artist || '')).toLowerCase();
+            results = await enhancedStorage.searchSharedLyrics(query);
+        }
+
+        res.json({ success: true, results, total: results.length });
+    } catch (error) {
+        console.error('Search shared lyrics error:', error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -3930,6 +3974,11 @@ app.get('/api/lyrics/lrc/:title/:artist', async (req, res) => {
 // 獨立歌詞播放器頁面
 app.get('/lyrics-player', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'lyrics-player.html'));
+});
+
+// 歌詞查詢頁面
+app.get('/lyrics-lookup', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'lyrics-lookup.html'));
 });
 
 // 歌詞搜尋 API（跨供應商）
