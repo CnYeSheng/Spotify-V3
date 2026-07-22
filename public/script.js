@@ -45,8 +45,8 @@ class SpotifyLyricsPlayer {
         // 添加 API 速率限制控制
         this.isCheckingTrack = false;
         this.lastCheckTime = 0;
-        this.baseCheckInterval = 10000; // 基礎檢查間隔10秒
-        this.currentCheckInterval = 10000; // 當前檢查間隔
+        this.baseCheckInterval = 2000; // 基礎檢查間隔2秒（配合 SDK 時間源）
+        this.currentCheckInterval = 2000; // 當前檢查間隔
         this.retryCount = 0;
         this.maxRetries = 3;
         this.backoffDelay = 5000; // 增加退避延遲到5秒
@@ -298,10 +298,9 @@ class SpotifyLyricsPlayer {
             const state = e.detail;
             if (this.currentTrack) {
                 this.currentTrack.isPlaying = !state.paused;
-                this.currentTrack.progress = state.position;
                 this.currentTrack.duration = state.duration;
-                this.currentTrack.lastUpdated = Date.now();
-                // 標記 SDK 為時間源（API 輪詢不覆蓋 SDK 的進度）
+                // 🔧 修正：不覆蓋 progress/lastUpdated，時間由 API 輪詢提供
+                // SDK 的 state.position 有 WebSocket 延遲，不如 API 即時查詢準確
                 this._sdkTimeSource = true;
                 this.updatePlayButtonState(!state.paused);
                 this.updateProgress();
@@ -2942,17 +2941,17 @@ async initializeStorage() {
     adjustPollingInterval() {
         let newInterval = this.baseCheckInterval;
         
-        // 如果接近歌曲結尾，適度加快（每8秒）
+        // 如果接近歌曲結尾，適度加快
         if (this.isNearTrackEnd) {
-            newInterval = 8000; // 8秒更新
+            newInterval = 1500; // 1.5秒
         }
         // 如果最近有用戶操作，適度加速
         else if (Date.now() - this.lastUserAction < 30000) {
-            newInterval = 8000; // 8秒
+            newInterval = 1500; // 1.5秒
         }
-        // 如果被限速過，大幅延長間隔
+        // 如果被限速過，延長間隔
         else if (this.rateLimitCount > 0) {
-            newInterval = Math.min(this.baseCheckInterval * (1.5 + this.rateLimitCount), 20000); // 最多20秒
+            newInterval = Math.min(this.baseCheckInterval * (1.5 + this.rateLimitCount), 10000); // 最多10秒
         }
         
         if (newInterval !== this.currentCheckInterval) {
@@ -4187,28 +4186,18 @@ async initializeStorage() {
         }
 
         // 更新 currentTrack
-        // 🔧 修正：如果 SDK 是時間源，保留 SDK 的進度，只更新其他元數據
-        // 但如果 SDK 資料太舊（>5秒），則切換回 API 時間源，避免時間卡住
-        const sdkDataAge = this._sdkTimeSource ? (Date.now() - (this.currentTrack?.lastUpdated || 0)) : Infinity;
-        if (this._sdkTimeSource && this.currentTrack && this.currentTrack.isPlaying && sdkDataAge < 5000) {
-            const sdkProgress = this.currentTrack.progress;
-            const sdkLastUpdated = this.currentTrack.lastUpdated;
-            this.currentTrack = {
-                ...data,
-                progress: sdkProgress,
-                lastUpdated: sdkLastUpdated
-            };
-        } else {
-            if (this._sdkTimeSource && sdkDataAge >= 5000) {
-                this.log(`⚠️ SDK 時間源已過期 (${Math.round(sdkDataAge)}ms)，切換為 API 時間源`);
-                this._sdkTimeSource = false;
-            }
-            this.currentTrack = {
-                ...data,
-                progress: finalProgress,
-                lastUpdated: Date.now()
-            };
-        }
+        // 🔧 修正：永遠以 API 數據為時間基準。
+        // SDK 的 state.position 雖然來自播放引擎，但經過
+        // Spotify伺服器 → WebSocket → JS 的延遲，拿到手已過期。
+        // API 的 progress_ms 是即時查詢 + 伺服器端補償，更準確。
+        // SDK 的價值在於偵測 play/pause/切歌，不在提供時間。
+        this.currentTrack = {
+            ...data,
+            progress: finalProgress,
+            lastUpdated: Date.now()
+        };
+        // API 數據已採用，重置 SDK 時間源標記
+        this._sdkTimeSource = false;
         
         // Store raw Spotify timestamp for accurate cross-device timing
         // Use RAW values (before latency compensation) to avoid double-counting

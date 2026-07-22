@@ -70,7 +70,11 @@ function initEnhancedLyricsCaching() {
                     const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(this.currentTrack);
                     this.lyrics = userLyrics.lyrics;
                     this.lyricsType = userLyrics.lyricsType || 'synced';
-                    this.lyricsTimeOffset = savedOffset || 0;
+                    // 🔧 修正：用戶手動調整過的偏移量不應被雲端值覆蓋
+                    const recentlyAdj = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 10000);
+                    if (!this.localOffsetOverride && !recentlyAdj) {
+                        this.lyricsTimeOffset = savedOffset || 0;
+                    }
                     this.currentLyricsTrackId = this.currentTrack.id;
                     this.displayLyrics();
                     this.updateStatus('lyrics', true);
@@ -91,7 +95,8 @@ function initEnhancedLyricsCaching() {
             if (!this.localOffsetOverride && window.lyricsStorageManager) {
                 try {
                     const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(this.currentTrack);
-                    if (savedOffset !== undefined && savedOffset !== null) {
+                    const recentlyAdj = this.lastLocalOffsetChangeTime && (Date.now() - this.lastLocalOffsetChangeTime < 10000);
+                    if (savedOffset !== undefined && savedOffset !== null && !recentlyAdj) {
                         this.lyricsTimeOffset = savedOffset;
                         this.updateOffsetDisplay();
                     }
