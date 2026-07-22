@@ -920,9 +920,9 @@
             </div>
 
             <div id="lyrics-tab-upload" style="display:none;">
-                <textarea id="upload-lyrics-text" class="upload-textarea" placeholder="貼上歌詞內容...&#10;&#10;支援 LRC 同步格式：&#10;[00:12.34]第一行歌詞&#10;[00:18.67]第二行歌詞&#10;&#10;也可以直接貼上純文字歌詞（不需要時間標籤）"></textarea>
+                <textarea id="upload-lyrics-text" class="upload-textarea" placeholder="貼上歌詞內容...&#10;&#10;支援格式：&#10;• LRC: [00:12.34]第一行歌詞&#10;• SRT: 1 / 00:00:12,340 --> 00:00:15,000&#10;• ASS/VTT: 自動偵測&#10;• 純文字歌詞（不需要時間標籤）"></textarea>
                 <div class="upload-actions-row">
-                    <input type="file" id="upload-lyrics-file" accept=".lrc,.txt" style="display:none;" onchange="onUploadFileSelected(event)">
+                    <input type="file" id="upload-lyrics-file" accept=".lrc,.txt,.srt,.ass,.vtt" style="display:none;" onchange="onUploadFileSelected(event)">
                     <button class="btn btn-ghost" onclick="document.getElementById('upload-lyrics-file').click()">
                         <svg viewBox="0 0 24 24" style="width:14px;height:14px;"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
                         選擇檔案
@@ -1395,9 +1395,22 @@
             reader.readAsText(file);
         }
 
-        // 簡易 LRC / 純文字解析器：支援 [mm:ss.xx]文字 的同步格式，
-        // 沒有時間標籤的話就當作一般純文字歌詞（每行一句）
+        // 歌詞解析器：支援 LRC / SRT / ASS / VTT / 純文字格式
         function parseLrcText(text) {
+            // 偵測格式
+            if (/^\d+\s*\r?\n\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(text.trim())) {
+                return parseSrt(text);
+            }
+            if (/\[Script Info\]/.test(text) || /Dialogue:/.test(text)) {
+                return parseAss(text);
+            }
+            if (/^WEBVTT/.test(text.trim())) {
+                return parseVtt(text);
+            }
+            return parseLrc(text);
+        }
+
+        function parseLrc(text) {
             const lines = text.split(/\r?\n/);
             const timeTagRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
             const metaTagRegex = /^\[[a-zA-Z]+:.*\]$/;
@@ -1420,15 +1433,68 @@
                         lyrics.push({ time: (min * 60 + sec) * 1000 + ms, text: cleanText });
                     });
                 } else if (!metaTagRegex.test(line)) {
-                    // 不是 [ar:]/[ti:] 這類中繼資料標籤，當成純文字歌詞行
                     lyrics.push({ text: line });
                 }
             }
 
-            if (hasTime) {
-                lyrics.sort((a, b) => (a.time || 0) - (b.time || 0));
-            }
+            if (hasTime) lyrics.sort((a, b) => (a.time || 0) - (b.time || 0));
             return { lyrics, type: hasTime ? 'synced' : 'plain' };
+        }
+
+        function parseSrt(text) {
+            const lyrics = [];
+            const blocks = text.trim().split(/\r?\n\r?\n/);
+            for (const block of blocks) {
+                const lines = block.trim().split(/\r?\n/);
+                if (lines.length < 2) continue;
+                const timeLine = lines.find(l => l.includes('-->'));
+                if (!timeLine) continue;
+                const match = timeLine.match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/);
+                if (!match) continue;
+                const startMs = (parseInt(match[1]) * 3600 + parseInt(match[2]) * 60 + parseInt(match[3])) * 1000 + parseInt(match[4]);
+                const textLines = lines.slice(lines.indexOf(timeLine) + 1);
+                const cleanText = textLines.join(' ').replace(/<[^>]+>/g, '').trim();
+                if (cleanText) lyrics.push({ time: startMs, text: cleanText });
+            }
+            lyrics.sort((a, b) => a.time - b.time);
+            return { lyrics, type: 'synced' };
+        }
+
+        function parseAss(text) {
+            const lyrics = [];
+            const lines = text.split(/\r?\n/);
+            for (const line of lines) {
+                if (!line.startsWith('Dialogue:')) continue;
+                const parts = line.substring(9).split(',');
+                if (parts.length < 10) continue;
+                const startTime = parts[1].trim();
+                const text = parts.slice(9).join(',').replace(/\\N/g, '\n').replace(/\{[^}]*\}/g, '').trim();
+                if (!text) continue;
+                const m = startTime.match(/(\d+):(\d{2}):(\d{2})[.](\d{2})/);
+                if (!m) continue;
+                const startMs = (parseInt(m[1]) * 3600 + parseInt(m[2]) * 60 + parseInt(m[3])) * 1000 + parseInt(m[4]) * 10;
+                lyrics.push({ time: startMs, text });
+            }
+            lyrics.sort((a, b) => a.time - b.time);
+            return { lyrics, type: 'synced' };
+        }
+
+        function parseVtt(text) {
+            const lyrics = [];
+            const blocks = text.trim().split(/\r?\n\r?\n/);
+            for (const block of blocks) {
+                const lines = block.trim().split(/\r?\n/);
+                const timeLine = lines.find(l => l.includes('-->'));
+                if (!timeLine) continue;
+                const match = timeLine.match(/(\d{2}):(\d{2}):(\d{2})[.](\d{3})\s*-->/);
+                if (!match) continue;
+                const startMs = (parseInt(match[1]) * 3600 + parseInt(match[2]) * 60 + parseInt(match[3])) * 1000 + parseInt(match[4]);
+                const textLines = lines.slice(lines.indexOf(timeLine) + 1);
+                const cleanText = textLines.join(' ').replace(/<[^>]+>/g, '').trim();
+                if (cleanText) lyrics.push({ time: startMs, text: cleanText });
+            }
+            lyrics.sort((a, b) => a.time - b.time);
+            return { lyrics, type: 'synced' };
         }
 
         async function applyUploadedLyrics() {

@@ -415,13 +415,33 @@
                         `<div class="status-inline"><span class="spinner"></span>載入歌詞中...</div>`;
 
                     let lrc;
-                    if (serverManualLyrics && Array.isArray(serverManualLyrics.lyrics) && serverManualLyrics.lyrics.length > 0) {
-                        // 🔧 修正：伺服器已經帶有完整歌詞內容，直接使用
-                        lrc = { success: true, lyrics: serverManualLyrics.lyrics, type: serverManualLyrics.lyricsType || 'plain' };
-                    } else if (serverManualLyrics) {
-                        lrc = await fetchManualLyrics(serverManualLyrics.source, serverManualLyrics.id);
-                    } else {
-                        lrc = await fetchLyrics(trackData.artist, trackData.name);
+
+                    // 🔧 優先從 lyricsStorageManager 讀取（跟 index 頁面同一來源）
+                    if (window.lyricsStorageManager) {
+                        try {
+                            const trackInfo = { id: trackData.id, name: trackData.name, artist: trackData.artist };
+                            const saved = await window.lyricsStorageManager.getUserLyrics(trackInfo);
+                            if (saved && Array.isArray(saved.lyrics) && saved.lyrics.length > 0) {
+                                lrc = { success: true, lyrics: saved.lyrics, type: saved.lyricsType || 'synced' };
+                                const savedOffset = await window.lyricsStorageManager.getLyricsTimeOffset(trackInfo);
+                                if (savedOffset !== undefined && savedOffset !== null) {
+                                    lyricsOffset = savedOffset;
+                                }
+                            }
+                        } catch (e) {
+                            console.warn('lyricsStorageManager 讀取失敗:', e);
+                        }
+                    }
+
+                    // 備援：從伺服器 manualLyrics 或自動搜尋
+                    if (!lrc) {
+                        if (serverManualLyrics && Array.isArray(serverManualLyrics.lyrics) && serverManualLyrics.lyrics.length > 0) {
+                            lrc = { success: true, lyrics: serverManualLyrics.lyrics, type: serverManualLyrics.lyricsType || 'plain' };
+                        } else if (serverManualLyrics) {
+                            lrc = await fetchManualLyrics(serverManualLyrics.source, serverManualLyrics.id);
+                        } else {
+                            lrc = await fetchLyrics(trackData.artist, trackData.name);
+                        }
                     }
 
                     if (lrc && lrc.success) {

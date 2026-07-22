@@ -214,14 +214,9 @@ class SpotifyPlayerManager {
 
     getProjectedProgress() {
         if (!this.isPlaying) return this.lastProgress;
-        // Use Spotify's absolute timestamp for accurate cross-device timing
-        if (this.spotifyTimestamp > 0) {
-            const drift = Date.now() - this.spotifyTimestamp;
-            return Math.min(this.trackDuration, this.spotifyProgress + drift);
-        }
-        // Fallback to local estimation
-        const now = Date.now();
-        const dt = now - this.lastUpdate;
+        // 🔧 修正：永遠用本地 lastUpdate 做插值，
+        // 不用 spotifyTimestamp（那是伺服器的 Date.now()，跟用戶端不同步）
+        const dt = Date.now() - this.lastUpdate;
         return Math.min(this.trackDuration, this.lastProgress + dt);
     }
 
