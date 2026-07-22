@@ -63,6 +63,11 @@ function initEnhancedLyricsCaching() {
     // 每次播放歌曲時自動緩存歌詞30天
     const originalLoadLyrics = SpotifyLyricsPlayer.prototype.loadLyrics;
     SpotifyLyricsPlayer.prototype.loadLyrics = async function() {
+        // 🔧 修正：手動覆蓋的歌詞不應被任何來源覆蓋
+        if (this.isLyricsOverridden) {
+            this.log('✋ 手動覆蓋歌詞中，跳過自動載入');
+            return;
+        }
         if (this.currentTrack && window.lyricsStorageManager) {
             try {
                 const userLyrics = await window.lyricsStorageManager.getUserLyrics(this.currentTrack);
