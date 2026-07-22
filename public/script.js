@@ -2,23 +2,32 @@
 class SpotifyLyricsPlayer {
     constructor() {
         // 日誌輔助函數 - 必須放在最前面
+        // 效能優化：舊版每次呼叫都要 new Date() -> toLocaleString() -> 再 new Date() 解析字串，
+        // 這種「格式化再解析」的寫法成本很高，而 log() 在輪詢等高頻路徑下每秒會被呼叫多次。
+        // 改用單一個快取的 Intl.DateTimeFormat 實例，直接用 formatToParts 取值，避免重複建構格式化器與重複解析。
+        this._taipeiTimeFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Taipei',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            hour12: false
+        });
+
+        // 除錯開關：高頻的輪詢/狀態檢查日誌預設關閉，避免大量字串組裝與 console I/O 拖慢主執行緒。
+        // 需要除錯時可在 console 執行 `window.player.verboseLogging = true` 開啟。
+        this.verboseLogging = false;
+
         this.log = (message, type = 'info') => {
-            const now = new Date();
-
-            // 轉換到台北時區
-            const taipeiTime = new Date(
-                now.toLocaleString('en-US', { timeZone: 'Asia/Taipei' })
-            );
-
-            const year   = taipeiTime.getFullYear();
-            const month  = String(taipeiTime.getMonth() + 1).padStart(2, '0');
-            const day    = String(taipeiTime.getDate()).padStart(2, '0');
-            const hour   = String(taipeiTime.getHours()).padStart(2, '0');
-            const minute = String(taipeiTime.getMinutes()).padStart(2, '0');
-            const second = String(taipeiTime.getSeconds()).padStart(2, '0');
-
-            const timestamp = `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+            const parts = this._taipeiTimeFormatter.formatToParts(new Date());
+            const p = {};
+            for (const { type: t, value } of parts) p[t] = value;
+            const timestamp = `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
             console.log(`[${timestamp}] ${message}`);
+        };
+
+        // 高頻/低價值日誌（例如每次輪詢檢查的狀態）改用這個，預設不輸出，
+        // 需要時才由 this.verboseLogging 開啟，避免影響一般使用時的效能。
+        this.debugLog = (message) => {
+            if (this.verboseLogging) this.log(message);
         };
 
         this.currentTrack = null;
@@ -2921,25 +2930,27 @@ async initializeStorage() {
         this.currentTrack = null; // 清空當前歌曲數據
     }
 
+    // 統一建立追蹤計時器，startTracking / restartTracking 共用，避免兩處各自維護一份 setInterval 邏輯
+    _createTrackingInterval() {
+        if (this.updateInterval) {
+            clearInterval(this.updateInterval);
+        }
+        this.updateInterval = setInterval(() => {
+            this.debugLog(`⏰ 定時檢查觸發 (間隔: ${this.currentCheckInterval}ms)`);
+            this.checkCurrentTrackWithRateLimit();
+        }, this.currentCheckInterval);
+    }
+
     startTracking() {
         this.log(`🔄 開始追蹤當前播放狀態，間隔: ${this.currentCheckInterval}ms`);
         this.checkCurrentTrackWithRateLimit();
-        // 使用動態檢查間隔
-        this.updateInterval = setInterval(() => {
-            this.log(`⏰ 定時檢查觸發 (間隔: ${this.currentCheckInterval}ms)`);
-            this.checkCurrentTrackWithRateLimit();
-        }, this.currentCheckInterval);
+        this._createTrackingInterval();
         this.log(`✅ 追蹤定時器已設置`);
     }
     
     // 重新啟動追蹤（用於動態調整間隔）
     restartTracking() {
-        if (this.updateInterval) {
-            clearInterval(this.updateInterval);
-        }
-        this.updateInterval = setInterval(() => {
-            this.checkCurrentTrackWithRateLimit();
-        }, this.currentCheckInterval);
+        this._createTrackingInterval();
     }
     
     // 動態調整輪詢間隔
@@ -3712,7 +3723,7 @@ async initializeStorage() {
     // 添加速率限制檢查
     checkCurrentTrackWithRateLimit() {
         const now = Date.now();
-        this.log(`🔍 檢查當前播放狀態 (lastCheckTime: ${this.lastCheckTime}, interval: ${this.currentCheckInterval})`);
+        this.debugLog(`🔍 檢查當前播放狀態 (lastCheckTime: ${this.lastCheckTime}, interval: ${this.currentCheckInterval})`);
         
         // 在每次 API 調用前嘗試恢復 Session
         if (!this.sessionId) {
@@ -3727,7 +3738,7 @@ async initializeStorage() {
         // 檢查是否在速率限制期間
         if (this.isRateLimited && now < this.retryAfterUntil) {
             const waitSec = Math.ceil((this.retryAfterUntil - now) / 1000);
-            this.log(`⏸️ 速率限制中，還需等待 ${waitSec} 秒`);
+            this.debugLog(`⏸️ 速率限制中，還需等待 ${waitSec} 秒`);
             return;
         }
         
@@ -3739,18 +3750,18 @@ async initializeStorage() {
         
         // 如果正在檢查中，跳過
         if (this.isCheckingTrack) {
-            this.log('⏳ 正在檢查中，跳過此次請求');
+            this.debugLog('⏳ 正在檢查中，跳過此次請求');
             return;
         }
         
         // 檢查最小間隔
         const timeSinceLastCheck = now - this.lastCheckTime;
         if (timeSinceLastCheck < this.currentCheckInterval) {
-            this.log(`⏳ 間隔時間不足，跳過此次請求 (已過 ${timeSinceLastCheck}ms，需要 ${this.currentCheckInterval}ms)`);
+            this.debugLog(`⏳ 間隔時間不足，跳過此次請求 (已過 ${timeSinceLastCheck}ms，需要 ${this.currentCheckInterval}ms)`);
             return;
         }
         
-        this.log('✅ 通過所有檢查，開始 API 調用');
+        this.debugLog('✅ 通過所有檢查，開始 API 調用');
         this.lastCheckTime = now;
         this.checkCurrentTrack();
     }
@@ -4484,26 +4495,25 @@ async initializeStorage() {
         }
 
         this.albumImage.src = this.currentTrack.image || '';
-        
+
+        // 效能優化：原本每次更新都對 convertToTraditional 做最多 6 次 typeof 檢查，
+        // 這個判斷結果在同一次呼叫裡不會變，改成只判斷一次並快取轉換函式。
+        const hasConvert = typeof convertToTraditional === 'function';
+        const toTraditional = (text) => hasConvert ? convertToTraditional(text) : text;
+
         // 根據內容類型調整顯示
         if (this.currentTrack.contentType === 'podcast') {
             this.albumImage.alt = `${this.currentTrack.album} Podcast 封面`;
             // 使用 OpenCC 轉換為繁體中文
-            this.trackName.textContent = typeof convertToTraditional === 'function' ? 
-                convertToTraditional(this.currentTrack.name) : this.currentTrack.name;
-            this.artistName.textContent = `🎙️ ${typeof convertToTraditional === 'function' ? 
-                convertToTraditional(this.currentTrack.artist) : this.currentTrack.artist}`;
-            this.albumName.textContent = `Podcast: ${typeof convertToTraditional === 'function' ? 
-                convertToTraditional(this.currentTrack.album) : this.currentTrack.album}`;
+            this.trackName.textContent = toTraditional(this.currentTrack.name);
+            this.artistName.textContent = `🎙️ ${toTraditional(this.currentTrack.artist)}`;
+            this.albumName.textContent = `Podcast: ${toTraditional(this.currentTrack.album)}`;
         } else {
             this.albumImage.alt = `${this.currentTrack.album} 專輯封面`;
             // 使用 OpenCC 轉換為繁體中文
-            this.trackName.textContent = typeof convertToTraditional === 'function' ? 
-                convertToTraditional(this.currentTrack.name) : this.currentTrack.name;
-            this.artistName.textContent = typeof convertToTraditional === 'function' ? 
-                convertToTraditional(this.currentTrack.artist) : this.currentTrack.artist;
-            this.albumName.textContent = typeof convertToTraditional === 'function' ? 
-                convertToTraditional(this.currentTrack.album) : this.currentTrack.album;
+            this.trackName.textContent = toTraditional(this.currentTrack.name);
+            this.artistName.textContent = toTraditional(this.currentTrack.artist);
+            this.albumName.textContent = toTraditional(this.currentTrack.album);
         }
         
         this.log(`✅ UI 元素已更新 - 歌名: ${this.trackName.textContent}`);
@@ -8805,28 +8815,44 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // 處理頁面可見性變化
+// 效能優化：原本這段邏輯分散在檔案兩處各自的 visibilitychange 監聽器裡
+// (一個管輪詢頻率、一個管自動登入檢查)，每次切換分頁會各自重複判斷 document.hidden、
+// 各自查詢 DOM。合併成單一監聽器，減少重複的事件處理與 DOM 查詢。
 document.addEventListener('visibilitychange', () => {
     if (!playerInstance) return;
-    
+
     if (document.hidden) {
-        // 頁面隱藏時減少更新頻率
+        // 頁面隱藏時降低輪詢頻率，節省資源
         if (playerInstance.updateInterval) {
             clearInterval(playerInstance.updateInterval);
             playerInstance.updateInterval = setInterval(() => {
                 playerInstance.checkCurrentTrackWithRateLimit();
             }, 60000); // 60秒更新一次
         }
-    } else {
-        // 頁面顯示時恢復正常頻率
-        console.log('📱 頁面可見，恢復正常輪詢');
-        if (playerInstance.updateInterval) {
-            clearInterval(playerInstance.updateInterval);
-            playerInstance.updateInterval = setInterval(() => {
-                playerInstance.checkCurrentTrackWithRateLimit();
-            }, playerInstance.currentCheckInterval);
-        }
-        // 立即執行一次檢查
-        playerInstance.checkCurrentTrackWithRateLimit();
+        return;
+    }
+
+    // 頁面重新可見：恢復正常輪詢頻率
+    console.log('📱 頁面可見，恢復正常輪詢');
+    if (playerInstance.updateInterval) {
+        clearInterval(playerInstance.updateInterval);
+        playerInstance.updateInterval = setInterval(() => {
+            playerInstance.checkCurrentTrackWithRateLimit();
+        }, playerInstance.currentCheckInterval);
+    }
+    // 立即執行一次檢查
+    playerInstance.checkCurrentTrackWithRateLimit();
+
+    // 同時檢查是否需要自動登入（原本第二個獨立監聽器的職責，合併於此）
+    const needsLogin = !playerInstance.sessionId ||
+                      document.querySelector('#login-btn, .login-btn, [href*="auth"]') ||
+                      (playerInstance.authSection && getComputedStyle(playerInstance.authSection).display !== 'none');
+
+    if (needsLogin) {
+        console.log('🔄 頁面變為可見，檢查認證狀態...');
+        setTimeout(() => {
+            playerInstance.scheduleAutoLogin();
+        }, 1000);
     }
 });
 
@@ -9955,22 +9981,7 @@ window.addEventListener('load', () => {
     }, 2000);
 });
 
-// 页面变为可见时检查认证状态
-document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && window.player) {
-        // 增强的可见性检查
-        const needsLogin = !window.player.sessionId || 
-                          document.querySelector('#login-btn, .login-btn, [href*="auth"]') ||
-                          (window.player.authSection && getComputedStyle(window.player.authSection).display !== 'none');
-                          
-        if (needsLogin) {
-            console.log('🔄 页面变为可见，检查认证状态...');
-            setTimeout(() => {
-                window.player.scheduleAutoLogin();
-            }, 1000);
-        }
-    }
-});
+// 页面变为可见时检查认证状态的邏輯已合併到上方統一的 visibilitychange 監聽器中，見該處註解。
 
 // 即時統計功能
 SpotifyLyricsPlayer.prototype.initLiveStats = function() {
