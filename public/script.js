@@ -2524,6 +2524,10 @@ async initializeStorage() {
 
     // 獲取下一首歌曲信息
     async fetchNextSongData() {
+        // 客戶端快取：15 秒內不重複請求
+        if (this._lastQueueFetch && (Date.now() - this._lastQueueFetch < 15000)) {
+            return !!this.nextSongData;
+        }
         try {
             const headers = {};
             if (this.sessionId) {
@@ -2536,6 +2540,7 @@ async initializeStorage() {
             });
             
             if (response.ok) {
+                this._lastQueueFetch = Date.now();
                 const queueData = await response.json();
                 if (queueData.queue && queueData.queue.length > 0) {
                     this.nextSongData = queueData.queue[0];
@@ -5460,6 +5465,24 @@ adjustLyricsOffset(offset) {
             lyricsOffset: this.lyricsTimeOffset 
         });
     }
+}
+
+// 從 broadcast/SSE 數據直接套用手動歌詞（不需要再反查伺服器）
+fetchManualLyricsFromServer(manualLyrics) {
+    if (!manualLyrics || !manualLyrics.lyrics) {
+        this.log('⚠️ fetchManualLyricsFromServer: 缺少歌詞內容');
+        return;
+    }
+    this.log(`🔄 直接套用手動歌詞: ${manualLyrics.title || manualLyrics.source}`);
+    this.lyrics = manualLyrics.lyrics;
+    this.lyricsType = manualLyrics.lyricsType || 'plain';
+    this.currentLyricsTrackId = this.currentTrack?.id;
+    this.isLyricsOverridden = true;
+    this.overriddenLyricsSource = manualLyrics;
+    this.currentLyricIndex = 0;
+    this._lastScrolledIndex = -1;
+    this.displayLyrics();
+    this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
 }
 
 // 重置歌词时间偏移

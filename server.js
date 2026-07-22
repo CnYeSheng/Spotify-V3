@@ -3302,6 +3302,12 @@ app.get('/api/player/queue', async (req, res) => {
     
     const sessionId = req.headers['x-session-id'] || req.query.sessionId;
     
+    // 快取：30 秒內不重複請求 Spotify API
+    const now = Date.now();
+    if (session.playerQueue && session.playerQueue.data && (now - (session.playerQueue.timestamp || 0) < 30000)) {
+        return res.json(session.playerQueue.data);
+    }
+
     // Check if token needs refresh
     if (Date.now() >= session.expiresAt) {
         const refreshed = await refreshAccessToken(session, req.sessionId);
@@ -3345,7 +3351,10 @@ app.get('/api/player/queue', async (req, res) => {
         
         const nextTrack = queue[0] || null;
         
-        res.json({ queue, nextTrack });
+        const result = { queue, nextTrack };
+        // 快取結果 30 秒
+        session.playerQueue = { data: result, timestamp: now };
+        res.json(result);
     } catch (error) {
         // Handle rate limiting
         if (error.status === 429) {
