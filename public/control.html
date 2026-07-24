@@ -1291,6 +1291,10 @@
             if (data && data.success) {
                 currentOffset = offset;
                 spotifyManager.broadcast('control-sync', { lyricsOffset: currentOffset });
+                // 🔧 修正：同步存到 KV storage，避免 loadLyrics() 讀到舊值覆蓋
+                if (window.lyricsStorageManager && lastKnownTrack) {
+                    window.lyricsStorageManager.saveLyricsTimeOffset(lastKnownTrack, currentOffset);
+                }
                 updateOffsetUI();
                 showToast(`歌詞偏移已設為 ${currentOffset}ms`);
             } else {
@@ -1302,6 +1306,10 @@
             const data = await spotifyManager.sendControl('/control/reset', { trackId: currentTrackId });
             if (data && data.success) {
                 spotifyManager.broadcast('control-sync', { lyricsOffset: 0, manualLyrics: null });
+                // 🔧 修正：重置也要同步清 KV storage
+                if (window.lyricsStorageManager && lastKnownTrack) {
+                    window.lyricsStorageManager.saveLyricsTimeOffset(lastKnownTrack, 0);
+                }
                 showToast('已重設所有設定');
                 update();
             } else {

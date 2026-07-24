@@ -230,7 +230,8 @@ class SpotifyLyricsPlayer {
                         if (d.lyricsOffset !== undefined) {
                             this.log(`🔄 接收控制偏移: ${d.lyricsOffset}ms`);
                             this.lyricsTimeOffset = d.lyricsOffset;
-                            this.localOffsetOverride = false;
+                            // 🔧 修正：來自 control 面板的偏移也算本地操作，阻止 loadLyrics() 用舊值覆蓋
+                            this.localOffsetOverride = true;
                             this.lastLocalOffsetChangeTime = Date.now();
                             this.updateOffsetDisplay();
                             if (this.currentTrack && this.lyrics.length > 0) {
@@ -2927,7 +2928,8 @@ async initializeStorage() {
         }
         
         this.updateStatus('spotify', true);
-        this.currentTrack = null; // 清空當前歌曲數據
+        // 🔧 修正：不清空 currentTrack，避免 API 短暫無數據時誤判為新歌
+        // 只更新播放狀態，保留歌曲資訊供下次輪詢比對
     }
 
     // 統一建立追蹤計時器，startTracking / restartTracking 共用，避免兩處各自維護一份 setInterval 邏輯
