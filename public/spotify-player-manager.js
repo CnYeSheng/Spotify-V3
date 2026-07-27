@@ -39,6 +39,7 @@ class SpotifyPlayerManager {
 
         if (this.controlChannel) {
             this.controlChannel.onmessage = (ev) => {
+                console.log('📩 收到控制指令:', d.type, d.manualLyrics ? '包含歌詞' : '無歌詞');
                 const d = ev.data || {};
                 if (d.type === 'playback-sync' && d.isPlaying !== undefined) {
                     this.isPlaying = d.isPlaying;

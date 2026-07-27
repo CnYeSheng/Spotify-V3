@@ -211,6 +211,7 @@ class SpotifyLyricsPlayer {
         this.controlChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('spotify_control') : null;
         if (this.controlChannel) {
             this.controlChannel.onmessage = (ev) => {
+                console.log('📩 收到控制指令:', d.type, d.manualLyrics ? '包含歌詞' : '無歌詞');
                 const d = ev.data || {};
                 if (d.type === 'control-sync') {
                     const isReset = d.lyricsOffset !== undefined && d.manualLyrics !== undefined;
