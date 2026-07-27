@@ -55,7 +55,6 @@
         padding: 28px 16px 60px;
         position: relative;
         overflow-x: hidden;
-        overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         -webkit-font-smoothing: antialiased;
     }
@@ -611,7 +610,6 @@
     .results-list {
         margin-top: 12px;
         max-height: 240px;
-        overflow-y: auto;
         border-radius: var(--radius-sm);
         background: rgba(0,0,0,0.25);
         border: 1px solid var(--border);
@@ -761,6 +759,23 @@
         .card { padding: 16px; }
         .transport-main { width: 48px; height: 48px; }
     }
+
+    /* 針對 control 頁面的滾動修復 */
+    body.control-page,
+    body.control-page html {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        height: auto !important;
+        min-height: 100vh !important;
+    }
+
+    body.control-page .container {
+        height: auto !important;
+        min-height: 100vh !important;
+        overflow: visible !important;
+        padding-bottom: 100px; /* 確保底部有足夠空間不被遮擋 */
+    }
+
 </style>
 </head>
 <body>
@@ -864,7 +879,7 @@
                         <svg viewBox="0 0 24 24"><path d="M4 6h16v10h-4v2h2v2H6v-2h2v-2H4V6zm2 2v6h12V8H6zm12 10.5V21h2v-2.5c0-.28-.22-.5-.5-.5h-1c-.28 0-.5.22-.5.5z"/></svg>
                     </button>
                     <div class="vol-popover" id="devices-popover" style="width: 220px;">
-                        <div id="devices-list" style="display:flex; flex-direction:column; gap:4px; max-height:200px; overflow-y:auto;">
+                        <div id="devices-list" style="display:flex; flex-direction:column; gap:4px; max-height:200px;">
                             <div class="empty-state" style="padding:10px;">載入裝置中...</div>
                         </div>
                     </div>
@@ -1806,6 +1821,40 @@
         setInterval(() => { if (Date.now() - lastSuccessfulUpdate > 4000) renderStatus(false); }, 1000);
         update();
         updateProgressUI();
+
+        fetchManualLyricsFromServer(manualLyrics) {
+            if (!manualLyrics || !manualLyrics.lyrics) {
+                this.log('⚠️ fetchManualLyricsFromServer: 缺少歌詞內容');
+                return;
+            }
+            
+            // 🔧 修正：檢查是否為 LRC 字串，若是則進行解析
+            let finalLyrics = manualLyrics.lyrics;
+            let finalType = manualLyrics.lyricsType || 'plain';
+            
+            if (typeof finalLyrics === 'string') {
+                const parsed = this.parseLrcFormat(finalLyrics);
+                if (parsed && parsed.lyrics && parsed.lyrics.length > 0) {
+                    finalLyrics = parsed.lyrics;
+                    finalType = parsed.isLrc ? 'synced' : 'plain';
+                } else {
+                    this.log('⚠️ LRC 解析失敗，放棄套用');
+                    return;
+                }
+            }
+
+            this.lyrics = finalLyrics;
+            this.lyricsType = finalType;
+            this.currentLyricsTrackId = this.currentTrack?.id;
+            this.isLyricsOverridden = true;
+            this.overriddenLyricsSource = manualLyrics;
+            this.currentLyricIndex = 0;
+            this._lastScrolledIndex = -1;
+            
+            this.displayLyrics();
+            this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+            this.log('✅ 手動歌詞套用並渲染成功');
+        }
     </script>
 </body>
 </html>

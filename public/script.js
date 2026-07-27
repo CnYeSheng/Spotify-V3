@@ -451,7 +451,11 @@ class SpotifyLyricsPlayer {
                     // 逐字歌詞」「要選兩次才會動」這類問題的根源之一。
                     // 🔧 同時加上防重複判斷：同一個 id 已經套用過了就不要再套一次，
                     // 避免收到重複/回音事件時反覆重新渲染。
-                    const alreadyApplied = this.overriddenLyricsSource && d.manualLyrics && this.overriddenLyricsSource.id === d.manualLyrics.id;
+                    // const alreadyApplied = this.overriddenLyricsSource && d.manualLyrics && this.overriddenLyricsSource.id === d.manualLyrics.id;
+                    const isSameId = this.overriddenLyricsSource && d.manualLyrics && this.overriddenLyricsSource.id === d.manualLyrics.id;
+                    const isNewTimestamp = !this.overriddenLyricsSource || !d.manualLyrics.updatedAt || (d.manualLyrics.updatedAt > this.overriddenLyricsSource.updatedAt);
+                    const alreadyApplied = isSameId && !isNewTimestamp;
+
                     if (!alreadyApplied) {
                         if (typeof this.fetchManualLyricsFromServer === 'function') {
                             this.fetchManualLyricsFromServer(d.manualLyrics);
@@ -4322,6 +4326,9 @@ async initializeStorage() {
                 // 歌词处理逻辑
                 if (isNewTrack) {
                     this.log('🎵 新歌曲，重置歌詞狀態並立即清理 UI');
+                    const isRecentlyOverridden = this.isLyricsOverridden && 
+                                this.overriddenLyricsSource && 
+                                (Date.now() - (this.overriddenLyricsSource.appliedAt || 0) < 3000);
                     this.isLyricsOverridden = false;
                     // 立即清理界面，防止看到上一首
                     this.lyrics = [];
