@@ -446,22 +446,30 @@ class SpotifyLyricsPlayer {
                 }
                 if (d.manualLyrics !== undefined) {
                     this.log(`🔄 應用手動歌詞更新`);
-                    // 🔧 修正：SSE 推播裡如果已經帶著完整歌詞內容（含逐字 words 資料），
-                    // 直接套用即可，不要再繞去重新輪詢伺服器——輪詢會從資料庫重新讀一次，
-                    // 多一層往返可能造成資料不完整或延遲，這也是「逐字歌詞選了卻沒變成
-                    // 逐字歌詞」「要選兩次才會動」這類問題的根源之一。
-                    // 🔧 同時加上防重複判斷：同一個 id 已經套用過了就不要再套一次，
-                    // 避免收到重複/回音事件時反覆重新渲染。
-                    // const alreadyApplied = this.overriddenLyricsSource && d.manualLyrics && this.overriddenLyricsSource.id === d.manualLyrics.id;
+                    
+                    // 🔧 修復：加入操作狀態保護。如果用戶正在點擊 UI，暫時阻塞來自遠端的同步更新。
+                    if (this.isInteracting) {
+                        this.log(`⏳ 遠端歌詞更新被暫緩（用戶正在操作）`);
+                        return;
+                    }
+
                     const isSameId = this.overriddenLyricsSource && d.manualLyrics && this.overriddenLyricsSource.id === d.manualLyrics.id;
                     const isNewTimestamp = !this.overriddenLyricsSource || !d.manualLyrics.updatedAt || (d.manualLyrics.updatedAt > this.overriddenLyricsSource.updatedAt);
                     const alreadyApplied = isSameId && !isNewTimestamp;
 
                     if (!alreadyApplied) {
-                        if (typeof this.fetchManualLyricsFromServer === 'function') {
+                        // 🔧 修復：優化數據判斷。如果數據已經包含 words（即為 synced 類型），直接套用。
+                        const hasFullContent = d.manualLyrics.lyrics && (d.manualLyrics.lyricsType === 'synced' || Array.isArray(d.manualLyrics.lyrics));
+
+                        if (hasFullContent) {
+                            // 直接套用，不發起額外請求
+                            this.applyLyricsData(d.manualLyrics);
+                            this.log(`✅ 直接套用雲端發送的完整歌詞數據`);
+                        } else if (typeof this.fetchManualLyricsFromServer === 'function') {
+                            // 僅在數據不完整時才發起請求
                             this.fetchManualLyricsFromServer(d.manualLyrics);
                         } else {
-                            this.checkCurrentTrack(); // 繞過限制，立即載入（備援路徑）
+                            this.checkCurrentTrack();
                         }
                     }
                     if (isFromOtherDevice && !alreadyApplied) this.showRemoteControlToast(this.formatManualLyricsToastMessage(d.manualLyrics));
