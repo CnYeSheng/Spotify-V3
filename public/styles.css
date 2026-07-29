@@ -491,6 +491,19 @@ body {
     transition: height 0.15s;
 }
 
+.progress-bar {
+    touch-action: none;
+    user-select: none;
+}
+
+.progress-bar:active {
+    cursor: grabbing !important;
+}
+
+.lyrics-line[data-time] {
+    cursor: pointer;
+}
+
 .progress-bar:hover {
     height: 6px;
 }

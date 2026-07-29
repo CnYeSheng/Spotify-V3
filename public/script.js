@@ -1978,19 +1978,71 @@ async initializeStorage() {
             }
         }
 
-        // 進度條點擊跳轉
+        // 進度條拖曳跳轉：拖曳時先預覽，放開後才送出一次 seek 請求。
         const progressBarEl = document.querySelector('.progress-bar');
         if (progressBarEl) {
-            progressBarEl.addEventListener('click', (e) => {
+            const getPositionFromPointer = (event) => {
                 if (!this.currentTrack || !this.currentTrack.duration) return;
                 const rect = progressBarEl.getBoundingClientRect();
-                const clickX = e.clientX - rect.left;
-                const percent = clickX / rect.width;
-                const positionMs = Math.round(percent * this.currentTrack.duration);
-                this.seekTo(positionMs);
+                const percent = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+                return Math.round(percent * this.currentTrack.duration);
+            };
+
+            const previewPosition = (positionMs) => {
+                if (positionMs === undefined) return;
+                this.previewSeekPositionMs = positionMs;
+                const progress = (positionMs / this.currentTrack.duration) * 100;
+                this.progressFill.style.width = `${progress}%`;
+                this.currentTime.textContent = this.formatTime(positionMs);
+                this.updateLyricsHighlight(positionMs + this.lyricsTimeOffset);
+            };
+
+            progressBarEl.addEventListener('pointerdown', (event) => {
+                const positionMs = getPositionFromPointer(event);
+                if (positionMs === undefined) return;
+                this.isSeeking = true;
+                progressBarEl.setPointerCapture?.(event.pointerId);
+                previewPosition(positionMs);
+                event.preventDefault();
             });
-            progressBarEl.style.cursor = 'pointer';
+
+            progressBarEl.addEventListener('pointermove', (event) => {
+                if (!this.isSeeking) return;
+                previewPosition(getPositionFromPointer(event));
+            });
+
+            const finishSeeking = (event) => {
+                if (!this.isSeeking) return;
+                const positionMs = getPositionFromPointer(event);
+                this.isSeeking = false;
+                this.previewSeekPositionMs = null;
+                if (positionMs !== undefined) this.seekTo(positionMs);
+            };
+
+            progressBarEl.addEventListener('pointerup', finishSeeking);
+            progressBarEl.addEventListener('pointercancel', () => {
+                this.isSeeking = false;
+                this.previewSeekPositionMs = null;
+            });
+            progressBarEl.style.cursor = 'grab';
         }
+
+        // 點擊同步歌詞可跳到該行的時間。逐字歌詞會優先使用被點擊字詞的時間。
+        this.lyricsContent?.addEventListener('click', (event) => {
+            const lyricLine = event.target.closest('.lyrics-line[data-time]');
+            if (!lyricLine || !this.currentTrack?.duration) return;
+
+            const lyricWord = event.target.closest('.lyric-word[data-time]');
+            const lyricTime = Number(lyricWord?.dataset.time ?? lyricLine.dataset.time);
+            if (!Number.isFinite(lyricTime)) return;
+
+            // 高亮會套用歌詞偏移，因此跳轉時反向補償，使點選的歌詞立即對齊。
+            const positionMs = Math.max(0, Math.min(
+                this.currentTrack.duration,
+                lyricTime - this.lyricsTimeOffset
+            ));
+            this.seekTo(positionMs);
+        });
 
         // 新功能按鈕事件
         this.shuffleBtn?.addEventListener('click', () => {
@@ -4650,6 +4702,11 @@ async initializeStorage() {
             } else {
                 elapsedTime = this.currentTrack.progress;
             }
+
+            // 拖曳進度條時保持使用者正在預覽的位置，不讓背景更新覆寫它。
+            if (this.isSeeking && Number.isFinite(this.previewSeekPositionMs)) {
+                elapsedTime = this.previewSeekPositionMs;
+            }
             
             // 每秒同步一次進度，防止累積誤差 (除了 requestAnimationFrame 以外的守衛)
             if (this.currentTrack.isPlaying) {
@@ -5155,7 +5212,7 @@ async loadLyrics() {
                 lineContent = this.escapeHtml(text);
             }
 
-            const timeAttr = this.lyricsType === 'synced' && line.time ? `data-time="${line.time}"` : '';
+            const timeAttr = this.lyricsType === 'synced' && Number.isFinite(Number(line.time)) ? `data-time="${line.time}"` : '';
             const interludeClass = line.isInterlude ? ' interlude' : '';
             const chorusClass = line.isChorus ? ' chorus' : '';
             const endTimeAttr = line.endTime ? ` data-end-time="${line.endTime}"` : '';
