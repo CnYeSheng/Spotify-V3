@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Lyrics Control Center</title>
-<link rel="stylesheet" href="styles.css">
+<!-- <link rel="stylesheet" href="styles.css"> -->
 <style>
     :root {
         --bg-base: #08080a;
@@ -42,7 +42,8 @@
     html, body {
         margin: 0;
         padding: 0;
-        background: var(--bg-base);
+        height: 100%;
+        /* background: var(--bg-base); */
     }
 
     body {
@@ -55,6 +56,7 @@
         padding: 28px 16px 60px;
         position: relative;
         overflow-x: hidden;
+        overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         -webkit-font-smoothing: antialiased;
     }
@@ -761,8 +763,7 @@
     }
 
     /* 針對 control 頁面的滾動修復 */
-    body.control-page,
-    body.control-page html {
+    body.control-page {
         overflow-y: auto !important;
         overflow-x: hidden !important;
         height: auto !important;
@@ -1822,7 +1823,7 @@
         update();
         updateProgressUI();
 
-        fetchManualLyricsFromServer(manualLyrics) {
+        function fetchManualLyricsFromServer(manualLyrics) {
             if (!manualLyrics || !manualLyrics.lyrics) {
                 this.log('⚠️ fetchManualLyricsFromServer: 缺少歌詞內容');
                 return;
