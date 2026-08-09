@@ -10,6 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const topPlaylistsList = document.getElementById('top-playlists-list');
     const historyList = document.getElementById('history-list');
     const dateRangeDisplay = document.getElementById('date-range-display');
+    const customRange = document.getElementById('custom-date-range');
+    const customStartDate = document.getElementById('custom-start-date');
+    const customEndDate = document.getElementById('custom-end-date');
+    const applyCustomRange = document.getElementById('apply-custom-range');
 
     // 分享功能相關元素
     const shareBtn = document.getElementById('share-btn');
@@ -23,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let refreshInterval;
     let currentRatio = '16:9';
     let currentStatsData = null;
+    let customDates = null;
     let sessionManager = null;
 
     // 初始化 Session 管理器
@@ -67,8 +72,13 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => {
             rangeBtns.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            currentDays = parseInt(btn.dataset.days);
-            fetchStats(currentDays);
+            const isCustom = btn.dataset.days === 'custom';
+            customRange.hidden = !isCustom;
+            if (!isCustom) {
+                customDates = null;
+                currentDays = parseInt(btn.dataset.days);
+                fetchStats(currentDays);
+            }
             
             // 更新滑塊
             updateSelectorPill(btn.parentElement);
@@ -80,6 +90,15 @@ document.addEventListener('DOMContentLoaded', () => {
             stopAutoRefresh();
             startAutoRefresh();
         });
+    });
+
+    applyCustomRange?.addEventListener('click', () => {
+        if (!customStartDate.value || !customEndDate.value || customStartDate.value > customEndDate.value) {
+            showError('請選擇有效的開始與結束日期。');
+            return;
+        }
+        customDates = { start: customStartDate.value, end: customEndDate.value };
+        fetchStats('custom');
     });
 
     // 分享按鈕點擊事件
@@ -249,7 +268,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         try {
             const sessionId = localStorage.getItem('spotify_session_id');
-            const response = await fetch(`/api/stats/listening?days=${days}`, {
+            const query = customDates
+                ? `start=${encodeURIComponent(customDates.start)}&end=${encodeURIComponent(customDates.end)}`
+                : `days=${days}`;
+            const response = await fetch(`/api/stats/listening?${query}`, {
                 headers: sessionId ? { 'X-Session-Id': sessionId } : {}
             });
             
@@ -291,7 +313,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const endDate = new Date(now);
         const startDate = new Date(now);
         
-        if (currentDays === 1) {
+        if (customDates) {
+            dateRangeDisplay.textContent = `📅 統計範圍: ${customDates.start} - ${customDates.end}`;
+        } else if (currentDays === 1) {
             // 今日
             dateRangeDisplay.textContent = `📅 統計範圍: ${now.toLocaleDateString('zh-TW')}`;
         } else if (currentDays === 2) {

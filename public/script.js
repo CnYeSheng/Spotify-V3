@@ -17,11 +17,12 @@ class SpotifyLyricsPlayer {
         this.verboseLogging = false;
 
         this.log = (message, type = 'info') => {
+            if (!this.verboseLogging) return;
             const parts = this._taipeiTimeFormatter.formatToParts(new Date());
             const p = {};
             for (const { type: t, value } of parts) p[t] = value;
             const timestamp = `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
-            console.log(`[${timestamp}] ${message}`);
+            console.debug(`[${timestamp}] ${message}`);
         };
 
         // 高頻/低價值日誌（例如每次輪詢檢查的狀態）改用這個，預設不輸出，
@@ -211,8 +212,8 @@ class SpotifyLyricsPlayer {
         this.controlChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('spotify_control') : null;
         if (this.controlChannel) {
             this.controlChannel.onmessage = (ev) => {
-                console.log('📩 收到控制指令:', d.type, d.manualLyrics ? '包含歌詞' : '無歌詞');
                 const d = ev.data || {};
+                this.log(`📩 收到控制指令: ${d.type || 'unknown'}`);
                 if (d.type === 'control-sync') {
                     const isReset = d.lyricsOffset !== undefined && d.manualLyrics !== undefined;
 
@@ -289,7 +290,8 @@ class SpotifyLyricsPlayer {
         // Web Playback SDK 事件監聽
         window.addEventListener('spotify-web-player-ready', (e) => {
             this.webPlayerDeviceId = e.detail.deviceId;
-            this.isWebPlayerActive = true;
+            // SDK 就緒只代表此瀏覽器可用，不代表 Spotify 已把播放權轉到它。
+            this.isWebPlayerActive = false;
             this.log(`🎵 Web Playback SDK 就緒: ${e.detail.deviceId}`);
 
             // 還原上次的音量到 Web Player
@@ -307,6 +309,8 @@ class SpotifyLyricsPlayer {
 
         window.addEventListener('spotify-web-player-state', (e) => {
             const state = e.detail;
+            // Spotify 只會把本機 SDK 的 state 送到目前接手播放的裝置。
+            this.isWebPlayerActive = true;
             if (this.currentTrack) {
                 this.currentTrack.isPlaying = !state.paused;
                 this.currentTrack.duration = state.duration;
@@ -4598,8 +4602,11 @@ async initializeStorage() {
         }
         
         // 更新設備信息
-        if (this.isWebPlayerActive) {
-            this.deviceName.textContent = '🎵 網頁播放器';
+        const sdkDeviceId = this.webPlayerDeviceId || window.spotifyWebPlayer?.deviceId;
+        const isCurrentSdkDevice = Boolean(sdkDeviceId && this.currentTrack?.device?.id === sdkDeviceId);
+        this.isWebPlayerActive = isCurrentSdkDevice;
+        if (isCurrentSdkDevice) {
+            this.deviceName.textContent = '🎵 此瀏覽器 (網頁播放器)';
             this.deviceInfo.style.display = 'block';
         } else if (this.currentTrack.device && this.deviceInfo) {
             this.deviceName.textContent = `${this.currentTrack.device.name} (${this.currentTrack.device.type})`;
@@ -4776,6 +4783,10 @@ async loadLyrics() {
         return;
     }
 
+    // 手動歌詞可在這個非同步流程中途從 control 抵達；記住此次載入世代，
+    // 後續任何舊的本機快取／API 回應都不得覆寫它。
+    const lyricsLoadGeneration = this.lyricsLoadGeneration || 0;
+
     // 如果是 Podcast，显示特殊讯息而不载入歌词
     if (this.currentTrack.contentType === 'podcast') {
         this.showLyricsPlaceholder('🎙️ 正在播放 Podcast\n\n享受精彩的音频内容吧！');
@@ -4791,6 +4802,7 @@ async loadLyrics() {
     if (window.lyricsStorageManager) {
         try {
             const savedLyrics = await window.lyricsStorageManager.getUserLyrics(this.currentTrack);
+            if (this.isLyricsOverridden || lyricsLoadGeneration !== (this.lyricsLoadGeneration || 0)) return;
             if (savedLyrics) {
                 this.lyrics = savedLyrics.lyrics;
                 this.lyricsType = savedLyrics.lyricsType;
@@ -4929,6 +4941,10 @@ async loadLyrics() {
         }
         
         const data = await response.json();
+        if (this.isLyricsOverridden || lyricsLoadGeneration !== (this.lyricsLoadGeneration || 0)) {
+            this.log('⏭️ 手動歌詞已在載入途中套用，捨棄舊的自動歌詞回應');
+            return;
+        }
         
         // 🚨 關鍵校驗：獲取結果後，確認歌曲是否還是同一首
         if (!this.currentTrack || this.currentTrack.id !== currentLoadingId) {
@@ -5014,6 +5030,7 @@ async loadLyrics() {
                     if (window.lyricsStorageManager) {
                         const savedLyrics = await window.lyricsStorageManager
                             .getUserLyrics(this.currentTrack);
+                        if (this.isLyricsOverridden || lyricsLoadGeneration !== (this.lyricsLoadGeneration || 0)) return;
                         if (savedLyrics) {
                             this.lyrics = savedLyrics.lyrics;
                             this.lyricsType = savedLyrics.lyricsType;
@@ -5559,6 +5576,13 @@ fetchManualLyricsFromServer(manualLyrics) {
         return;
     }
     this.log(`🔄 直接套用手動歌詞: ${manualLyrics.title || manualLyrics.source}`);
+    this.lyricsLoadGeneration = (this.lyricsLoadGeneration || 0) + 1;
+    if (this.lyricsLoadTimeout) {
+        clearTimeout(this.lyricsLoadTimeout);
+        this.lyricsLoadTimeout = null;
+    }
+    // 若舊的自動載入仍在等待回應，讓它在回來時自行捨棄結果。
+    this.isLoadingLyrics = false;
     this.lyrics = manualLyrics.lyrics;
     this.lyricsType = manualLyrics.lyricsType || 'plain';
     this.currentLyricsTrackId = this.currentTrack?.id;
@@ -6687,19 +6711,24 @@ showOffsetMessage() {
         // 使用 Web Playback SDK（如果可用且設備是當前活躍設備）
         if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
             try {
+                let sdkSuccess;
                 if (currentIsPlaying) {
-                    await window.spotifyWebPlayer.pause();
+                    sdkSuccess = await window.spotifyWebPlayer.pause();
                 } else {
                     // Try resume first (works if track is paused on this device)
-                    const resumed = await window.spotifyWebPlayer.play();
-                    if (!resumed) {
+                    sdkSuccess = await window.spotifyWebPlayer.play();
+                    if (!sdkSuccess) {
                         // If resume fails (playback fully stopped), transfer via API
                         this.log('⚠️ SDK resume 失敗，嘗試透過 API 在 Web Player 上開始播放');
                         await this._startPlaybackOnWebPlayer();
+                        sdkSuccess = true;
                     }
                 }
-                this.log('✅ Web Playback SDK 播放控制成功');
-                return;
+                if (sdkSuccess) {
+                    this.log('✅ Web Playback SDK 播放控制成功');
+                    return;
+                }
+                this.log('⚠️ Web Playback SDK 未完成操作，回退到 API');
             } catch (sdkError) {
                 this.log(`⚠️ Web Playback SDK 失敗: ${sdkError.message}，回退到 API`);
             }
@@ -6756,17 +6785,9 @@ showOffsetMessage() {
             this.log(`❌ 播放/暫停操作失敗: ${error.message}，狀態已還原`);
         }
         
-        // 不要立即檢查當前歌曲，避免過度調用API
-        // this.checkCurrentTrackWithRateLimit();
-        
-        // 防抖處理
-        if (this.playPauseDebounce) {
-            clearTimeout(this.playPauseDebounce);
-        }
-        
-        this.playPauseDebounce = setTimeout(() => {
-            this.sendPlayPauseRequest();
-        }, 200);
+        // 這個方法已經完成 API 操作；以前在此再送一次 toggle 請求，
+        // 會讓播放/暫停立刻被切回原本狀態。
+        setTimeout(() => this.checkCurrentTrackWithRateLimit(), 800);
     }
 
     // 自動檢查：如果沒有活躍裝置，自動將此瀏覽器設為播放裝置
@@ -6877,10 +6898,13 @@ showOffsetMessage() {
         // 使用 Web Playback SDK（如果可用）
         if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
             try {
-                await window.spotifyWebPlayer.previousTrack();
-                this.log('✅ Web Playback SDK 上一首成功');
-                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1000);
-                return;
+                const success = await window.spotifyWebPlayer.previousTrack();
+                if (success) {
+                    this.log('✅ Web Playback SDK 上一首成功');
+                    setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1000);
+                    return;
+                }
+                this.log('⚠️ Web Playback SDK 上一首未成功，回退到 API');
             } catch (sdkError) {
                 this.log(`⚠️ Web Playback SDK 上一首失敗: ${sdkError.message}，回退到 API`);
             }
@@ -6925,10 +6949,13 @@ showOffsetMessage() {
         // 使用 Web Playback SDK（如果可用）
         if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
             try {
-                await window.spotifyWebPlayer.nextTrack();
-                this.log('✅ Web Playback SDK 下一首成功');
-                setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1000);
-                return;
+                const success = await window.spotifyWebPlayer.nextTrack();
+                if (success) {
+                    this.log('✅ Web Playback SDK 下一首成功');
+                    setTimeout(() => this.checkCurrentTrackWithRateLimit(), 1000);
+                    return;
+                }
+                this.log('⚠️ Web Playback SDK 下一首未成功，回退到 API');
             } catch (sdkError) {
                 this.log(`⚠️ Web Playback SDK 下一首失敗: ${sdkError.message}，回退到 API`);
             }
@@ -8169,9 +8196,7 @@ showOffsetMessage() {
                 allDevices[existingIdx].name = '🎵 此瀏覽器 (網頁播放器)';
                 allDevices[existingIdx]._isSdk = true;
                 // 標記為活躍（如果是當前設備）
-                if (this.isWebPlayerActive) {
-                    allDevices[existingIdx].is_active = true;
-                }
+                allDevices[existingIdx].is_active = Boolean(this.isWebPlayerActive);
             } else {
                 allDevices.unshift({
                     id: sdkDeviceId,
@@ -8215,7 +8240,6 @@ showOffsetMessage() {
             item.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const deviceId = item.dataset.deviceId;
-                console.log('🎯 設備點擊:', deviceId);
                 this.showSuccessMessage('正在切換設備...');
                 this.transferPlayback(deviceId);
             });
@@ -8290,6 +8314,7 @@ showOffsetMessage() {
 
             if (response.ok) {
                 this.devicesModal.style.display = 'none';
+                this.isWebPlayerActive = isSdkDevice;
                 this.showSuccessMessage('✅ 已切換播放設備');
                 setTimeout(() => this.checkCurrentTrackWithRateLimit(), 2000);
             } else {

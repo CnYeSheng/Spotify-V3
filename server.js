@@ -1006,7 +1006,8 @@ app.post('/api/control/manual-lyrics', async (req, res) => {
     
     let manualLyricsData = null;
     if (id && source) {
-        manualLyricsData = { id, source, title, artist };
+        // 每次套用產生新版本，讓同一首歌、同一來源的再次套用也會同步到所有裝置。
+        manualLyricsData = { id, source, title, artist, updatedAt: Date.now() };
         // 🔧 修正：如果客戶端已經把完整歌詞內容一併送過來，直接存起來。
         // 這樣其他裝置輪詢 /api/current-track 時可以直接拿到內容顯示，
         // 不需要再用 id 去 /api/get-lyrics/:source/:id 反查——這個反查
@@ -2531,9 +2532,20 @@ app.get('/api/history/deduplicate', async (req, res) => {
 // Get listening stats
 app.get('/api/stats/listening', async (req, res) => {
     try {
-        const days = parseInt(req.query.days) || 7;
+        const hasCustomRange = /^\d{4}-\d{2}-\d{2}$/.test(req.query.start || '') && /^\d{4}-\d{2}-\d{2}$/.test(req.query.end || '');
+        const rangeStart = hasCustomRange ? new Date(`${req.query.start}T00:00:00`) : null;
+        const rangeEnd = hasCustomRange ? new Date(`${req.query.end}T00:00:00`) : null;
+        if (hasCustomRange) rangeEnd.setDate(rangeEnd.getDate() + 1);
+        if (hasCustomRange && (Number.isNaN(rangeStart.getTime()) || Number.isNaN(rangeEnd.getTime()) || rangeStart >= rangeEnd)) {
+            return res.status(400).json({ success: false, error: 'Invalid date range' });
+        }
+        const days = hasCustomRange
+            ? Math.max(1, Math.ceil((Date.now() - rangeStart.getTime()) / (24 * 60 * 60 * 1000)) + 1)
+            : (parseInt(req.query.days) || 7);
         let until = null;
-        if (days === 2) {
+        if (hasCustomRange) {
+            until = rangeEnd;
+        } else if (days === 2) {
             until = new Date();
             until.setHours(0, 0, 0, 0);
         }

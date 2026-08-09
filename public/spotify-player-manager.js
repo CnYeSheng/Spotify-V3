@@ -39,21 +39,26 @@ class SpotifyPlayerManager {
 
         if (this.controlChannel) {
             this.controlChannel.onmessage = (ev) => {
-                console.log('📩 收到控制指令:', d.type, d.manualLyrics ? '包含歌詞' : '無歌詞');
                 const d = ev.data || {};
-                if (d.type === 'playback-sync' && d.isPlaying !== undefined) {
-                    this.isPlaying = d.isPlaying;
-                    if (d.lastProgress !== undefined) this.lastProgress = d.lastProgress;
-                    this.lastUpdate = d.timestamp || Date.now();
-                }
-                if (d.type === 'seek-sync' && d.position_ms !== undefined) {
-                    this.lastProgress = d.position_ms;
-                    this.lastUpdate = d.timestamp || Date.now();
-                }
-                // Custom listeners can be added via onControlMessage
-                this.onControlMessage && this.onControlMessage(d);
+                this.handleControlMessage(d);
             };
         }
+    }
+
+    // BroadcastChannel 與 SSE 都走同一條處理路徑，確保收到遠端裝置的
+    // 手動／逐字歌詞時，目前這個頁面和同瀏覽器的其他頁面會一起更新。
+    handleControlMessage(d) {
+        if (!d) return;
+        if (d.type === 'playback-sync' && d.isPlaying !== undefined) {
+            this.isPlaying = d.isPlaying;
+            if (d.lastProgress !== undefined) this.lastProgress = d.lastProgress;
+            this.lastUpdate = d.timestamp || Date.now();
+        }
+        if (d.type === 'seek-sync' && d.position_ms !== undefined) {
+            this.lastProgress = d.position_ms;
+            this.lastUpdate = d.timestamp || Date.now();
+        }
+        this.onControlMessage && this.onControlMessage(d);
     }
 
     connectSSE() {
@@ -77,6 +82,7 @@ class SpotifyPlayerManager {
                         this.settingsVersion = data.version;
                         // Broadcast to other tabs/pages via BroadcastChannel
                         this.broadcast('settings-sync', { version: data.version });
+                        this.handleControlMessage({ type: 'settings-sync', version: data.version });
                         this.onSettingsChanged && this.onSettingsChanged(data.version);
                     }
                     if (data.type === 'sync-event') {
@@ -85,6 +91,7 @@ class SpotifyPlayerManager {
                             console.log(`📡 SSE: received sync event:`, event);
                             // Broadcast to other tabs/pages via BroadcastChannel
                             this.broadcast(event.type, event);
+                            this.handleControlMessage({ type: event.type, ...event });
                             // Notify locally registered listener
                             this.onSyncEvent && this.onSyncEvent(event);
                         }

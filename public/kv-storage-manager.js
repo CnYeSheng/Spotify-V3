@@ -95,7 +95,7 @@ class KVStorageManager {
         }
     }
 
-    // 提示用戶遷移數據
+    // 偵測到資料後自動遷移到雲端；同步不需要使用者額外確認。
     promptForMigration() {
     // 检查是否已经迁移过（使用标记）
         const migrationFlag = localStorage.getItem('kv_migration_completed');
@@ -105,13 +105,9 @@ class KVStorageManager {
             return;
         }
         
-        if (confirm('检测到本地存储的用户数据，是否要迁移到云端存储？这样可以在不同设备间同步您的设置。')) {
-            this.migrateToKV();
-        } else {
-            // 用户选择不迁移，也设置标记避免重复提示
-            localStorage.setItem('kv_migration_skip', 'true');
-            console.log('ℹ️ 用户选择不迁移数据');
-        }
+        this.migrateToKV().catch(error => {
+            console.warn('自動遷移到雲端失敗，將在下次啟動時重試:', error.message);
+        });
     }
 
     // =================

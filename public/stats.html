@@ -84,6 +84,23 @@
             isolation: isolate;
         }
 
+        .custom-date-range {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .custom-date-range input {
+            color-scheme: dark;
+            background: #242424;
+            border: 1px solid rgba(255,255,255,.16);
+            border-radius: 6px;
+            color: inherit;
+            padding: 7px 9px;
+        }
+
         .selector-pill {
             position: absolute;
             top: 6px;
@@ -1200,6 +1217,13 @@
                     <button class="range-btn" type="button" data-days="30">30天</button>
                     <button class="range-btn" type="button" data-days="60">60天</button>
                     <button class="range-btn" type="button" data-days="90">90天</button>
+                    <button class="range-btn" type="button" data-days="custom">自訂</button>
+                </div>
+                <div id="custom-date-range" class="custom-date-range" hidden>
+                    <input id="custom-start-date" type="date" aria-label="統計開始日期">
+                    <span>至</span>
+                    <input id="custom-end-date" type="date" aria-label="統計結束日期">
+                    <button id="apply-custom-range" class="range-btn" type="button">套用</button>
                 </div>
                 <div id="date-range-display" class="date-range-display"></div>
             </div>
