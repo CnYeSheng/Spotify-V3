@@ -824,6 +824,18 @@ app.get('/api/current-track', async (req, res) => {
             console.error('❌ Error in trackSongChange:', e);
         }
         
+        if (user && user.id) {
+            broadcastSyncEvent(user.id, {
+                type: 'playback-time-sync',
+                trackId: track.id,
+                isPlaying: data.is_playing,
+                progress: data.progress_ms,
+                duration: track.duration_ms,
+                timestamp: data.timestamp || Date.now(),
+                senderSessionId: sessionId
+            });
+        }
+
         res.json(currentTrack);
     } catch (error) {
         console.error(`❌ Error in /api/current-track:`, {
@@ -1025,7 +1037,16 @@ app.post('/api/control/manual-lyrics', async (req, res) => {
     
     // Save to persistent storage
     if (userId) {
-        await enhancedStorage.saveSongSettings(userId, trackId, { manualLyrics: manualLyricsData });
+        await enhancedStorage.saveSongSettings(userId, trackId, {
+            manualLyrics: manualLyricsData,
+            lyricsContent: manualLyricsData?.lyrics || null,
+            customLyricsMeta: {
+                lyricsType: manualLyricsData?.lyricsType || 'plain',
+                source: manualLyricsData?.source || 'manual',
+                title: manualLyricsData?.title || '',
+                artist: manualLyricsData?.artist || ''
+            }
+        });
         // 清除所有相關會話的快取
         await invalidateUserCache(userId);
         // 廣播即時同步事件
@@ -4728,26 +4749,52 @@ app.put('/api/player/play', async (req, res) => {
     try {
         const requestBody = {};
         if (context_uri) {
-            requestBody.context_uri = context_uri;
+            // 🔧 關鍵修正：單曲 URI (spotify:track:) 在 Spotify API 規範中必須使用 uris 陣列，放在 context_uri 會報 400 Bad Request
+            if (typeof context_uri === 'string' && context_uri.startsWith('spotify:track:')) {
+                requestBody.uris = [context_uri];
+            } else {
+                requestBody.context_uri = context_uri;
+            }
         } else if (uris) {
-            requestBody.uris = uris;
+            requestBody.uris = Array.isArray(uris) ? uris : [uris];
         }
         if (offset !== undefined) requestBody.offset = offset;
 
-        // device_id 作為 query parameter 傳遞
+        // 如果沒有提供播放目標（只是要 resume 播放），不要發送空 body 物件 {}，以免 Spotify API 回傳 400 Bad Request
+        const hasPayload = Object.keys(requestBody).length > 0;
+        const payloadData = hasPayload ? requestBody : undefined;
+
         let playUrl = 'https://api.spotify.com/v1/me/player/play';
-        if (device_id) playUrl += `?device_id=${device_id}`;
+        let targetDeviceId = device_id;
+
+        // 如果沒有指定 device_id，先檢查目前是否有活躍裝置或可用裝置
+        if (!targetDeviceId) {
+            try {
+                const devicesRes = await makeSpotifyAPICall('https://api.spotify.com/v1/me/player/devices', {
+                    headers: { 'Authorization': `Bearer ${session.accessToken}` }
+                }, sessionId);
+                const devices = devicesRes.data?.devices || [];
+                const activeDevice = devices.find(d => d.is_active) || devices[0];
+                if (activeDevice) {
+                    targetDeviceId = activeDevice.id;
+                }
+            } catch (e) {
+                // 忽略裝置查詢失敗
+            }
+        }
+
+        if (targetDeviceId) playUrl += `?device_id=${targetDeviceId}`;
         
         await makeSpotifyAPICall(playUrl, {
             method: 'PUT',
             headers: { 
                 'Authorization': `Bearer ${session.accessToken}`,
-                'Content-Type': 'application/json'
+                ...(payloadData ? { 'Content-Type': 'application/json' } : {})
             },
-            data: requestBody
+            data: payloadData
         }, sessionId);
         
-        res.json({ success: true });
+        res.json({ success: true, device_id: targetDeviceId });
     } catch (error) {
         // Handle rate limiting
         if (error.status === 429) {

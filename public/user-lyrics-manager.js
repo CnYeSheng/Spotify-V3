@@ -21,18 +21,7 @@ function initUserLyricsManager() {
     // 自動同步功能
     // =================
     
-    // 在頁面加載時自動執行一次雙向同步
-    if (typeof SpotifyLyricsPlayer !== 'undefined' && SpotifyLyricsPlayer.prototype) {
-        // 延遲執行，確保 player 實例已經創建
-        setTimeout(() => {
-            if (window.player && window.player.sessionId) {
-                console.log('🔄 自動執行雙向同步...');
-                window.player.syncAndMergeAllData().catch(err => {
-                    console.warn('⚠️ 自動同步失敗:', err.message);
-                });
-            }
-        }, 2000); // 延遲2秒確保所有組件都已初始化
-    }
+    // 靜默本地快取載入，依需求非同步單曲同步
 
     // =================
     // 用戶歌詞存儲管理
@@ -794,9 +783,10 @@ function initUserLyricsManager() {
 
     // 刪除特定的用戶自定義歌詞
     SpotifyLyricsPlayer.prototype.deleteUserCustomLyrics = async function(trackKey) {
-        if (!confirm('確定要刪除這首歌的自定義歌詞嗎？此操作將從本地和雲端刪除。')) {
-            return;
-        }
+        const confirmed = typeof window.showGlassConfirm === 'function' 
+            ? await window.showGlassConfirm('確定要刪除這首歌的自定義歌詞嗎？此操作將從本地和雲端刪除。', '刪除自定義歌詞')
+            : confirm('確定要刪除這首歌的自定義歌詞嗎？此操作將從本地和雲端刪除。');
+        if (!confirmed) return;
 
         try {
             // 1. 從服務器刪除
@@ -856,8 +846,11 @@ function initUserLyricsManager() {
     };
 
     // 清除所有用戶歌詞設置
-    SpotifyLyricsPlayer.prototype.clearAllUserLyricsSettings = function() {
-        if (confirm('確定要清除所有用戶自定義歌詞和供應商設置嗎？此操作不可恢復。')) {
+    SpotifyLyricsPlayer.prototype.clearAllUserLyricsSettings = async function() {
+        const confirmed = typeof window.showGlassConfirm === 'function'
+            ? await window.showGlassConfirm('確定要清除所有用戶自定義歌詞和供應商設置嗎？此操作不可恢復。', '清除所有設定')
+            : confirm('確定要清除所有用戶自定義歌詞和供應商設置嗎？此操作不可恢復。');
+        if (confirmed) {
             try {
                 localStorage.removeItem('user_custom_lyrics');
                 localStorage.removeItem('user_lyrics_providers');
@@ -970,7 +963,7 @@ function initUserLyricsManager() {
     };
 
     // 同步並合併所有用戶數據 (雙向同步策略)
-    SpotifyLyricsPlayer.prototype.syncAndMergeAllData = async function(silent = false) {
+    SpotifyLyricsPlayer.prototype.syncAndMergeAllData = async function(silent = true) {
         if (this.isSyncingAll) return;
         this.isSyncingAll = true;
 

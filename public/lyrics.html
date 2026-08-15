@@ -416,8 +416,13 @@
 
                     let lrc;
 
-                    // 🔧 優先從 lyricsStorageManager 讀取（跟 index 頁面同一來源）
-                    if (window.lyricsStorageManager) {
+                    // 1. 優先使用伺服器同步過來的手動指定歌詞 (來自 /control 選擇或上傳)
+                    if (serverManualLyrics && Array.isArray(serverManualLyrics.lyrics) && serverManualLyrics.lyrics.length > 0) {
+                        lrc = { success: true, lyrics: serverManualLyrics.lyrics, type: serverManualLyrics.lyricsType || 'plain' };
+                    }
+
+                    // 2. 從 lyricsStorageManager 讀取（本地快取）
+                    if (!lrc && window.lyricsStorageManager) {
                         try {
                             const trackInfo = { id: trackData.id, name: trackData.name, artist: trackData.artist };
                             const saved = await window.lyricsStorageManager.getUserLyrics(trackInfo);
@@ -433,11 +438,9 @@
                         }
                     }
 
-                    // 備援：從伺服器 manualLyrics 或自動搜尋
+                    // 3. 備援：反查或自動搜尋
                     if (!lrc) {
-                        if (serverManualLyrics && Array.isArray(serverManualLyrics.lyrics) && serverManualLyrics.lyrics.length > 0) {
-                            lrc = { success: true, lyrics: serverManualLyrics.lyrics, type: serverManualLyrics.lyricsType || 'plain' };
-                        } else if (serverManualLyrics) {
+                        if (serverManualLyrics) {
                             lrc = await fetchManualLyrics(serverManualLyrics.source, serverManualLyrics.id);
                         } else {
                             lrc = await fetchLyrics(trackData.artist, trackData.name);

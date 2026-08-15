@@ -442,37 +442,29 @@ class EnhancedStorage {
             }
 
         } catch (e) {
-
             console.error('DB read error:', e.message);
-
         }
 
-
+        // Attach full lyrics array and lyricsType to manualLyrics if available
+        if (settings && settings.manualLyrics) {
+            if (settings.lyricsContent && Array.isArray(settings.lyricsContent)) {
+                settings.manualLyrics.lyrics = settings.lyricsContent;
+                settings.manualLyrics.lyricsType = settings.customLyricsMeta?.lyricsType || 'plain';
+            }
+        }
 
         // 3. Populate Redis if found in DB
-
         if (settings && this.useRedis && this.redis) {
-
             try {
-
                 await this.redis.set(this.getCacheKey(userId, trackId), JSON.stringify(settings), {
-
                     EX: 60 * 60 * 24 * 7 // Cache for 7 days
-
                 });
-
             } catch (e) {
-
                 console.error('Redis write error:', e.message);
-
             }
-
         }
 
-
-
         return settings || { offset: 0, manualLyrics: null, lyricsContent: null };
-
     }
 
 
@@ -486,8 +478,18 @@ class EnhancedStorage {
         // Current settings to merge updates
 
         const current = await this.getSongSettings(userId, trackId);
-
         const updated = { ...current, ...settings, updated_at: new Date() };
+
+        if (updated.manualLyrics && Array.isArray(updated.manualLyrics.lyrics) && updated.manualLyrics.lyrics.length > 0) {
+            updated.lyricsContent = updated.manualLyrics.lyrics;
+            updated.customLyricsMeta = {
+                ...(updated.customLyricsMeta || {}),
+                lyricsType: updated.manualLyrics.lyricsType || 'plain',
+                source: updated.manualLyrics.source || 'manual',
+                title: updated.manualLyrics.title || '',
+                artist: updated.manualLyrics.artist || ''
+            };
+        }
 
 
 

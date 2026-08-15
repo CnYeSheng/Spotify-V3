@@ -1,3 +1,128 @@
+
+// ==========================================
+// 全域高級毛玻璃對話框系統 (GEMINI.md Compliant)
+// ==========================================
+if (!window.showGlassAlert) {
+    window.showGlassAlert = function(message, title = '提示', type = 'info') {
+        return new Promise((resolve) => {
+            const existing = document.getElementById('global-glass-alert-modal');
+            if (existing) existing.remove();
+
+            const iconMap = {
+                info: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#1db954"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>',
+                success: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#1db954"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
+                warning: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#ffb74d"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>',
+                error: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#ff5c5c"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>'
+            };
+
+            const escapeStr = (s) => {
+                const d = document.createElement('div');
+                d.innerText = s ?? '';
+                return d.innerHTML;
+            };
+
+            const overlay = document.createElement('div');
+            overlay.id = 'global-glass-alert-modal';
+            overlay.className = 'glass-dialog-overlay';
+            overlay.innerHTML = `
+                <div class="glass-dialog-card ${type}">
+                    <div class="glass-dialog-glow"></div>
+                    <div class="glass-dialog-header">
+                        <div class="glass-dialog-icon">${iconMap[type] || iconMap.info}</div>
+                        <h3 class="glass-dialog-title">${escapeStr(title)}</h3>
+                    </div>
+                    <div class="glass-dialog-body">
+                        <p class="glass-dialog-message">${escapeStr(message).replace(/\n/g, '<br>')}</p>
+                    </div>
+                    <div class="glass-dialog-footer">
+                        <button class="glass-dialog-btn glass-dialog-btn-primary" id="glass-dialog-ok">確定</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+            requestAnimationFrame(() => overlay.classList.add('show'));
+
+            const close = () => {
+                overlay.classList.remove('show');
+                setTimeout(() => {
+                    overlay.remove();
+                    resolve();
+                }, 320);
+            };
+
+            overlay.querySelector('#glass-dialog-ok').onclick = close;
+            overlay.onclick = (e) => {
+                if (e.target === overlay) close();
+            };
+        });
+    };
+}
+
+if (!window.showGlassConfirm) {
+    window.showGlassConfirm = function(message, title = '確認操作') {
+        return new Promise((resolve) => {
+            const existing = document.getElementById('global-glass-alert-modal');
+            if (existing) existing.remove();
+
+            const escapeStr = (s) => {
+                const d = document.createElement('div');
+                d.innerText = s ?? '';
+                return d.innerHTML;
+            };
+
+            const overlay = document.createElement('div');
+            overlay.id = 'global-glass-alert-modal';
+            overlay.className = 'glass-dialog-overlay';
+            overlay.innerHTML = `
+                <div class="glass-dialog-card warning">
+                    <div class="glass-dialog-glow"></div>
+                    <div class="glass-dialog-header">
+                        <div class="glass-dialog-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffb74d"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                        </div>
+                        <h3 class="glass-dialog-title">${escapeStr(title)}</h3>
+                    </div>
+                    <div class="glass-dialog-body">
+                        <p class="glass-dialog-message">${escapeStr(message).replace(/\n/g, '<br>')}</p>
+                    </div>
+                    <div class="glass-dialog-footer">
+                        <button class="glass-dialog-btn glass-dialog-btn-secondary" id="glass-dialog-cancel">取消</button>
+                        <button class="glass-dialog-btn glass-dialog-btn-danger" id="glass-dialog-confirm">確認</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+            requestAnimationFrame(() => overlay.classList.add('show'));
+
+            const close = (result) => {
+                overlay.classList.remove('show');
+                setTimeout(() => {
+                    overlay.remove();
+                    resolve(result);
+                }, 320);
+            };
+
+            overlay.querySelector('#glass-dialog-cancel').onclick = () => close(false);
+            overlay.querySelector('#glass-dialog-confirm').onclick = () => close(true);
+            overlay.onclick = (e) => {
+                if (e.target === overlay) close(false);
+            };
+        });
+    };
+}
+
+window.alert = function(msg) {
+    if (typeof msg !== 'string') msg = String(msg || '');
+    const isError = msg.includes('失敗') || msg.includes('錯誤') || msg.includes('Error');
+    const isSuccess = msg.includes('成功') || msg.includes('完成');
+    const type = isError ? 'error' : (isSuccess ? 'success' : 'info');
+    const title = isError ? '操作失敗' : (isSuccess ? '提示' : '系統訊息');
+    window.showGlassAlert(msg, title, type);
+};
+
+
 // public/stats.js
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -153,7 +278,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // 清理重複紀錄按鈕
     const deduplicateBtn = document.getElementById('deduplicate-btn');
     deduplicateBtn?.addEventListener('click', async () => {
-        if (!confirm('確定要執行自動修復並清理重複的播放紀錄嗎？')) return;
+        const confirmed = typeof window.showGlassConfirm === 'function'
+            ? await window.showGlassConfirm('確定要執行自動修復並清理重複的播放紀錄嗎？', '清理重複紀錄')
+            : confirm('確定要執行自動修復並清理重複的播放紀錄嗎？');
+        if (!confirmed) return;
         
         try {
             deduplicateBtn.disabled = true;

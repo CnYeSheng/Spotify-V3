@@ -49,9 +49,10 @@ class SpotifyPlayerManager {
     // 手動／逐字歌詞時，目前這個頁面和同瀏覽器的其他頁面會一起更新。
     handleControlMessage(d) {
         if (!d) return;
-        if (d.type === 'playback-sync' && d.isPlaying !== undefined) {
-            this.isPlaying = d.isPlaying;
-            if (d.lastProgress !== undefined) this.lastProgress = d.lastProgress;
+        if ((d.type === 'playback-sync' || d.type === 'playback-time-sync') && (d.isPlaying !== undefined || d.progress !== undefined || d.lastProgress !== undefined)) {
+            if (d.isPlaying !== undefined) this.isPlaying = d.isPlaying;
+            if (d.progress !== undefined) this.lastProgress = d.progress;
+            else if (d.lastProgress !== undefined) this.lastProgress = d.lastProgress;
             this.lastUpdate = d.timestamp || Date.now();
         }
         if (d.type === 'seek-sync' && d.position_ms !== undefined) {

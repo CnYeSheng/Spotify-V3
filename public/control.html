@@ -1289,33 +1289,48 @@
         }
 
         // ---------- Offset ----------
+        let lastLocalOffsetChangeTime = 0;
+        let offsetDebounceTimer = null;
+
         function updateOffsetUI() {
             const offsetDisplay = document.getElementById('offset-display');
             offsetDisplay.innerText = (currentOffset > 0 ? '+' : '') + currentOffset + 'ms';
             offsetDisplay.style.color = currentOffset !== 0 ? 'var(--accent)' : 'var(--text-dim)';
         }
 
-        async function adjustOffset(delta) { await setOffset(currentOffset + delta); }
-        async function applyCustomOffset() {
+        function adjustOffset(delta) { setOffset(currentOffset + delta); }
+        function applyCustomOffset() {
             const val = parseInt(document.getElementById('custom-offset').value);
-            if (!isNaN(val)) { await setOffset(val); document.getElementById('custom-offset').value = ''; }
+            if (!isNaN(val)) { setOffset(val); document.getElementById('custom-offset').value = ''; }
         }
 
-        async function setOffset(offset) {
-            // 🔧 修正：帶上 trackId，避免伺服器端快取被清空時找不到目前歌曲而回傳 400
-            const data = await spotifyManager.sendControl('/control/offset', { offset, trackId: currentTrackId });
-            if (data && data.success) {
-                currentOffset = offset;
-                spotifyManager.broadcast('control-sync', { lyricsOffset: currentOffset });
-                // 🔧 修正：同步存到 KV storage，避免 loadLyrics() 讀到舊值覆蓋
-                if (window.lyricsStorageManager && lastKnownTrack) {
-                    window.lyricsStorageManager.saveLyricsTimeOffset(lastKnownTrack, currentOffset);
+        function setOffset(offset) {
+            // ⚡ 立即在本地響應 UI，防止快速連點跳回舊值
+            currentOffset = offset;
+            lastLocalOffsetChangeTime = Date.now();
+            updateOffsetUI();
+            
+            // 立即廣播至本地頻道讓其他分頁即時更新
+            spotifyManager.broadcast('control-sync', { lyricsOffset: currentOffset });
+
+            // 防抖 300ms 送往伺服器與存儲
+            clearTimeout(offsetDebounceTimer);
+            offsetDebounceTimer = setTimeout(async () => {
+                const targetTrackId = currentTrackId;
+                const targetTrack = lastKnownTrack;
+                try {
+                    const data = await spotifyManager.sendControl('/control/offset', { offset: currentOffset, trackId: targetTrackId });
+                    if (data && data.success) {
+                        if (window.lyricsStorageManager && targetTrack) {
+                            window.lyricsStorageManager.saveLyricsTimeOffset(targetTrack, currentOffset);
+                        }
+                    } else if (data && data.error) {
+                        showToast(data.error === 'No active track found to apply offset' ? '目前沒有偵測到播放中的歌曲' : '設定偏移失敗', 'error');
+                    }
+                } catch (e) {
+                    // 網路錯誤靜默降級，不干擾本地 UI
                 }
-                updateOffsetUI();
-                showToast(`歌詞偏移已設為 ${currentOffset}ms`);
-            } else {
-                showToast(data && data.error === 'No active track found to apply offset' ? '目前沒有偵測到播放中的歌曲' : '設定偏移失敗', 'error');
-            }
+            }, 300);
         }
 
         async function resetAll() {
@@ -1772,8 +1787,12 @@
                     checkLikeStatus(data.id);
                 }
 
-                currentOffset = data.lyricsOffset || 0;
-                updateOffsetUI();
+                // 使用者手動調整偏移後 10 秒內不讓輪詢舊值覆蓋
+                const recentlyAdjustedOffset = (Date.now() - lastLocalOffsetChangeTime) < 10000;
+                if (!recentlyAdjustedOffset && data.lyricsOffset !== undefined) {
+                    currentOffset = data.lyricsOffset;
+                    updateOffsetUI();
+                }
 
                 const sourceBadge = document.getElementById('current-source');
                 if (data.manualLyrics) {
