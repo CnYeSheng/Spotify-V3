@@ -182,18 +182,20 @@
             <!-- 手機頁面指示器 (3 頁：資訊 / 歌詞 / 搜尋) -->
             <div class="mobile-page-indicator" id="mobile-page-indicator" style="display: none;">
                 <div class="page-dots">
-                    <div class="page-dot active" data-page="info" title="音樂資訊"></div>
-                    <div class="page-dot" data-page="lyrics" title="歌詞"></div>
-                    <div class="page-dot" data-page="search" title="搜尋歌曲"></div>
+                    <div class="page-dot active" data-page="info" title="音樂資訊 (第一頁)"></div>
+                    <div class="page-dot" data-page="lyrics" title="歌詞 (第二頁)"></div>
+                    <div class="page-dot" data-page="search" title="搜尋歌曲 (第三頁)"></div>
                 </div>
                 <div class="swipe-hint">
                     <span>← 滑動切換 →</span>
                 </div>
             </div>
 
-            <!-- 手機導航已改為滑動手勢與頁面指示圓點，移除遮擋畫面的按鈕列 -->
-                        </div>
-                        
+            <!-- 第二頁：歌詞容器 (手機版 Page 2) -->
+            <div class="lyrics-container" style="display: none;">
+                <div class="lyrics-header">
+                    <h3>🎤 歌詞</h3>
+                    <div class="lyrics-controls">
                         <button id="lyrics-fast-btn" class="lyrics-control-btn" title="歌詞快0.1秒">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/>

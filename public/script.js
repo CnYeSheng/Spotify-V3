@@ -5955,11 +5955,10 @@ class SpotifyLyricsPlayer {
         });
 
         bindQuickTags();
-    });
-}
+    }
 
-// 顯示手機版歌詞頁面的播放控制
-showMobileLyricsControls() {
+    // 顯示手機版歌詞頁面的播放控制
+    showMobileLyricsControls() {
     // 檢查是否已經存在手機歌詞控制區域
     let mobileControls = document.getElementById('mobile-lyrics-controls');
 
