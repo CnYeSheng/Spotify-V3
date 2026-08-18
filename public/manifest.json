@@ -1,0 +1,27 @@
+{
+  "name": "Spotify 即時歌詞播放器",
+  "short_name": "歌詞播放器",
+  "description": "連接 Spotify 帳戶，享受即時同步歌詞、逐字顯示、多來源歌詞搜尋的音樂播放體驗。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0b0c",
+  "theme_color": "#1ed760",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["music", "entertainment"],
+  "lang": "zh-TW",
+  "dir": "ltr"
+}

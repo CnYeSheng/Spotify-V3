@@ -172,7 +172,7 @@ async function loadAllSessions() {
 // 在初始化後加載
 setTimeout(loadAllSessions, 2000);
 
-// Track song changes for token refresh and history recording (keyed by userId)
+// Track song changes for token refresh only (history recording requires manual action)
 const songChangeTracker = new Map();
 
 // 暫停時間閾值（毫秒）- 超過這個時間才算新的播放
@@ -187,12 +187,12 @@ const settingsVersion = new Map();
 // SSE connections for real-time push (keyed by userId, value = Set of response objects)
 const sseConnections = new Map();
 
-// Track song changes and refresh token every 2 songs
+// Track song changes for token refresh only (history recording requires manual action)
 async function trackSongChange(sessionId, track, userId, progressMs = 0, accessToken = null, isPlaying = true) {
     try {
         if (!userId) {return;};
         const trackId = track ? (typeof track === 'string' ? track : track.id) : null;
-        
+
         // 使用 userId 作為追蹤 Key，這樣多個會話 (sessionId) 會共享同一個追蹤器狀態
         const trackerKey = userId;
 
@@ -213,7 +213,7 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
             tracker.wasPaused = true;
             if (!tracker.lastPauseTime) {
                 tracker.lastPauseTime = Date.now();
-                console.log(`⏸️ Playback paused: ${track?.name || 'unknown'} at ${progressMs}ms for user ${userId.substring(0, 8)}`);
+                // console.log(`⏸️ Playback paused: ${track?.name || 'unknown'} at ${progressMs}ms for user ${userId.substring(0, 8)}`);
             }
             songChangeTracker.set(trackerKey, tracker);
             return; 
@@ -225,7 +225,7 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
             
             if (pauseDuration < PAUSE_THRESHOLD) {
                 // 短時間內恢復，不算新的播放
-                console.log(`▶️ Resumed after pause (${Math.floor(pauseDuration/1000)}s), not counting as new play for user ${userId.substring(0, 8)}`);
+                // console.log(`▶️ Resumed after pause (${Math.floor(pauseDuration/1000)}s), not counting as new play for user ${userId.substring(0, 8)}`);
                 tracker.wasPaused = false;
                 tracker.lastPauseTime = null;
                 // 更新 startTime 以考慮暫停時間
@@ -354,7 +354,7 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
                             await enhancedStorage.saveListeningHistory(userId, historyData);
                         }
                         tracker.isInitialRecorded = true;
-                        console.log(`📝 Initially recorded ${tracker.trackInfo.name} after 5s (User: ${userId.substring(0, 8)})`);
+                        // console.log(`📝 Initially recorded ${tracker.trackInfo.name} after 5s (User: ${userId.substring(0, 8)})`);
                     } catch (e) {
                         console.error('Failed to save initial listening history:', e);
                     }
@@ -383,7 +383,7 @@ function cleanupSongChangeTrackers() {
     for (const [sessionId, tracker] of songChangeTracker.entries()) {
         if (tracker.lastRefreshTime < oneHourAgo) {
             songChangeTracker.delete(sessionId);
-            console.log(`🧹 Cleaned up old song change tracker for session ${sessionId.substring(0, 8)}...`);
+            // console.log(`🧹 Cleaned up old song change tracker for session ${sessionId.substring(0, 8)}...`);
         }
     }
 }
@@ -819,7 +819,8 @@ app.get('/api/current-track', async (req, res) => {
         // Track song change for token refresh - pass track with context attached
         try {
             const trackWithContext = { ...track, context: data.context };
-            trackSongChange(sessionId, trackWithContext, user.id, currentTrack.progress, session.accessToken, currentTrack.isPlaying);
+            // 關閉自動記錄播放歷史，改為僅查詢當前曲目
+            // trackSongChange(sessionId, trackWithContext, user.id, currentTrack.progress, session.accessToken, currentTrack.isPlaying);
         } catch (e) {
             console.error('❌ Error in trackSongChange:', e);
         }
@@ -914,7 +915,7 @@ async function invalidateUserCache(userId) {
     if (now - lastCall < 5000) return;
     _invalidateUserCacheCooldown.set(userId, now);
     
-    console.log(`🧹 清除使用者 ${userId} 的所有會話快取以進行同步`);
+    // console.log(`🧹 清除使用者 ${userId} 的所有會話快取以進行同步`);
     
     // Increment settings version for cross-device sync
     const currentVersion = (settingsVersion.get(userId) || 0) + 1;
@@ -2117,7 +2118,7 @@ async function refreshAccessToken(session, sessionId) {
         return false;
     }
     try {
-        console.log('🔄 Refreshing access token...');
+        // console.log('🔄 Refreshing access token...');
         const response = await axios.post('https://accounts.spotify.com/api/token',
             new URLSearchParams({
                 grant_type: 'refresh_token',
@@ -2142,7 +2143,7 @@ async function refreshAccessToken(session, sessionId) {
             await saveUserSession(sessionId, session);
         }
         
-        console.log('✅ Token refreshed successfully...');
+        // console.log('✅ Token refreshed successfully...');
         return true;
     } catch (error) {
         console.error('❌ Error refreshing token:', error.response?.data || error.message);
@@ -2346,7 +2347,7 @@ async function syncRecentlyPlayed(sessionId, userId, accessToken) {
     
     try {
         lastSyncTime.set(userId, now);
-        console.log(`🔄 [Sync] Fetching recently played for user ${userId.substring(0, 8)}...`);
+        // console.log(`🔄 [Sync] Fetching recently played for user ${userId.substring(0, 8)}...`);
         const response = await makeSpotifyAPICall('https://api.spotify.com/v1/me/player/recently-played?limit=50', {
             headers: { 'Authorization': `Bearer ${accessToken}` }
         }, sessionId);
@@ -2399,7 +2400,7 @@ async function syncRecentlyPlayed(sessionId, userId, accessToken) {
         }
 
         if (newRecords > 0) {
-            console.log(`✅ [Sync] Added ${newRecords} missing records for user ${userId.substring(0, 8)}`);
+            // console.log(`✅ [Sync] Added ${newRecords} missing records for user ${userId.substring(0, 8)}`);
         }
     } catch (error) {
         console.error(`❌ [Sync] Failed for ${userId.substring(0, 8)}:`, error.message);

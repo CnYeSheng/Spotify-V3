@@ -2064,7 +2064,7 @@ body {
 
 /* 手機版歌詞頁面控制 */
 .mobile-lyrics-controls {
-    display: none;
+    display: block;
 }
 
 /* 手機版歌詞觸發按鈕 - 浮動右下角 FAB */

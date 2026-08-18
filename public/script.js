@@ -1,4 +1,3 @@
-
 // ==========================================
 // 全域高級毛玻璃對話框系統 (GEMINI.md Compliant)
 // ==========================================
@@ -6127,6 +6126,7 @@ initMobileLyricsControlsTrigger() {
     if (mobileToggle) {
         mobileToggle.addEventListener('click', (e) => {
             e.stopPropagation(); // 防止冒泡
+            this.hideMobileLyricsPanel && this.hideMobileLyricsPanel();
             const controls = document.querySelector('.lyrics-controls');
             if (controls) {
                 controls.classList.toggle('mobile-visible');

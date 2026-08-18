@@ -147,6 +147,9 @@ class SpotifyWebPlayer {
 
         const success = await this.player.connect();
         this.log(`Connect result: ${success}`);
+
+        // 移除自動播放，避免載入時自動 resume
+        // this.player.resume();
     }
 
     _startTokenRefresh() {
