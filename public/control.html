@@ -1442,7 +1442,8 @@
         // 歌詞解析器：支援 LRC / SRT / ASS / VTT / 純文字格式
         function parseLrcText(text) {
             // 偵測格式
-            if (/^\d+\s*\r?\n\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(text.trim())) {
+            // Use RegExp constructor to avoid parser issues in some environments
+            if (new RegExp('^\\d+\\s*\\r?\\n\\d{2}:\\d{2}:\\d{2}[,.]\\d{3}\\s*-->').test(text.trim())) {
                 return parseSrt(text);
             }
             if (/\[Script Info\]/.test(text) || /Dialogue:/.test(text)) {

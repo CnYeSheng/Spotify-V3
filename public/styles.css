@@ -4678,8 +4678,6 @@ input:checked+.slider:before {
 .music-search-input::placeholder {
     color: var(--text-secondary);
 }
-}
-
 
 /* ==========================================================================
    PREMIUM GLASSMORPHISM MODAL & DIALOG SYSTEM (GEMINI.md Compliant)
