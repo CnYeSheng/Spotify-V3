@@ -2156,8 +2156,8 @@ body {
     color: var(--text-secondary);
 }
 
-/* 手機版歌詞按鈕 */
-.mobile-lyrics-btn {
+/* 手機歌詞面板操作按鈕 */
+.mobile-panel-action {
     background: rgba(255, 255, 255, 0.08);
     border: none;
     border-radius: 12px;
@@ -2174,55 +2174,19 @@ body {
     touch-action: manipulation;
 }
 
-.mobile-lyrics-btn:active {
+.mobile-panel-action:active {
     transform: scale(0.95);
     background: rgba(255, 255, 255, 0.15);
 }
 
-.mobile-lyrics-btn:hover {
+.mobile-panel-action:hover {
     background: rgba(255, 255, 255, 0.12);
     transform: translateY(-2px);
 }
 
-.mobile-lyrics-btn svg {
+.mobile-panel-action svg {
     width: 20px;
     height: 20px;
-}
-
-/* 手機版同步區塊 */
-.mobile-sync-section {
-    grid-column: 1 / -1;
-    background: rgba(29, 185, 84, 0.1);
-    border-radius: 12px;
-    padding: 12px;
-    border: 1px solid rgba(29, 185, 84, 0.2);
-}
-
-.mobile-sync-toggle {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-}
-
-.mobile-sync-status {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-}
-
-.sync-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.3);
-    transition: all 0.3s ease;
-}
-
-.sync-dot.active {
-    background: #1db954;
-    box-shadow: 0 0 8px rgba(29, 185, 84, 0.6);
 }
 
 .mobile-player-controls {
@@ -2262,55 +2226,6 @@ body {
     background: linear-gradient(135deg, #1ed760, #1db954);
     transform: scale(1.1);
     box-shadow: 0 8px 20px rgba(29, 185, 84, 0.4);
-}
-
-/* 手機導航按鈕 */
-.mobile-nav {
-    display: none;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(0, 0, 0, 0.9);
-    backdrop-filter: blur(10px);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 8px 16px;
-    z-index: 1000;
-    gap: 8px;
-    justify-content: center;
-}
-
-.mobile-nav-btn {
-    flex: 1;
-    max-width: 150px;
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    border-radius: 12px;
-    color: var(--text-secondary);
-    padding: 8px 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.mobile-nav-btn svg {
-    width: 28px;
-    height: 28px;
-}
-
-.mobile-nav-btn.active {
-    background: linear-gradient(135deg, #1db954, #1ed760);
-    color: white;
-}
-
-.mobile-nav-btn:hover:not(.active) {
-    background: var(--border-color);
-    color: var(--text-primary);
 }
 
 /* 歌詞控制按鈕 - 固定右側自動隱藏 */
@@ -2520,10 +2435,6 @@ body {
         height: 100%;
     }
 
-    .mobile-nav {
-        display: flex;
-    }
-
     .music-card {
         padding: 0;
         max-width: 100%;
@@ -2724,8 +2635,7 @@ body {
 
     /* 預覽設定下拉菜單在手機上的調整 */
     .preview-settings-dropdown {
-        position: fixed;
-        /* 改為 fixed */
+        /* position: fixed; */
         bottom: 20px;
         left: 20px;
         right: 20px;
@@ -2736,6 +2646,11 @@ body {
         opacity: 0;
         pointer-events: none;
         transition: all 0.3s ease;
+    }
+
+    .preview-settings-dropdown::before {
+
+        display: none;
     }
 
     .preview-settings-section:hover .preview-settings-dropdown,
@@ -5150,10 +5065,36 @@ input:checked+.slider:before {
     transform: translateY(-2px) scale(1.04);
 }
 
-.mobile-nav {
-    display: none !important;
+@media (max-width: 767px) {
+    /* 搜尋頁使用自己的可捲動視窗，避免被播放器外層的固定高度裁切。 */
+    .player-section {
+        position: relative;
+        display: block;
+        height: calc(100svh - 56px);
+        overflow: hidden;
+    }
+
+    .mobile-search-page {
+        position: absolute;
+        inset: 0;
+        min-height: 0;
+        max-width: none;
+        margin: 0;
+        padding: 64px 16px 24px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mobile-search-page .mobile-search-results {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
 }
 
-.mobile-sync-section {
-    display: none !important;
+#mobile-preview-settings-slot .preview-settings-section {
+    justify-content: center;
+}
+
+#mobile-preview-settings-slot .lyrics-control-btn {
+    width: 100%;
 }

@@ -139,6 +139,9 @@ class SpotifyWebPlayer {
 
         this.player.addListener('account_error', ({ message }) => {
             this.log(`Account error: ${message}`);
+            window.dispatchEvent(new CustomEvent('spotify-web-player-unavailable', {
+                detail: { message }
+            }));
         });
 
         this.player.addListener('playback_error', ({ message }) => {

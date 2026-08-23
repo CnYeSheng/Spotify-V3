@@ -1325,8 +1325,13 @@ class SpotifyLyricsPlayer {
         });
 
         document.getElementById('mobile-download')?.addEventListener('click', () => {
-            this.downloadCurrentLyrics();
+            this.downloadLyrics();
             this.hideMobileLyricsPanel();
+        });
+
+        window.addEventListener('spotify-web-player-unavailable', () => {
+            this.isWebPlayerActive = false;
+            this.showErrorMessage('網頁播放器不可用：請確認 Spotify Premium，並重新登入以授權 streaming 權限。');
         });
 
         document.getElementById('mobile-upload')?.addEventListener('click', () => {
@@ -2333,15 +2338,6 @@ class SpotifyLyricsPlayer {
             if (e.target.id === 'lyrics-search-modal') {
                 this.hideLyricsSearchModal();
             }
-        });
-
-        // 手機頁面切換按鈕事件
-        document.getElementById('mobile-info-btn')?.addEventListener('click', () => {
-            this.switchMobilePage('info');
-        });
-
-        document.getElementById('mobile-lyrics-btn')?.addEventListener('click', () => {
-            this.switchMobilePage('lyrics');
         });
 
         // 響應式檢測
@@ -5774,23 +5770,16 @@ class SpotifyLyricsPlayer {
 
         this.currentMobilePage = page;
         document.body.classList.toggle('mobile-lyrics-active', page === 'lyrics');
+        document.body.classList.toggle('mobile-search-active', page === 'search');
         const musicCard = document.querySelector('.music-card');
         const lyricsContainer = document.querySelector('.lyrics-container');
         const searchPage = document.getElementById('mobile-search-page');
-        const infoBtn = document.getElementById('mobile-info-btn');
-        const lyricsBtn = document.getElementById('mobile-lyrics-btn');
-        const searchBtn = document.getElementById('mobile-search-tab-btn');
         const pageDots = document.querySelectorAll('.page-dot');
 
         // 切換內容區塊顯示
         if (musicCard) musicCard.style.display = page === 'info' ? 'block' : 'none';
         if (lyricsContainer) lyricsContainer.style.display = page === 'lyrics' ? 'block' : 'none';
         if (searchPage) searchPage.style.display = page === 'search' ? 'flex' : 'none';
-
-        // 更新底部導航按鈕狀態
-        infoBtn?.classList.toggle('active', page === 'info');
-        lyricsBtn?.classList.toggle('active', page === 'lyrics');
-        searchBtn?.classList.toggle('active', page === 'search');
 
         // 更新分頁圓點指示器
         pageDots.forEach(dot => {
@@ -6011,17 +6000,23 @@ class SpotifyLyricsPlayer {
 updateMobileLayout() {
     const musicCard = document.querySelector('.music-card');
     const lyricsContainer = document.querySelector('.lyrics-container');
-    const mobileNav = document.getElementById('mobile-nav');
     const mobilePageIndicator = document.getElementById('mobile-page-indicator');
+    const previewSettings = document.querySelector('.preview-settings-section');
+    const desktopPreviewSlot = document.getElementById('preview-settings-desktop-slot');
+    const mobilePreviewSlot = document.getElementById('mobile-preview-settings-slot');
+
+    // 保留同一個設定元件與其事件；只依版面將它放到正確位置。
+    if (previewSettings && desktopPreviewSlot && mobilePreviewSlot) {
+        (this.isMobile ? mobilePreviewSlot : desktopPreviewSlot).appendChild(previewSettings);
+    }
 
     if (this.isMobile) {
-        if (mobileNav) mobileNav.style.display = 'none'; // 依需求完全隱藏遮擋畫面的導航列
         if (mobilePageIndicator) mobilePageIndicator.style.display = 'flex';
         this.switchMobilePage(this.currentMobilePage || 'info');
         this.bindMobilePageDots();
     } else {
         document.body.classList.remove('mobile-lyrics-active');
-        if (mobileNav) mobileNav.style.display = 'none';
+        document.body.classList.remove('mobile-search-active');
         if (mobilePageIndicator) mobilePageIndicator.style.display = 'none';
         if (musicCard) musicCard.style.display = 'block';
         if (lyricsContainer) lyricsContainer.style.display = 'block';

@@ -4775,7 +4775,8 @@ app.put('/api/player/play', async (req, res) => {
                     headers: { 'Authorization': `Bearer ${session.accessToken}` }
                 }, sessionId);
                 const devices = devicesRes.data?.devices || [];
-                const activeDevice = devices.find(d => d.is_active) || devices[0];
+                // Spotify 僅允許把播放指令送到活躍裝置；任意挑第一台離線裝置會造成 400。
+                const activeDevice = devices.find(d => d.is_active);
                 if (activeDevice) {
                     targetDeviceId = activeDevice.id;
                 }

@@ -1,6 +1,6 @@
-const CACHE_NAME = 'spotify-lyrics-player-v1';
-const STATIC_CACHE = 'static-v1';
-const DYNAMIC_CACHE = 'dynamic-v1';
+const CACHE_NAME = 'spotify-lyrics-player-v2';
+const STATIC_CACHE = 'static-v2';
+const DYNAMIC_CACHE = 'dynamic-v2';
 
 // 需要快取的靜態資源
 const STATIC_ASSETS = [
@@ -95,14 +95,7 @@ self.addEventListener('fetch', (event) => {
   if (request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          // 更新快取
-          if (response && response.status === 200) {
-            const cache = caches.open(DYNAMIC_CACHE);
-            cache.then((c) => c.put(request, response.clone()));
-          }
-          return response;
-        })
+        .then((response) => response)
         .catch(() => {
           // 網路失敗，使用快取
           return caches.match(request)
@@ -127,26 +120,10 @@ self.addEventListener('fetch', (event) => {
       caches.match(request)
         .then((cachedResponse) => {
           if (cachedResponse) {
-            // 背景更新快取
-            fetch(request)
-              .then((response) => {
-                if (response && response.status === 200) {
-                  const cache = caches.open(STATIC_CACHE);
-                  cache.then((c) => c.put(request, response.clone()));
-                }
-              })
-              .catch(() => {});
             return cachedResponse;
           }
           // 沒有快取，從網路獲取
-          return fetch(request)
-            .then((response) => {
-              if (response && response.status === 200) {
-                const cache = caches.open(STATIC_CACHE);
-                cache.then((c) => c.put(request, response.clone()));
-              }
-              return response;
-            });
+          return fetch(request);
         })
     );
     return;
@@ -155,14 +132,7 @@ self.addEventListener('fetch', (event) => {
   // 其他請求：網路優先
   event.respondWith(
     fetch(request)
-      .then((response) => {
-        // 可選：快取成功的回應
-        if (response && response.status === 200) {
-          const cache = caches.open(DYNAMIC_CACHE);
-          cache.then((c) => c.put(request, response.clone()));
-        }
-        return response;
-      })
+      .then((response) => response)
       .catch(() => {
         return caches.match(request);
       })
