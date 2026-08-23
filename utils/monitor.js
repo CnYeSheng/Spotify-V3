@@ -38,7 +38,7 @@ let metrics = {
 const ALERT_THRESHOLDS = {
   memoryUsagePercent: 80, // 記憶體使用率超過 80%
   errorRatePercent: 5,    // 錯誤率超過 5%
-  responseTimeMs: 1000,   // 平均響應時間超過 1000ms
+  responseTimeMs: 3000,   // 平均響應時間超過 3 秒才警示
   cpuUsagePercent: 80     // CPU 使用率超過 80%
 };
 
@@ -299,7 +299,7 @@ function createMonitoringMiddleware() {
       recordRequest(duration, success);
       
       // 記錄慢請求
-      if (duration > 500) {
+      if (duration > 5000) {
         logger.warn('Slow request detected', {
           method: req.method,
           url: req.url,

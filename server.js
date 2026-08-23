@@ -7,6 +7,7 @@ const cors = require('cors');
 const axios = require('axios');
 const KVStorageManager = require('./api/kv-storage');
 const EnhancedStorage = require('./api/storage-enhanced');
+const musicDownload = require('./api/music-download');
 const logger = require('./utils/logger');
 const monitor = require('./utils/monitor');
 require('dotenv').config();
@@ -234,7 +235,7 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
                 return;
             } else {
                 // 暫停時間過長，算作新的播放
-                console.log(`▶️ Resumed after long pause (${Math.floor(pauseDuration/1000)}s), counting as new play`);
+                if (process.env.VERBOSE_LOGS === 'true') console.log(`▶️ Resumed after long pause (${Math.floor(pauseDuration/1000)}s), counting as new play`);
                 tracker.wasPaused = false;
                 tracker.lastPauseTime = null;
             }
@@ -293,7 +294,7 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
 
             if (trackId) {
                 tracker.songCount++;
-                console.log(`🎵 ${isRepeatedSong ? '🔄 Loop detected:' : 'Song changed:'} ${track.name} (User: ${userId.substring(0, 8)}...) Count: ${tracker.songCount}`);
+                if (process.env.VERBOSE_LOGS === 'true') console.log(`🎵 ${isRepeatedSong ? '🔄 Loop detected:' : 'Song changed:'} ${track.name} (User: ${userId.substring(0, 8)}...) Count: ${tracker.songCount}`);
             } else {
                 // Playback stopped
                 if (tracker.isInitialRecorded) {
@@ -2166,7 +2167,7 @@ app.get('/api/auth-status', async (req, res) => {
     // Check if token needs refresh (proactive refresh)
     const fiveMinutesFromNow = Date.now() + (5 * 60 * 1000);
     if (session.expiresAt <= fiveMinutesFromNow) {
-        console.log('🔄 Proactive token refresh triggered by auth-status check');
+        if (process.env.VERBOSE_LOGS === 'true') console.log('🔄 Proactive token refresh triggered by auth-status check');
         const refreshed = await refreshAccessToken(session, req.sessionId);
         if (!refreshed) {
             // Token refresh failed, but still return current status
@@ -3809,7 +3810,7 @@ app.get('/api/lyrics/:artist/:title', async (req, res) => {
     const cacheKey = getLyricsCacheKey(artist, title, provider);
     const cached = getFromLyricsCache(cacheKey);
     if (cached) {
-        console.log(`📦 歌詞快取命中: ${artist} - ${title}`);
+        if (process.env.VERBOSE_LOGS === 'true') console.log(`📦 歌詞快取命中: ${artist} - ${title}`);
         return res.json(cached);
     }
 
@@ -5102,6 +5103,81 @@ app.get('/api/settings-version', async (req, res) => {
     const userId = session.userProfile?.data?.id || await getSpotifyUserId(session, req.sessionId);
     const version = userId ? (settingsVersion.get(userId) || 0) : 0;
     res.json({ version });
+});
+
+// ==========================================
+// 音樂下載相關 API (Music Download Endpoints)
+// ==========================================
+
+// 搜尋音樂 (支援 YouTube, 網易雲音樂)
+app.get('/api/music-download/search', async (req, res) => {
+    try {
+        const query = req.query.query || req.query.q || '';
+        const source = req.query.source || 'all';
+        const limit = parseInt(req.query.limit) || 6;
+
+        if (!query.trim()) {
+            return res.json({ success: false, error: '缺少搜尋關鍵字', results: [] });
+        }
+
+        console.log(`🔍 音樂下載搜尋: "${query}" (來源: ${source})`);
+        const results = await musicDownload.searchMusic(query, source, limit);
+        res.json({
+            success: true,
+            query,
+            source,
+            count: results.length,
+            results
+        });
+    } catch (error) {
+        console.error('❌ 音樂下載搜尋失敗:', error.message);
+        res.status(500).json({ success: false, error: error.message, results: [] });
+    }
+});
+
+// 下載音樂 MP3 (轉碼並附加 ID3 Metadata)
+app.get('/api/music-download/download', async (req, res) => {
+    try {
+        const { id, source = 'youtube', title = 'Unknown Track', artist = 'Unknown Artist', album = '', coverUrl = '' } = req.query;
+
+        if (!id) {
+            return res.status(400).json({ success: false, error: '缺少歌曲 ID 或 URL' });
+        }
+
+        await musicDownload.downloadAudioToMp3({
+            id,
+            source,
+            title,
+            artist,
+            album,
+            coverUrl
+        }, res);
+    } catch (error) {
+        console.error('❌ 音樂下載處理解析失敗:', error.message);
+        if (!res.headersSent) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    }
+});
+
+// 取得音訊即時預覽串流
+app.get('/api/music-download/preview', async (req, res) => {
+    try {
+        const { id, source = 'youtube' } = req.query;
+        if (!id) {
+            return res.status(400).json({ success: false, error: '缺少歌曲 ID' });
+        }
+
+        const streamUrl = await musicDownload.getAudioStreamUrl(id, source);
+        if (streamUrl) {
+            res.redirect(streamUrl);
+        } else {
+            res.status(404).json({ success: false, error: '未找到音訊串流' });
+        }
+    } catch (error) {
+        console.error('❌ 音訊預覽取得失敗:', error.message);
+        res.status(500).json({ success: false, error: error.message });
+    }
 });
 
 // Start server

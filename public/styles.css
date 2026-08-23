@@ -5098,3 +5098,673 @@ input:checked+.slider:before {
 #mobile-preview-settings-slot .lyrics-control-btn {
     width: 100%;
 }
+
+/* ==========================================================================
+   Music Download Modal & Components (音樂下載模組 - Premium Glassmorphism)
+   遵循 GEMINI.md 規範設計
+   ========================================================================== */
+
+.music-download-modal-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    opacity: 0;
+    transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.music-download-modal-wrapper.show {
+    opacity: 1;
+}
+
+.music-download-modal-content {
+    background: rgba(18, 18, 18, 0.88);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 28px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transform: scale(0.95) translateY(10px);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+    position: relative;
+}
+
+.music-download-modal-wrapper.show .music-download-modal-content {
+    transform: scale(1) translateY(0);
+}
+
+/* Header Row */
+.modal-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.modal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.modal-header-icon {
+    font-size: 22px;
+}
+
+.modal-header-row h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    font-family: 'Spotify Mix', 'Inter', sans-serif;
+}
+
+.modal-close-icon-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: #b3b3b3;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-close-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    transform: scale(1.08);
+}
+
+/* Current Track Card (SDK Monitoring) */
+.current-track-download-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 20px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.current-track-cover-wrap {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+}
+
+.current-download-thumb {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    object-fit: cover;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.listening-pulse-dot {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 12px;
+    height: 12px;
+    background: #1db954;
+    border: 2px solid #121212;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #1db954;
+    animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(29, 185, 84, 0.7); }
+    70% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(29, 185, 84, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(29, 185, 84, 0); }
+}
+
+.current-track-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.current-listening-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1db954;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 3px;
+}
+
+.download-track-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.download-track-artist {
+    margin: 2px 0 0 0;
+    font-size: 13px;
+    color: #b3b3b3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.quick-download-pill-btn {
+    background: #1db954;
+    color: #ffffff;
+    border: none;
+    border-radius: 100px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 15px rgba(29, 185, 84, 0.3);
+    flex-shrink: 0;
+}
+
+.quick-download-pill-btn:hover {
+    background: #1ed760;
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 6px 20px rgba(29, 185, 84, 0.45);
+}
+
+.quick-download-pill-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Sliding Pill Source Tabs */
+.download-source-tabs-container {
+    margin-bottom: 14px;
+}
+
+.download-source-tabs {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 100px;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.download-tab-pill {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    background: #1db954;
+    border-radius: 100px;
+    z-index: 1;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 2px 10px rgba(29, 185, 84, 0.4);
+    pointer-events: none;
+}
+
+.download-source-tab {
+    flex: 1;
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    border: none;
+    color: #b3b3b3;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 100px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.download-source-tab.active {
+    color: #ffffff;
+}
+
+.download-source-tab:hover:not(.active) {
+    color: #ffffff;
+}
+
+/* Search Bar */
+.download-search-bar-wrap {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.download-search-input {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 100px;
+    padding: 10px 18px;
+    color: #ffffff;
+    font-size: 13.5px;
+    outline: none;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.download-search-input:focus {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: #1db954;
+    box-shadow: 0 0 0 3px rgba(29, 185, 84, 0.2);
+}
+
+.download-search-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border-radius: 100px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.download-search-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    transform: translateY(-2px);
+}
+
+/* Recorder Toolbar */
+.download-recorder-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.record-tab-btn {
+    background: transparent;
+    border: none;
+    color: #b3b3b3;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.record-tab-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.record-tab-btn.recording {
+    color: #ff4d4f;
+    background: rgba(255, 77, 79, 0.15);
+}
+
+.rec-dot {
+    width: 8px;
+    height: 8px;
+    background: #ff4d4f;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse-red 1s infinite;
+}
+
+@keyframes pulse-red {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.8); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+.record-timer-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ff4d4f;
+}
+
+/* Results Container */
+.music-download-results {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 380px;
+    padding-right: 4px;
+    margin-top: 4px;
+}
+
+.music-download-results::-webkit-scrollbar {
+    width: 6px;
+}
+
+.music-download-results::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.music-download-results::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+}
+
+.download-songs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.download-song-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 16px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.download-song-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(29, 185, 84, 0.35);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.song-thumb-wrapper {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.song-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.preview-play-btn {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    border: none;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.song-thumb-wrapper:hover .preview-play-btn,
+.preview-play-btn.playing {
+    opacity: 1;
+}
+
+.preview-play-btn.playing {
+    background: rgba(29, 185, 84, 0.85);
+    color: #ffffff;
+}
+
+.song-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.song-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.song-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.source-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+
+.source-badge.youtube {
+    background: rgba(255, 0, 0, 0.2);
+    color: #ff4d4f;
+    border: 1px solid rgba(255, 0, 0, 0.3);
+}
+
+.source-badge.netease {
+    background: rgba(194, 12, 12, 0.2);
+    color: #ff6b6b;
+    border: 1px solid rgba(194, 12, 12, 0.3);
+}
+
+.song-artist-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+}
+
+.song-artist {
+    font-size: 12.5px;
+    color: #b3b3b3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.song-duration {
+    font-size: 11.5px;
+    color: #888888;
+    flex-shrink: 0;
+}
+
+.song-actions {
+    flex-shrink: 0;
+}
+
+.download-action-btn {
+    background: rgba(29, 185, 84, 0.15);
+    color: #1db954;
+    border: 1px solid rgba(29, 185, 84, 0.3);
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.download-action-btn:hover {
+    background: #1db954;
+    color: #ffffff;
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 4px 15px rgba(29, 185, 84, 0.4);
+}
+
+.download-action-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Loading & Empty States */
+.download-loading-state,
+.download-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+    color: #b3b3b3;
+    font-size: 13.5px;
+}
+
+.empty-icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+    opacity: 0.7;
+}
+
+.download-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid rgba(255, 255, 255, 0.15);
+    border-top-color: #1db954;
+    border-radius: 50%;
+    animation: dl-spin 0.8s linear infinite;
+    margin-bottom: 12px;
+}
+
+.download-mini-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: dl-spin 0.8s linear infinite;
+    display: inline-block;
+}
+
+@keyframes dl-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Toast Notification */
+.music-download-toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(18, 18, 18, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 100px;
+    padding: 12px 24px;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    z-index: 99999;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+}
+
+.music-download-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.music-download-toast.success {
+    border-color: rgba(29, 185, 84, 0.5);
+    color: #1ed760;
+}
+
+.music-download-toast.warning {
+    border-color: rgba(255, 170, 0, 0.5);
+    color: #ffaa00;
+}
+
+.music-download-toast.error {
+    border-color: rgba(255, 77, 79, 0.5);
+    color: #ff4d4f;
+}
+
+@media (max-width: 767px) {
+    .music-download-modal-content {
+        padding: 18px 14px;
+        max-height: 92vh;
+        border-radius: 22px;
+    }
+
+    .current-track-download-card {
+        flex-direction: column;
+        text-align: center;
+        gap: 10px;
+    }
+
+    .quick-download-pill-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .download-song-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .song-actions {
+        width: 100%;
+    }
+
+    .download-action-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
