@@ -176,8 +176,6 @@ async function downloadAudioToMp3(options, res) {
         '--audio-quality', '0',
         '-o', outputPattern,
         '--no-playlist',
-        '--add-metadata',
-        '--embed-thumbnail',
         '--no-warnings'
     ];
 
@@ -189,7 +187,7 @@ async function downloadAudioToMp3(options, res) {
     });
 
     ytdlProcess.on('close', (code) => {
-        if (code !== 0 || !fs.existsSync(finalMp3Path)) {
+        if (!fs.existsSync(finalMp3Path)) {
             console.error(`❌ 下載轉碼失敗 (code ${code}):`, stderrData);
             if (!res.headersSent) {
                 res.status(500).json({ success: false, error: '下載音訊失敗: ' + stderrData.substring(0, 150) });
@@ -199,12 +197,15 @@ async function downloadAudioToMp3(options, res) {
 
         console.log(`✅ 下載完成，準備傳送檔案: ${filename}`);
         const stat = fs.statSync(finalMp3Path);
+        const asciiFilename = filename.replace(/[^\x20-\x7E]/g, '_');
 
         res.writeHead(200, {
             'Content-Type': 'audio/mpeg',
             'Content-Length': stat.size,
-            'Content-Disposition': `attachment; filename="${encodedFilename}"; filename*=UTF-8''${encodedFilename}`,
-            'Cache-Control': 'no-cache'
+            'Content-Disposition': `attachment; filename="${asciiFilename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Expose-Headers': 'Content-Disposition, Content-Length',
+            'Cache-Control': 'no-cache, no-store, must-revalidate'
         });
 
         const fileStream = fs.createReadStream(finalMp3Path);

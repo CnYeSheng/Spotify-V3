@@ -409,24 +409,25 @@ class MusicDownloader {
         const btn = this.quickDownloadBtn;
         const originalText = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = `<span class="download-mini-spinner"></span> 準備中...`;
+        btn.innerHTML = `<span class="download-mini-spinner"></span> 處理中...`;
 
         try {
-            this.showToast(`開始為您處理「${this.currentTrack.title}」高音質 MP3...`, 'info');
+            this.showToast(`正在轉碼「${this.currentTrack.title}」高音質 MP3...`, 'info');
             
-            // 下載當前曲目
+            const filename = `${this.currentTrack.artist} - ${this.currentTrack.title}.mp3`;
             const downloadUrl = `/api/music-download/download?id=${encodeURIComponent(`ytsearch1:${this.currentTrack.artist} ${this.currentTrack.title} audio`)}&source=youtube&title=${encodeURIComponent(this.currentTrack.title)}&artist=${encodeURIComponent(this.currentTrack.artist)}&album=${encodeURIComponent(this.currentTrack.album || '')}`;
 
-            this.triggerBrowserDownload(downloadUrl, `${this.currentTrack.artist} - ${this.currentTrack.title}.mp3`);
-            this.showToast(`已送出下載請求，檔案即將保存至您的裝置！`, 'success');
+            await this.downloadFileAsBlob(downloadUrl, filename, (status) => {
+                btn.innerHTML = `<span class="download-mini-spinner"></span> ${status}`;
+            });
+
+            this.showToast(`🎉「${this.currentTrack.title}」已成功下載儲存！`, 'success');
         } catch (e) {
             console.error('一鍵下載失敗:', e);
             this.showToast(`下載失敗: ${e.message}`, 'error');
         } finally {
-            setTimeout(() => {
-                btn.disabled = false;
-                btn.innerHTML = originalText;
-            }, 3000);
+            btn.disabled = false;
+            btn.innerHTML = originalText;
         }
     }
 
@@ -438,39 +439,64 @@ class MusicDownloader {
 
         const originalHtml = btnEl.innerHTML;
         btnEl.disabled = true;
-        btnEl.innerHTML = `<span class="download-mini-spinner"></span> 轉碼下載中...`;
+        btnEl.innerHTML = `<span class="download-mini-spinner"></span> 轉碼中...`;
 
-        this.showToast(`正在轉碼並下載「${item.title}」...`, 'info');
+        this.showToast(`正在處理「${item.title}」音訊轉碼...`, 'info');
 
         try {
+            const filename = `${item.artist} - ${item.title}.mp3`;
             const downloadUrl = `/api/music-download/download?id=${encodeURIComponent(item.id)}&source=${item.source}&title=${encodeURIComponent(item.title)}&artist=${encodeURIComponent(item.artist)}&album=${encodeURIComponent(item.album || '')}&coverUrl=${encodeURIComponent(item.thumbnail || '')}`;
 
-            this.triggerBrowserDownload(downloadUrl, `${item.artist} - ${item.title}.mp3`);
-            this.showToast(`「${item.title}」下載已開始！`, 'success');
+            await this.downloadFileAsBlob(downloadUrl, filename, (status) => {
+                btnEl.innerHTML = `<span class="download-mini-spinner"></span> ${status}`;
+            });
+
+            this.showToast(`🎉「${item.title}」已成功下載儲存！`, 'success');
         } catch (e) {
             console.error('下載音訊失敗:', e);
             this.showToast(`下載失敗: ${e.message}`, 'error');
         } finally {
-            setTimeout(() => {
-                btnEl.disabled = false;
-                btnEl.innerHTML = originalHtml;
-            }, 4000);
+            btnEl.disabled = false;
+            btnEl.innerHTML = originalHtml;
         }
     }
 
     /**
-     * 觸發瀏覽器下載
+     * 透過 Fetch Blob 下載檔案 (防止瀏覽器安全策略與組織網路中斷下載)
      */
-    triggerBrowserDownload(url, filename) {
+    async downloadFileAsBlob(url, filename, progressCallback) {
+        if (progressCallback) progressCallback('正在提取音訊...');
+        
+        const response = await fetch(url);
+        if (!response.ok) {
+            let errorMsg = `伺服器回應錯誤 (${response.status})`;
+            try {
+                const errJson = await response.json();
+                if (errJson && errJson.error) errorMsg = errJson.error;
+            } catch (e) { }
+            throw new Error(errorMsg);
+        }
+
+        if (progressCallback) progressCallback('即將完成...');
+        const blob = await response.blob();
+        
+        if (blob.size === 0) {
+            throw new Error('下載的音訊檔案為空');
+        }
+
+        // 透過本機 Blob URL 觸發儲存 (避開瀏覽器組織安全政策與連線超時)
+        const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
+        a.href = blobUrl;
         a.download = filename;
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
+        
         setTimeout(() => {
             document.body.removeChild(a);
-        }, 1000);
+            URL.revokeObjectURL(blobUrl);
+        }, 3000);
     }
 
     /**
