@@ -395,15 +395,24 @@ class KVStorageManager {
             const maxAllowedSize = 4 * 1024 * 1024; // 4MB 安全上限
             
             if (estimatedSize > maxAllowedSize) {
-                console.warn(`⚠️ ${storageKey} 數據大小 (${Math.round(estimatedSize/1024)}KB) 接近配額限制，執行自動清理...`);
-                // 清理歌詞內容（最佔空間）後再按數量限制清理
-                for (const [key, val] of Object.entries(existingData)) {
-                    if (val && val.lyrics && Array.isArray(val.lyrics)) {
-                        delete existingData[key].lyrics;
-                    }
-                }
-                Object.assign(existingData, this.cleanupOldData(storageKey, existingData, 100));
-            }
+				console.warn(`⚠️ ${storageKey} 數據大小 (${Math.round(estimatedSize/1024)}KB) 接近配額限制，執行自動清理...`);
+				// 清理歌詞內容（最佔空間）後再按數量限制清理
+				for (const [key, val] of Object.entries(existingData)) {
+					if (val && val.lyrics && Array.isArray(val.lyrics)) {
+						delete existingData[key].lyrics;
+					}
+				}
+				Object.assign(existingData, this.cleanupOldData(storageKey, existingData, 30));
+				
+				// 再次檢查大小
+				const newSize = JSON.stringify(existingData).length;
+				if (newSize > maxAllowedSize) {
+					console.warn(`⚠️ 清理後數據仍過大 (${Math.round(newSize/1024)}KB)，嘗試更激進的清理...`);
+					Object.assign(existingData, this.cleanupOldData(storageKey, existingData, 10));
+				}
+			}
+
+
             
             localStorage.setItem(storageKey, JSON.stringify(existingData));
             console.log(`💾 localStorage: 已保存 ${storageKey}`);
@@ -1203,6 +1212,26 @@ class LyricsStorageManager {
                 ...data,
                 backupTime: Date.now()
             };
+            
+            const estimatedSize = JSON.stringify(backups).length;
+            const maxAllowedSize = 4 * 1024 * 1024; // 4MB 安全上限
+            
+            if (estimatedSize > maxAllowedSize) {
+                console.warn(`⚠️ lyrics_backup 數據大小 (${Math.round(estimatedSize/1024)}KB) 接近配額限制，執行自動清理...`);
+                // 清理歌詞內容（最佔空間）後再按數量限制清理
+                for (const [key, val] of Object.entries(backups)) {
+                    if (val && val.lyrics && Array.isArray(val.lyrics)) {
+                        delete backups[key].lyrics;
+                    }
+                }
+                
+                const entries = Object.entries(backups);
+                entries.sort((a, b) => (b[1].backupTime || 0) - (a[1].backupTime || 0));
+                const kept = {};
+                entries.slice(0, 50).forEach(([k, v]) => kept[k] = v);
+                Object.assign(backups, kept);
+            }
+
             localStorage.setItem('lyrics_backup', JSON.stringify(backups));
             console.log(`💾 已备份到 localStorage: ${trackKey}`);
         } catch (error) {

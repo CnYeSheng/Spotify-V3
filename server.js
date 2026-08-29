@@ -2220,7 +2220,16 @@ async function fetchPlaylistName(playlistId, accessToken, sessionId) {
         
         return name;
     } catch (error) {
-        console.error(`❌ Failed to fetch playlist name for ${playlistId}:`, error.message);
+        if (error.response && error.response.status === 404) {
+            // 如果是 404，加入失敗緩存，避免重複請求
+            console.warn(`🚫 Playlist ${playlistId} not found (404). Adding to failed cache.`);
+            contextNameCache.set(cacheKey, {
+                name: 'NotFound',
+                timestamp: Date.now() + (60 * 60 * 1000) // 1 hour cache for 404s
+            });
+        } else {
+            console.error(`❌ Failed to fetch playlist name for ${playlistId}:`, error.message);
+        }
         return null;
     }
 }
