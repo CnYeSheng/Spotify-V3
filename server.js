@@ -98,7 +98,7 @@ async function makeSpotifyAPICall(url, options, sessionId) {
         const response = await axios({
             ...options,
             url: url,
-            timeout: 8000 // 8 second timeout
+            timeout: 15000 // 15 second timeout
         });
         spotifyRateLimiter.retryAfterMs = 1000;
         return response;
