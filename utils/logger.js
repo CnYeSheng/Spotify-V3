@@ -19,9 +19,10 @@ const LogLevel = {
 const LOG_DIR = path.join(process.cwd(), 'logs');
 const LOG_FILE = path.join(LOG_DIR, 'app.log');
 const ANALYSIS_FILE = path.join(LOG_DIR, 'analysis.json');
+const IS_VERCEL = Boolean(process.env.VERCEL);
 
 // 確保日誌目錄存在
-if (!fs.existsSync(LOG_DIR)) {
+if (!IS_VERCEL && !fs.existsSync(LOG_DIR)) {
   fs.mkdirSync(LOG_DIR, { recursive: true });
 }
 
@@ -49,6 +50,8 @@ function formatLogEntry(level, message, context = {}) {
  * 寫入日誌到文件
  */
 function writeLog(entry) {
+  if (IS_VERCEL) return;
+
   const logLine = JSON.stringify(entry) + '\n';
   
   // 異步寫入，不阻塞主流程
@@ -219,6 +222,8 @@ function analyzeLogs(timeRange = '1h') {
  * 保存分析結果
  */
 function saveAnalysis() {
+  if (IS_VERCEL) return;
+
   const analysis = {
     lastUpdated: new Date().toISOString(),
     alertCount,
