@@ -245,13 +245,36 @@ npm start
 
 ### Vercel
 
-```bash
-# 安裝 Vercel CLI
-npm i -g vercel
+> **部署前請先注意：目前專案不能直接照一般 Vercel 步驟部署。** `server.js` 以 `app.listen()` 啟動常駐 Express 伺服器，並使用 SSE、記憶體狀態及本機 JSON 檔案。Vercel 的 Express 部署會在 Function 中執行，無法把本機檔案當持久儲存；不同請求也可能由不同執行個體處理。專案目前也沒有 Vercel Function 入口檔。部署前需先將伺服器改為匯出 Express app，並將登入 Session、歌詞及其他需要跨請求保留的狀態改用外部資料庫／Redis。否則即使部署成功，登入、即時同步或資料保存仍可能異常。
 
-# 部署
-vercel
-```
+#### 部署流程
+
+1. 先完成上述伺服器與持久化儲存調整，並確認專案在本機可正常啟動。
+2. 將專案推送到 GitHub、GitLab 或 Bitbucket，在 [Vercel](https://vercel.com/) 選 **Add New → Project**，匯入該 Git repository。此專案沒有前端建置步驟，Framework Preset 可選 **Other**，Build Command 留空；安裝命令使用 `npm install`。也可以安裝 [Vercel CLI](https://vercel.com/docs/cli) 後在專案根目錄執行 `vercel`，依提示連結／建立專案。
+3. 在 Vercel 專案 **Settings → Environment Variables** 設定下列變數，至少套用於 Production；修改變數後需重新部署才會生效。
+
+   | 變數 | 設定方式 |
+   |------|----------|
+   | `SPOTIFY_CLIENT_ID` | Spotify Developer Dashboard 的應用程式 Client ID |
+   | `SPOTIFY_CLIENT_SECRET` | Spotify Developer Dashboard 的 Client Secret，請勿放進前端或提交到 Git |
+   | `REDIRECT_URI` | `https://<你的網域>/callback`，必須與 Spotify 應用程式設定完全一致 |
+   | `DOMAIN` | `<你的網域>`，不含 `https://`；使用自訂網域時填自訂網域 |
+   | `DATABASE_URL` | 外部 PostgreSQL／MySQL／MongoDB 連線字串；若採用專案的資料庫儲存，另設 `DB_TYPE` 為 `postgres`、`mysql` 或 `mongo` |
+   | `KV_REST_API_URL`、`KV_REST_API_TOKEN` | 若此專案使用相容的 Upstash Redis KV，填入 Redis 整合提供的 REST URL 與 Token |
+
+   `PORT` 不需在 Vercel 設定。Vercel KV 已停止提供新服務；新專案請從 Vercel Marketplace 安裝 Redis 整合，並確認整合提供的變數名稱與本專案程式讀取的 `KV_REST_API_URL`、`KV_REST_API_TOKEN` 相符。
+
+4. 在 [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) 的應用程式設定中，將 `https://<你的網域>/callback` 加入 **Redirect URIs**。若使用 Vercel 自動產生的網域，部署完成後再回來填入正式網址；自訂網域則先在 Vercel 綁定網域。
+5. 部署至正式環境：透過 Git 推送到 Production Branch，或在 CLI 執行 `vercel --prod`。部署後開啟 `https://<你的網域>/api/health`，再測試首頁、Spotify OAuth 回呼、歌詞儲存及跨裝置同步。
+
+#### Vercel 部署限制
+
+- Vercel Function 的本機檔案系統不可作為持久儲存；`sessions.json`、`lyrics-storage.json` 和日誌檔案都不能依賴本機寫入來保存資料。
+- Function 執行個體可能被回收或並行啟動。程序內的 Session、播放狀態、計數器與 SSE 用戶端清單不保證跨請求或跨執行個體共享。需要即時跨裝置推播的功能，應改用外部 pub/sub 或專用即時服務。
+- Express 在 Vercel 上作為 Function 執行；靜態資產應由專案的 `public/` 目錄提供，不能只依賴 `express.static()`。SSE 長連線也應在實際 Vercel 部署環境確認可用性與執行時間限制。
+- 因此，若要保留目前的常駐伺服器、SSE 和程序內狀態，請改用支援常駐 Node.js 服務的主機；Vercel 適合在完成上述 serverless 改造後部署。
+
+參考：[Vercel Express 部署說明](https://vercel.com/docs/frameworks/backend/express)、[Vercel Redis 儲存說明](https://vercel.com/docs/redis)。
 
 ### 自架
 
