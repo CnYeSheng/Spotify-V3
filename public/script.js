@@ -5403,10 +5403,8 @@ class SpotifyLyricsPlayer {
                         // 匹配條件：當前行時間 <= currentTime < 下一行時間 (或沒有下一行)
                         // 給予 200ms 的提前量，讓顯示更自然
                         if (line.time !== undefined && line.time <= currentTime + 200) {
-                            if (!nextLine || !nextLine.time || nextLine.time > currentTime + 200) {
-                                targetIndex = i;
-                                break;
-                            }
+                            // 多行歌詞可能同為 0ms（歌名、作詞等），不能把下一行的 0 當成搜尋終點。
+                            targetIndex = i;
                         }
                     }
                 } else {

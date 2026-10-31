@@ -150,6 +150,7 @@ const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
 const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
 const REDIRECT_URI = process.env.REDIRECT_URI || `http://localhost:${PORT}/callback`;
 const LYRICS_API_URL = process.env.LYRICS_API_URL || 'https://lyrics.cyss.us.eu.org';
+const LLJXK_LYRICS_API_URL = process.env.LLJXK_LYRICS_API_URL || 'https://lyrics.lljxk.org';
 
 // Store user sessions (in production, use a proper database)
 const userSessions = new Map();
@@ -3707,13 +3708,15 @@ app.get('/api/lyrics/:artist/:title', async (req, res) => {
 
         // ========== 自動模式：無 ?p= ==========
         if (!provider) {
-            const providers = ['QQMusic', 'Kugou', 'NetEase', 'AMLL', 'Lrclib', 'Musixmatch'];
+            const providers = ['QQMusic', 'Kugou', 'NetEase', 'AMLL', 'Lrclib', 'Musixmatch', 'LLJXK'];
             const isWbw = req.query.wbw !== undefined;
             console.log(`🔍 自動並行載入歌詞 (wbw=${isWbw}): ${artist} - ${title}`);
             
             const searchPromises = providers.map(async (p) => {
                 try {
-                    let apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=${p}`;
+                    let apiUrl = p === 'LLJXK'
+                        ? `${LLJXK_LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(originalArtist)}`
+                        : `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=${p}`;
                     
                     // 如果原請求有 wbw，且該 Provider 支持，則加上參數
                     if (isWbw && ['NetEase', 'QQMusic', 'Kugou', 'AMLL'].includes(p)) {
@@ -4013,11 +4016,13 @@ app.get('/api/lyrics-search-multi/:artist/:title', async (req, res) => {
     
     try {
         console.log(`🔍 多供應商搜尋（本地）: ${artist} - ${title} (原始: ${originalArtist} - ${originalTitle})`);
-        const providers = ['Musixmatch', 'Lrclib', 'NetEase', 'QQMusic', 'Kugou', 'AMLL'];
+        const providers = ['Musixmatch', 'Lrclib', 'NetEase', 'QQMusic', 'Kugou', 'AMLL', 'LLJXK'];
         const isWbw = req.query.wbw !== undefined;
         const results = [];
         const promises = providers.map(async (provider) => {
-            let apiUrl = `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=${provider}&wbw`;
+            let apiUrl = provider === 'LLJXK'
+                ? `${LLJXK_LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(originalArtist)}`
+                : `${LYRICS_API_URL}/api/lyrics/${encodeURIComponent(title)}/${encodeURIComponent(artist)}?p=${provider}&wbw`;
             
             // 只有指定提供商支持逐字歌詞
             try {
