@@ -130,10 +130,13 @@ class EnhancedStorage {
                             track_id TEXT PRIMARY KEY,
                             lyrics_content TEXT,
                             lyrics_type VARCHAR(20) DEFAULT 'plain',
-                            source VARCHAR(50) DEFAULT 'auto',
+                            source TEXT DEFAULT 'auto',
                             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                         )
                     `);
+
+                    // Upgrade existing installations where source was limited to VARCHAR(50).
+                    await this.db.query('ALTER TABLE shared_lyrics ALTER COLUMN source TYPE TEXT');
 
                     console.log('✅ PostgreSQL connected');
                     break;
@@ -181,10 +184,12 @@ class EnhancedStorage {
                             track_id VARCHAR(255) PRIMARY KEY,
                             lyrics_content LONGTEXT,
                             lyrics_type VARCHAR(20) DEFAULT 'plain',
-                            source VARCHAR(50) DEFAULT 'auto',
+                            source TEXT,
                             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                         )
                     `);
+                    // Upgrade existing installations where source was limited to VARCHAR(50).
+                    await this.db.query('ALTER TABLE shared_lyrics MODIFY COLUMN source TEXT NULL');
                     console.log('✅ MySQL/MariaDB connected');
                     break;
 
@@ -1015,6 +1020,21 @@ class EnhancedStorage {
     // 共用歌詞存儲（所有用戶共享）
     // =================
 
+    deserializeSharedLyricsSource(source) {
+        if (!source) return 'auto';
+        if (typeof source !== 'string') return source;
+
+        const trimmed = source.trim();
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+            try {
+                return JSON.parse(trimmed);
+            } catch (_) {
+                // Keep legacy or malformed source strings intact.
+            }
+        }
+        return source;
+    }
+
     async getSharedLyrics(trackId) {
         if (!trackId) return null;
 
@@ -1041,7 +1061,7 @@ class EnhancedStorage {
                     lyrics = {
                         lyrics: row.lyrics_content ? JSON.parse(row.lyrics_content) : null,
                         lyricsType: row.lyrics_type || 'plain',
-                        source: row.source || 'auto',
+                        source: this.deserializeSharedLyricsSource(row.source),
                         updatedAt: row.updated_at
                     };
                 }
@@ -1055,7 +1075,7 @@ class EnhancedStorage {
                     lyrics = {
                         lyrics: row.lyrics_content ? JSON.parse(row.lyrics_content) : null,
                         lyricsType: row.lyrics_type || 'plain',
-                        source: row.source || 'auto',
+                        source: this.deserializeSharedLyricsSource(row.source),
                         updatedAt: row.updated_at
                     };
                 }
@@ -1103,6 +1123,7 @@ class EnhancedStorage {
             source,
             updatedAt: new Date()
         };
+        const sourceValue = typeof source === 'string' ? source : JSON.stringify(source ?? 'auto');
 
         // 1. Write to Redis
         if (this.useRedis && this.redis) {
@@ -1126,7 +1147,7 @@ class EnhancedStorage {
                         lyrics_type = EXCLUDED.lyrics_type,
                         source = EXCLUDED.source,
                         updated_at = NOW()
-                `, [trackId, lyricsContentStr, lyricsType, source]);
+                `, [trackId, lyricsContentStr, lyricsType, sourceValue]);
             } else if (this.dbType === 'mysql' && this.db) {
                 await this.db.query(`
                     INSERT INTO shared_lyrics (track_id, lyrics_content, lyrics_type, source, updated_at)
@@ -1136,7 +1157,7 @@ class EnhancedStorage {
                         lyrics_type = VALUES(lyrics_type),
                         source = VALUES(source),
                         updated_at = NOW()
-                `, [trackId, lyricsContentStr, lyricsType, source]);
+                `, [trackId, lyricsContentStr, lyricsType, sourceValue]);
             } else if (this.dbType === 'mongo' && this.db) {
                 await this.db.collection('sharedLyrics').updateOne(
                     { trackId },
@@ -1220,7 +1241,7 @@ class EnhancedStorage {
                             trackId: row.track_id,
                             lyrics: row.lyrics_content ? JSON.parse(row.lyrics_content) : null,
                             lyricsType: row.lyrics_type || 'plain',
-                            source: row.source || 'auto',
+                            source: this.deserializeSharedLyricsSource(row.source),
                             updatedAt: row.updated_at
                         });
                     });
@@ -1237,7 +1258,7 @@ class EnhancedStorage {
                             trackId: row.track_id,
                             lyrics: row.lyrics_content ? JSON.parse(row.lyrics_content) : null,
                             lyricsType: row.lyrics_type || 'plain',
-                            source: row.source || 'auto',
+                            source: this.deserializeSharedLyricsSource(row.source),
                             updatedAt: row.updated_at
                         });
                     });
