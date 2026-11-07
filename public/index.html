@@ -26,6 +26,15 @@
     <meta name="apple-mobile-web-app-title" content="歌詞播放器">
 </head>
 <body>
+    <style>
+        .theme-import-panel { position: fixed; right: 22px; top: 50%; z-index: 10000; display: flex; flex-wrap: wrap; gap: 8px; width: min(420px, calc(100vw - 32px)); padding: 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; background: rgba(18,18,18,.96); box-shadow: 0 16px 48px rgba(0,0,0,.45); transform: translateY(-50%); }
+        .theme-import-panel[hidden] { display: none; }
+        .theme-import-panel input { flex: 1 1 100%; min-width: 0; padding: 11px; color: #fff; background: #242424; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; }
+        .theme-import-panel button { padding: 9px 12px; color: #fff; background: #282828; border: 0; border-radius: 8px; cursor: pointer; }
+        .theme-import-panel button:hover { background: #3b3b3b; }
+        .home-theme-import-status { flex-basis: 100%; color: #b3ffcf; font-size: .85rem; }
+        @media (max-width: 520px) { .theme-import-panel { left: 16px; right: 16px; top: 50%; width: auto; } }
+    </style>
     <div class="container">
         <!-- 認證區域 -->
         <div id="auth-section" class="auth-section">
@@ -282,6 +291,14 @@
                             </svg>
                             上傳
                         </button>
+                        <button id="theme-open-btn" class="lyrics-control-btn" type="button" title="匯入 Better Lyrics 主題">匯入主題</button>
+                        <form class="theme-import-panel" id="theme-import-form" hidden>
+                            <input id="theme-repository" type="url" placeholder="貼上 GitHub 主題連結" aria-label="Better Lyrics 主題 GitHub 連結">
+                            <button type="submit">套用</button>
+                            <button type="button" id="theme-reset">重設主題</button>
+                            <button type="button" id="theme-close-btn">關閉</button>
+                            <div class="home-theme-import-status" id="theme-import-status" role="status" aria-live="polite"></div>
+                        </form>
                         <!-- <button id="edit-lyrics-btn" class="lyrics-control-btn" title="編輯歌詞">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
@@ -1290,6 +1307,25 @@
                     .catch((err) => console.log('SW registration failed:', err));
             });
         }
+    </script>
+    <script src="theme-importer.js"></script>
+    <script>
+        (function () {
+            const panel = document.getElementById('theme-import-form');
+            const openButton = document.getElementById('theme-open-btn');
+            const closeButton = document.getElementById('theme-close-btn');
+            const controls = openButton.closest('.lyrics-controls');
+            openButton.addEventListener('click', function () {
+                panel.hidden = !panel.hidden;
+                if (!panel.hidden) document.getElementById('theme-repository').focus();
+            });
+            closeButton.addEventListener('click', function () { panel.hidden = true; });
+            controls.addEventListener('transitionend', function (event) {
+                if (event.propertyName === 'right' && controls.getBoundingClientRect().left >= window.innerWidth - 1) {
+                    panel.hidden = true;
+                }
+            });
+        })();
     </script>
 </body>
 </html>

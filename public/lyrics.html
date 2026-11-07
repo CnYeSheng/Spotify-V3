@@ -172,6 +172,18 @@
         }
         .status-inline { margin-top: 60px; }
 
+        .theme-import {
+            position: fixed; top: 18px; right: 18px; z-index: 300;
+            display: flex; gap: 8px; align-items: center;
+            padding: 8px; border: 1px solid rgba(255,255,255,.12);
+            border-radius: 14px; background: rgba(18,18,18,.82);
+            backdrop-filter: blur(16px);
+        }
+        .theme-import input { width: min(34vw, 290px); min-width: 150px; color: #fff; background: transparent; border: 0; outline: 0; }
+        .theme-import button { color: #fff; background: #282828; border: 0; border-radius: 9px; padding: 8px 11px; cursor: pointer; }
+        .theme-import button:hover { background: #3b3b3b; }
+        .theme-import-status { position: fixed; top: 68px; right: 22px; z-index: 300; color: #fff; font-size: .85rem; }
+
         .spinner {
             width: 26px; height: 26px;
             border: 3px solid rgba(255,255,255,0.15);
@@ -235,12 +247,20 @@
         </div>
     </div>
 
+    <form class="theme-import" id="theme-import-form">
+        <input id="theme-repository" type="url" placeholder="Better Lyrics 主題 GitHub 連結" aria-label="Better Lyrics 主題 GitHub 連結">
+        <button type="submit">匯入主題</button>
+        <button type="button" id="theme-reset">重設</button>
+    </form>
+    <div class="theme-import-status" id="theme-import-status" role="status" aria-live="polite"></div>
+
     <div id="status"><span class="spinner"></span>正在等待播放中的歌曲...</div>
     <div id="lyrics-container" class="lyrics-container"></div>
 
     <button class="resync-pill" id="resync-pill">回到目前播放位置 ↓</button>
 
     <script src="spotify-player-manager.js"></script>
+    <script src="theme-importer.js"></script>
     <script>
         let currentTrackId = null;
         let lyricsData = [];
