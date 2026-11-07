@@ -5768,3 +5768,52 @@ input:checked+.slider:before {
         justify-content: center;
     }
 }
+
+/* Focused, word-synced treatment for imported Better Lyrics TTML. */
+.lyrics-content[data-rich-lyrics="true"] .lyrics-line {
+    opacity: 0.26;
+    filter: blur(1.5px);
+    transform: scale(0.97);
+    transition: opacity 420ms ease, filter 420ms ease, transform 420ms ease, color 420ms ease;
+}
+
+.lyrics-content[data-rich-lyrics="true"] .lyrics-line.active {
+    opacity: 1;
+    filter: none;
+    transform: scale(1.025);
+    color: #fff;
+}
+
+.lyrics-content[data-rich-lyrics="true"] .lyrics-line[data-group-id] {
+    box-shadow: inset 3px 0 var(--lyrics-group-color, transparent);
+    padding-left: 12px;
+}
+
+.lyrics-agent-label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--lyrics-group-color, rgba(255,255,255,.45));
+    font-size: .38em;
+    font-weight: 600;
+    letter-spacing: .08em;
+    line-height: 1.2;
+    opacity: .7;
+    text-transform: uppercase;
+}
+
+.lyrics-content[data-rich-lyrics="true"] .lyrics-line.active .lyric-word.waiting {
+    color: rgba(255,255,255,.25);
+    opacity: 1;
+}
+
+.lyrics-content[data-rich-lyrics="true"] .lyrics-line.active .lyric-word.active {
+    background-image: linear-gradient(90deg, #fff var(--word-progress, 0%), rgba(255,255,255,.26) var(--word-progress, 0%));
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 18px rgba(255,255,255,.16);
+}
+
+.lyrics-content[data-rich-lyrics="true"] .lyrics-line.active .lyric-word.passed {
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+    opacity: 1;
+}

@@ -73,6 +73,11 @@ class EnhancedLyricsParser {
             const offset = value.trim().match(/^(\d+(?:\.\d+)?)(ms|s)$/);
             return offset ? Math.round(Number(offset[1]) * (offset[2] === 's' ? 1000 : 1)) : null;
         };
+        const agents = new Map(Array.from(xml.getElementsByTagNameNS('*', 'agent')).map(agent => [agent.getAttributeNS('http://www.w3.org/XML/1998/namespace', 'id'), agent.getElementsByTagNameNS('*', 'name')[0]?.textContent?.trim() || '']));
+        const groups = new Map(Array.from(xml.getElementsByTagNameNS('*', 'group')).map(group => [group.getAttribute('id'), {
+            label: group.getAttribute('label') || '',
+            color: /^#[\da-f]{6}$/i.test(group.getAttribute('color') || '') ? group.getAttribute('color') : ''
+        }]));
         const lyrics = Array.from(xml.getElementsByTagNameNS('*', 'p')).map((paragraph) => {
             const spans = Array.from(paragraph.getElementsByTagNameNS('*', 'span')).filter(span => !span.parentElement?.closest('span'));
             const words = [];
@@ -88,10 +93,13 @@ class EnhancedLyricsParser {
             const endTime = toMs(paragraph.getAttribute('end'));
             const text = words.length ? words.map(word => word.text).join('').trim() : (paragraph.textContent || '').trim();
             if (!text || time === undefined || time === null) return null;
+            const agent = paragraph.getAttributeNS('http://www.w3.org/ns/ttml#metadata', 'agent');
+            const groupId = paragraph.getAttributeNS('https://composer.betterlyrics.org/ttml', 'groupId');
+            const group = groups.get(groupId);
             return {
                 time, endTime, text, ...(words.length ? { words } : {}),
-                agent: paragraph.getAttributeNS('http://www.w3.org/ns/ttml#metadata', 'agent'),
-                groupId: paragraph.getAttributeNS('https://composer.betterlyrics.org/ttml', 'groupId')
+                agent, agentName: agents.get(agent) || '', groupId,
+                groupLabel: group?.label || '', groupColor: group?.color || ''
             };
         }).filter(Boolean);
         return { type: 'synced', lyrics, format: 'ttml' };

@@ -1476,6 +1476,11 @@
                 return null;
             };
             const paragraphs = Array.from(xml.getElementsByTagNameNS('*', 'p'));
+            const agents = new Map(Array.from(xml.getElementsByTagNameNS('*', 'agent')).map(agent => [agent.getAttributeNS('http://www.w3.org/XML/1998/namespace', 'id'), agent.getElementsByTagNameNS('*', 'name')[0]?.textContent?.trim() || '']));
+            const groups = new Map(Array.from(xml.getElementsByTagNameNS('*', 'group')).map(group => [group.getAttribute('id'), {
+                label: group.getAttribute('label') || '',
+                color: /^#[\da-f]{6}$/i.test(group.getAttribute('color') || '') ? group.getAttribute('color') : ''
+            }]));
             const lyrics = paragraphs.map((paragraph) => {
                 const spans = Array.from(paragraph.getElementsByTagNameNS('*', 'span'))
                     .filter(span => !Array.from(span.parentElement?.closest('span')?.getElementsByTagNameNS('*', 'span') || []).includes(span));
@@ -1494,13 +1499,19 @@
                 const end = timeToMs(paragraph.getAttribute('end'));
                 const textContent = words.length ? words.map(word => word.text).join('').trim() : (paragraph.textContent || '').trim();
                 if (!textContent || start === undefined || start === null) return null;
+                const agent = paragraph.getAttributeNS('http://www.w3.org/ns/ttml#metadata', 'agent');
+                const groupId = paragraph.getAttributeNS('https://composer.betterlyrics.org/ttml', 'groupId');
+                const group = groups.get(groupId);
                 return {
                     time: start,
                     endTime: end,
                     text: textContent,
                     ...(words.length ? { words } : {}),
-                    agent: paragraph.getAttributeNS('http://www.w3.org/ns/ttml#metadata', 'agent'),
-                    groupId: paragraph.getAttributeNS('https://composer.betterlyrics.org/ttml', 'groupId')
+                    agent,
+                    agentName: agents.get(agent) || '',
+                    groupId,
+                    groupLabel: group?.label || '',
+                    groupColor: group?.color || ''
                 };
             }).filter(Boolean);
             if (!lyrics.length) throw new Error('TTML 中沒有可辨識的歌詞行');

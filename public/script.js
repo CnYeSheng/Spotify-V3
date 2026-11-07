@@ -5110,10 +5110,10 @@ class SpotifyLyricsPlayer {
                             }
 
                             // 🔧 修正：確保 time 和 duration 都是毫秒
-                            if (word.time !== undefined && word.time < 10000) {
+                            if (word.timeUnit !== 'ms' && word.time !== undefined && word.time < 10000) {
                                 word.time = Math.round(word.time * 1000);
                             }
-                            if (word.duration !== undefined && word.duration < 10000) {
+                            if (word.timeUnit !== 'ms' && word.duration !== undefined && word.duration < 10000) {
                                 word.duration = Math.round(word.duration * 1000);
                             }
 
@@ -5318,6 +5318,8 @@ class SpotifyLyricsPlayer {
 
         // ? 新的合並邏輯：統一接納列表或字符串
         this.lyrics = this.standardizeLyrics(this.lyrics);
+        const hasRichLyrics = this.lyrics.some(line => line.agent || line.groupId);
+        this.lyricsContent.dataset.richLyrics = hasRichLyrics ? 'true' : 'false';
 
         const lyricsHTML = this.lyrics.map((line, index) => {
             let lineContent = '';
@@ -5352,7 +5354,13 @@ class SpotifyLyricsPlayer {
             const interludeClass = line.isInterlude ? ' interlude' : '';
             const chorusClass = line.isChorus ? ' chorus' : '';
             const endTimeAttr = line.endTime ? ` data-end-time="${line.endTime}"` : '';
-            return `<div class="lyrics-line${interludeClass}${chorusClass}" data-index="${index}" ${timeAttr}${endTimeAttr}>${lineContent}</div>`;
+            const agentAttr = line.agent ? ` data-agent="${this.escapeHtml(String(line.agent)).replace(/"/g, '&quot;')}"` : '';
+            const groupAttr = line.groupId ? ` data-group-id="${this.escapeHtml(String(line.groupId)).replace(/"/g, '&quot;')}"` : '';
+            const safeGroupColor = /^#[\da-f]{6}$/i.test(line.groupColor || '') ? line.groupColor : '';
+            const groupStyle = safeGroupColor ? ` style="--lyrics-group-color:${safeGroupColor}"` : '';
+            const previousAgent = this.lyrics[index - 1]?.agent;
+            const agentLabel = line.agentName && line.agent !== previousAgent ? `<span class="lyrics-agent-label">${this.escapeHtml(line.agentName)}</span>` : '';
+            return `<div class="lyrics-line${interludeClass}${chorusClass}" data-index="${index}" ${timeAttr}${endTimeAttr}${agentAttr}${groupAttr}${groupStyle}>${agentLabel}${lineContent}</div>`;
         }).join('');
 
         this.lyricsContent.innerHTML = lyricsHTML;
