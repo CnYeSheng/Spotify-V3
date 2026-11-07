@@ -30,6 +30,10 @@ class EnhancedLyricsParser {
             return { type: 'plain', lyrics: [], format: 'empty' };
         }
 
+        if (/^\s*(?:<\?xml[^>]*>\s*)?<tt\b/i.test(content) || /<tt\b[^>]*xmlns=["']http:\/\/www\.w3\.org\/ns\/ttml/i.test(content)) {
+            return this.parseTtml(content);
+        }
+
         // Try SRT first
         if (this.isSrtFormat(content)) {
             return this.parseSrt(content);
@@ -57,6 +61,40 @@ class EnhancedLyricsParser {
             lyrics: content.split('\n').filter(l => l.trim()).map(text => ({ text: text.trim() })),
             format: 'plain'
         };
+    }
+
+    parseTtml(content) {
+        const xml = new DOMParser().parseFromString(content, 'application/xml');
+        if (xml.querySelector('parsererror')) return { type: 'plain', lyrics: [], format: 'ttml', error: 'Invalid TTML/XML' };
+        const toMs = (value) => {
+            if (!value) return null;
+            const clock = value.trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})(?:\.(\d+))?$/);
+            if (clock) return Math.round(((Number(clock[1] || 0) * 3600) + (Number(clock[2]) * 60) + Number(clock[3]) + (clock[4] ? Number(`0.${clock[4]}`) : 0)) * 1000);
+            const offset = value.trim().match(/^(\d+(?:\.\d+)?)(ms|s)$/);
+            return offset ? Math.round(Number(offset[1]) * (offset[2] === 's' ? 1000 : 1)) : null;
+        };
+        const lyrics = Array.from(xml.getElementsByTagNameNS('*', 'p')).map((paragraph) => {
+            const spans = Array.from(paragraph.getElementsByTagNameNS('*', 'span')).filter(span => !span.parentElement?.closest('span'));
+            const words = [];
+            for (const span of spans) {
+                const time = toMs(span.getAttribute('begin'));
+                if (time === null) continue;
+                const end = toMs(span.getAttribute('end'));
+                words.push({ time, duration: end === null ? 0 : Math.max(0, end - time), timeUnit: 'ms', text: span.textContent || '' });
+                const separator = span.nextSibling;
+                if (separator?.nodeType === 3 && separator.textContent && !/[\r\n]/.test(separator.textContent)) words.at(-1).text += separator.textContent;
+            }
+            const time = toMs(paragraph.getAttribute('begin')) ?? words[0]?.time;
+            const endTime = toMs(paragraph.getAttribute('end'));
+            const text = words.length ? words.map(word => word.text).join('').trim() : (paragraph.textContent || '').trim();
+            if (!text || time === undefined || time === null) return null;
+            return {
+                time, endTime, text, ...(words.length ? { words } : {}),
+                agent: paragraph.getAttributeNS('http://www.w3.org/ns/ttml#metadata', 'agent'),
+                groupId: paragraph.getAttributeNS('https://composer.betterlyrics.org/ttml', 'groupId')
+            };
+        }).filter(Boolean);
+        return { type: 'synced', lyrics, format: 'ttml' };
     }
 
     /**

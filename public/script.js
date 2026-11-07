@@ -5270,10 +5270,10 @@ class SpotifyLyricsPlayer {
 
                     // 🔧 修正：確保 time 和 duration 都是毫秒
                     // 有些 API 回傳秒（< 10000），需要轉換為毫秒
-                    if (word.time !== undefined && word.time < 10000) {
+                    if (word.timeUnit !== 'ms' && word.time !== undefined && word.time < 10000) {
                         word.time = Math.round(word.time * 1000);
                     }
-                    if (word.duration !== undefined && word.duration < 10000) {
+                    if (word.timeUnit !== 'ms' && word.duration !== undefined && word.duration < 10000) {
                         word.duration = Math.round(word.duration * 1000);
                     }
 

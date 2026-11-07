@@ -941,9 +941,9 @@
             </div>
 
             <div id="lyrics-tab-upload" style="display:none;">
-                <textarea id="upload-lyrics-text" class="upload-textarea" placeholder="貼上歌詞內容...&#10;&#10;支援格式：&#10;• LRC: [00:12.34]第一行歌詞&#10;• SRT: 1 / 00:00:12,340 --> 00:00:15,000&#10;• ASS/VTT: 自動偵測&#10;• 純文字歌詞（不需要時間標籤）"></textarea>
+                <textarea id="upload-lyrics-text" class="upload-textarea" placeholder="貼上歌詞內容...&#10;&#10;支援格式：&#10;• LRC（含逐字時間）&#10;• TTML/XML（含逐字時間）&#10;• SRT、ASS、VTT&#10;• 純文字歌詞（不需要時間標籤）"></textarea>
                 <div class="upload-actions-row">
-                    <input type="file" id="upload-lyrics-file" accept=".lrc,.txt,.srt,.ass,.vtt" style="display:none;" onchange="onUploadFileSelected(event)">
+                    <input type="file" id="upload-lyrics-file" accept=".lrc,.txt,.srt,.ass,.vtt,.ttml,.xml" style="display:none;" onchange="onUploadFileSelected(event)">
                     <button class="btn btn-ghost" onclick="document.getElementById('upload-lyrics-file').click()">
                         <svg viewBox="0 0 24 24" style="width:14px;height:14px;"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
                         選擇檔案
@@ -1441,6 +1441,9 @@
 
         // 歌詞解析器：支援 LRC / SRT / ASS / VTT / 純文字格式
         function parseLrcText(text) {
+            if (/^\s*(?:<\?xml[^>]*>\s*)?<tt\b/i.test(text) || /<tt\b[^>]*xmlns=["']http:\/\/www\.w3\.org\/ns\/ttml/i.test(text)) {
+                return parseTtml(text);
+            }
             // 偵測格式
             // Use RegExp constructor to avoid parser issues in some environments
             if (new RegExp('^\\d+\\s*\\r?\\n\\d{2}:\\d{2}:\\d{2}[,.]\\d{3}\\s*-->').test(text.trim())) {
@@ -1453,6 +1456,55 @@
                 return parseVtt(text);
             }
             return parseLrc(text);
+        }
+
+        function parseTtml(text) {
+            const xml = new DOMParser().parseFromString(text, 'application/xml');
+            if (xml.querySelector('parsererror')) return { lyrics: [], type: 'synced' };
+            const timeToMs = (value) => {
+                if (!value) return null;
+                const clock = value.trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})(?:\.(\d+))?$/);
+                if (clock) {
+                    const hours = Number(clock[1] || 0);
+                    const minutes = Number(clock[2]);
+                    const seconds = Number(clock[3]);
+                    const fraction = clock[4] ? Number(`0.${clock[4]}`) : 0;
+                    return Math.round(((hours * 3600) + (minutes * 60) + seconds + fraction) * 1000);
+                }
+                const offset = value.trim().match(/^(\d+(?:\.\d+)?)(ms|s)$/);
+                if (offset) return Math.round(Number(offset[1]) * (offset[2] === 's' ? 1000 : 1));
+                return null;
+            };
+            const paragraphs = Array.from(xml.getElementsByTagNameNS('*', 'p'));
+            const lyrics = paragraphs.map((paragraph) => {
+                const spans = Array.from(paragraph.getElementsByTagNameNS('*', 'span'))
+                    .filter(span => !Array.from(span.parentElement?.closest('span')?.getElementsByTagNameNS('*', 'span') || []).includes(span));
+                const words = [];
+                for (const span of spans) {
+                    const start = timeToMs(span.getAttribute('begin'));
+                    const end = timeToMs(span.getAttribute('end'));
+                    if (start === null) continue;
+                    words.push({ time: start, duration: end === null ? 0 : Math.max(0, end - start), timeUnit: 'ms', text: span.textContent || '' });
+                    const separator = span.nextSibling;
+                    if (separator?.nodeType === Node.TEXT_NODE && !/[\r\n]/.test(separator.textContent) && separator.textContent) {
+                        words[words.length - 1].text += separator.textContent;
+                    }
+                }
+                const start = timeToMs(paragraph.getAttribute('begin')) ?? words[0]?.time;
+                const end = timeToMs(paragraph.getAttribute('end'));
+                const textContent = words.length ? words.map(word => word.text).join('').trim() : (paragraph.textContent || '').trim();
+                if (!textContent || start === undefined || start === null) return null;
+                return {
+                    time: start,
+                    endTime: end,
+                    text: textContent,
+                    ...(words.length ? { words } : {}),
+                    agent: paragraph.getAttributeNS('http://www.w3.org/ns/ttml#metadata', 'agent'),
+                    groupId: paragraph.getAttributeNS('https://composer.betterlyrics.org/ttml', 'groupId')
+                };
+            }).filter(Boolean);
+            if (!lyrics.length) throw new Error('TTML 中沒有可辨識的歌詞行');
+            return { lyrics, type: 'synced' };
         }
 
         function parseLrc(text) {
