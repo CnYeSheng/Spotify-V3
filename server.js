@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
 const axios = require('axios');
+const { compileWithDetails: compileRics } = require('rics');
 const KVStorageManager = require('./api/kv-storage');
 const EnhancedStorage = require('./api/storage-enhanced');
 const musicDownload = require('./api/music-download');
@@ -140,10 +141,46 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
+app.use('/vendor/braccato', express.static(path.join(__dirname, 'node_modules', '@braccato', 'core', 'dist')));
 app.use(express.static('public'));
 
 // 添加監控中間件
 app.use(monitor.createMonitoringMiddleware());
+
+// Compile Better Lyrics RICS theme source into browser-ready CSS.
+app.post('/api/themes/compile', (req, res) => {
+    const source = req.body?.source;
+    if (typeof source !== 'string' || !source.trim()) {
+        return res.status(400).json({ error: 'Missing RICS theme source' });
+    }
+    if (Buffer.byteLength(source, 'utf8') > 1024 * 1024) {
+        return res.status(413).json({ error: 'Theme source exceeds 1 MB' });
+    }
+
+    try {
+        const result = compileRics(source, {
+            timeout: 5000,
+            maxIterations: 10000,
+            maxOutputRules: 20000,
+            maxNestingDepth: 64,
+            maxInputSize: 1024 * 1024,
+            strictMode: false,
+            minify: false
+        });
+        if (result.errors?.length) {
+            return res.status(422).json({
+                error: 'RICS theme compilation failed',
+                details: result.errors.slice(0, 5).map(item => item.message)
+            });
+        }
+        if (!result.css?.trim() || result.css.length > 2 * 1024 * 1024) {
+            return res.status(422).json({ error: 'Compiled theme CSS is empty or too large' });
+        }
+        return res.json({ css: result.css, warnings: result.warnings?.length || 0 });
+    } catch (error) {
+        return res.status(422).json({ error: error.message || 'RICS theme compilation failed' });
+    }
+});
 
 // Spotify API credentials
 const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
@@ -181,6 +218,7 @@ const PAUSE_THRESHOLD = 5 * 60 * 1000; // 5 分鐘
 
 // Cache for context names (playlist/album/artist names) - expires after 1 hour
 const contextNameCache = new Map();
+const contextNamePending = new Set();
 const CONTEXT_CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
 // Settings version tracker for cross-device sync (keyed by userId)
@@ -713,7 +751,13 @@ app.get('/api/current-track', async (req, res) => {
         const [playerResponse, userResponse, queueResponse] = await Promise.all([
             makeSpotifyAPICall('https://api.spotify.com/v1/me/player', {
                 headers: { 'Authorization': `Bearer ${session.accessToken}` }
-            }, sessionId),
+            }, sessionId).then(response => {
+                // Anchor Spotify's progress at the moment this server receives
+                // the sample. Spotify's own `timestamp` is a state-change
+                // timestamp and must not be used for progress interpolation.
+                response.progressSampledAt = Date.now();
+                return response;
+            }),
             userProfilePromise,
             queuePromise
         ]);
@@ -760,6 +804,11 @@ app.get('/api/current-track', async (req, res) => {
 
         // Fetch saved settings for this track (using userId for synchronization)
         const savedSettings = await enhancedStorage.getSongSettings(user.id, track.id) || {};
+        const progressTimestamp = Date.now();
+        const sampledProgress = Number(data.progress_ms) || 0;
+        const currentProgress = data.is_playing
+            ? Math.min(track.duration_ms, sampledProgress + Math.max(0, progressTimestamp - (playerResponse.progressSampledAt || progressTimestamp)))
+            : sampledProgress;
         
         const currentTrack = {
             isPlaying: data.is_playing,
@@ -768,8 +817,8 @@ app.get('/api/current-track', async (req, res) => {
             album: track.album.name,
             image: track.album.images[0]?.url,
             duration: track.duration_ms,
-            progress: data.progress_ms,
-            timestamp: data.timestamp || Date.now(),
+            progress: currentProgress,
+            timestamp: progressTimestamp,
             id: track.id,
             shuffle_state: data.shuffle_state,
             repeat_state: data.repeat_state,
@@ -798,11 +847,24 @@ app.get('/api/current-track', async (req, res) => {
                 artist: queueResponse.data.queue[0].artists.map(a => a.name).join(', ')
             } : null,
             // 包含 context（歌單）資訊
-            context: data.context ? {
-                type: data.context.type,
-                uri: data.context.uri,
-                name: data.context.name || (await getContextName(data.context, session.accessToken, sessionId))
-            } : null,
+            context: data.context ? (() => {
+                const contextType = data.context.type;
+                const contextUri = data.context.uri;
+                const contextId = contextUri?.split(':')[2];
+                const cacheKey = contextType === 'playlist' ? `playlist:${contextId}` : `${contextType}:${contextId}`;
+                const cachedName = contextNameCache.get(cacheKey)?.name;
+                if (!data.context.name && contextId && !cachedName && !contextNamePending.has(cacheKey)) {
+                    contextNamePending.add(cacheKey);
+                    getContextName(data.context, session.accessToken, sessionId)
+                        .catch(() => null)
+                        .finally(() => contextNamePending.delete(cacheKey));
+                }
+                return {
+                    type: contextType,
+                    uri: contextUri,
+                    name: data.context.name || (cachedName && cachedName !== 'NotFound' ? cachedName : contextType)
+                };
+            })() : null,
             // Control state - Use saved settings or defaults
             lyricsOffset: savedSettings.offset || 0,
             manualLyrics: savedSettings.manualLyrics || null,
@@ -814,7 +876,7 @@ app.get('/api/current-track', async (req, res) => {
         // Save to cache
         session.currentTrackCache = {
             data: currentTrack,
-            timestamp: Date.now()
+            timestamp: progressTimestamp
         };
 
         // Track song change for token refresh - pass track with context attached
@@ -831,9 +893,9 @@ app.get('/api/current-track', async (req, res) => {
                 type: 'playback-time-sync',
                 trackId: track.id,
                 isPlaying: data.is_playing,
-                progress: data.progress_ms,
+                progress: currentProgress,
                 duration: track.duration_ms,
-                timestamp: data.timestamp || Date.now(),
+                timestamp: progressTimestamp,
                 senderSessionId: sessionId
             });
         }
@@ -1583,12 +1645,12 @@ app.post('/api/kv/batch-save-lyrics', async (req, res) => {
         let successCount = 0;
         let errorCount = 0;
 
-        for (const lyricData of lyrics) {
-            try {
+        for (let i = 0; i < lyrics.length; i += 5) {
+            const results = await Promise.all(lyrics.slice(i, i + 5).map(async (lyricData) => {
+              try {
                 const trackInfo = lyricData.trackInfo;
                 if (!trackInfo || !trackInfo.id) {
-                    errorCount++;
-                    continue;
+                    return false;
                 }
 
                 await enhancedStorage.saveSongSettings(userId, trackInfo.id, {
@@ -1602,11 +1664,14 @@ app.post('/api/kv/batch-save-lyrics', async (req, res) => {
                     trackInfo: trackInfo
                 });
 
-                successCount++;
+                return true;
             } catch (error) {
                 console.error('Error saving individual lyric:', error.message);
-                errorCount++;
+                return false;
             }
+            }));
+            successCount += results.filter(Boolean).length;
+            errorCount += results.length - results.filter(Boolean).length;
         }
         await invalidateUserCache(userId);
 
@@ -1896,12 +1961,12 @@ app.post('/api/kv/sync-lyrics', async (req, res) => {
         let successCount = 0;
         let errorCount = 0;
 
-        for (const lyricData of lyrics) {
-            try {
+        for (let i = 0; i < lyrics.length; i += 5) {
+            const results = await Promise.all(lyrics.slice(i, i + 5).map(async (lyricData) => {
+              try {
                 const trackInfo = lyricData.trackInfo;
                 if (!trackInfo || !trackInfo.id) {
-                    errorCount++;
-                    continue;
+                    return false;
                 }
 
                 await enhancedStorage.saveSongSettings(userId, trackInfo.id, {
@@ -1915,11 +1980,14 @@ app.post('/api/kv/sync-lyrics', async (req, res) => {
                     trackInfo: trackInfo
                 });
 
-                successCount++;
+                return true;
             } catch (error) {
                 console.error('Error saving individual lyric:', error.message);
-                errorCount++;
+                return false;
             }
+            }));
+            successCount += results.filter(Boolean).length;
+            errorCount += results.length - results.filter(Boolean).length;
         }
         await invalidateUserCache(userId);
 
@@ -1951,14 +2019,14 @@ app.post('/api/kv/sync-time-adjustments', async (req, res) => {
         let successCount = 0;
         let errorCount = 0;
 
-        for (const adjustmentData of adjustments) {
-            try {
+        for (let i = 0; i < adjustments.length; i += 5) {
+            const results = await Promise.all(adjustments.slice(i, i + 5).map(async (adjustmentData) => {
+              try {
                 const trackInfo = adjustmentData.trackInfo;
                 const timeOffset = adjustmentData.timeOffset;
 
                 if (!trackInfo || !trackInfo.id || timeOffset === undefined) {
-                    errorCount++;
-                    continue;
+                    return false;
                 }
 
                 await enhancedStorage.saveSongSettings(userId, trackInfo.id, {
@@ -1966,11 +2034,14 @@ app.post('/api/kv/sync-time-adjustments', async (req, res) => {
                     trackInfo: trackInfo
                 });
 
-                successCount++;
+                return true;
             } catch (error) {
                 console.error('Error saving individual time adjustment:', error.message);
-                errorCount++;
+                return false;
             }
+            }));
+            successCount += results.filter(Boolean).length;
+            errorCount += results.length - results.filter(Boolean).length;
         }
         await invalidateUserCache(userId);
 

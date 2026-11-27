@@ -5817,3 +5817,10 @@ input:checked+.slider:before {
     -webkit-text-fill-color: #fff;
     opacity: 1;
 }
+
+braccato-lyrics.lyrics-content {
+    display: block;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}

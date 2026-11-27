@@ -176,8 +176,8 @@ class SpotifyLyricsPlayer {
         // 添加 API 速率限制控制
         this.isCheckingTrack = false;
         this.lastCheckTime = 0;
-        this.baseCheckInterval = 2000; // 基礎檢查間隔2秒（配合 SDK 時間源）
-        this.currentCheckInterval = 2000; // 當前檢查間隔
+        this.baseCheckInterval = 15000; // 每 15 秒向伺服器校正一次播放進度
+        this.currentCheckInterval = 15000;
         this.retryCount = 0;
         this.maxRetries = 3;
         this.backoffDelay = 5000; // 增加退避延遲到5秒
@@ -3145,20 +3145,7 @@ class SpotifyLyricsPlayer {
 
     // 動態調整輪詢間隔
     adjustPollingInterval() {
-        let newInterval = this.baseCheckInterval;
-
-        // 如果接近歌曲結尾，適度加快
-        if (this.isNearTrackEnd) {
-            newInterval = 1500; // 1.5秒
-        }
-        // 如果最近有用戶操作，適度加速
-        else if (Date.now() - this.lastUserAction < 30000) {
-            newInterval = 1500; // 1.5秒
-        }
-        // 如果被限速過，延長間隔
-        else if (this.rateLimitCount > 0) {
-            newInterval = Math.min(this.baseCheckInterval * (1.5 + this.rateLimitCount), 10000); // 最多10秒
-        }
+        const newInterval = this.baseCheckInterval;
 
         if (newInterval !== this.currentCheckInterval) {
             this.currentCheckInterval = newInterval;
@@ -4321,11 +4308,8 @@ class SpotifyLyricsPlayer {
         // ✨ 穩定進度處理：防止 API 延遲導致的進度回跳
         let finalProgress = data.progress;
 
-        // 🔧 修正：不再做客戶端延遲補償。
-        // 伺服器已經在返回快取數據時補償了快取時間，
-        // 並同時更新 timestamp 為伺服器的「現在」。
-        // 客戶端再加一次延遲補償會導致「一個裝置快、一個裝置慢」。
-        // 客戶端只需用 lastUpdated 和 progress 做本地插值即可。
+        // The server returns progress advanced to its response timestamp.
+        // The browser only interpolates locally until the next 15-second sample.
 
         // 🔧 歌詞偏移同步（來自伺服器的設定）
         // 🔧 修正：用戶手動調整過偏移後，10秒內不讓伺服器值覆蓋
@@ -4372,13 +4356,8 @@ class SpotifyLyricsPlayer {
             this.lastLyricsRequest = null;
         }
 
-        // Store raw values for reference
-        const rawSpotifyProgress = data.progress;
-        const rawSpotifyTimestamp = data.timestamp;
-
-        // 🔧 修正：移除客戶端延遲補償。
-        // 伺服器已補償快取時間並更新 timestamp，客戶端再加會導致跨裝置不同步。
-        // 客戶端只用 lastUpdated + progress 做本地插值。
+        // This progress value is already anchored by the server timestamp;
+        // local interpolation continues from the browser's receipt time.
 
         if (!isNewTrack && data.isPlaying && this.currentTrack) {
             const currentEstimatedTime = (Date.now() - this.currentTrack.lastUpdated) + this.currentTrack.progress;
@@ -4405,12 +4384,8 @@ class SpotifyLyricsPlayer {
         // API 數據已採用，重置 SDK 時間源標記
         this._sdkTimeSource = false;
 
-        // Store raw Spotify timestamp for accurate cross-device timing
-        // Use RAW values (before latency compensation) to avoid double-counting
-        if (rawSpotifyTimestamp && rawSpotifyProgress !== undefined) {
-            this.spotifyProgress = rawSpotifyProgress;
-            this.spotifyTimestamp = rawSpotifyTimestamp;
-        }
+        // Spotify's timestamp marks a playback state change, not a progress
+        // sample, so it must not be used as a playback clock.
 
         this.log(`🎵 歌曲數據已更新: ${data.name} (進度: ${Math.round(finalProgress)}ms)`);
 
@@ -4870,18 +4845,10 @@ class SpotifyLyricsPlayer {
 
         update();
 
-        if (this.currentTrack.isPlaying) {
-            this.progressClockTimer = setInterval(() => {
-                if (!this.currentTrack || !this.currentTrack.isPlaying) return;
-
-                const syncedElapsed = this.spotifyTimestamp > 0 && this.spotifyProgress !== undefined
-                    ? this.spotifyProgress + (Date.now() - this.spotifyTimestamp)
-                    : (Date.now() - this.currentTrack.lastUpdated) + this.currentTrack.progress;
-                const elapsedTime = Math.min(this.currentTrack.duration || syncedElapsed, syncedElapsed);
-
-                this.currentTime.textContent = this.formatTime(elapsedTime);
-            }, 1000);
-        }
+        // The animation frame above is the single playback clock for both the
+        // progress bar and elapsed-time label. A separate interval based on
+        // spotifyTimestamp could use a different (or stale) anchor and make
+        // the displayed time jump independently of the bar.
     }
 
     async loadLyrics() {
@@ -5313,6 +5280,36 @@ class SpotifyLyricsPlayer {
     displayLyrics() {
         if (!this.lyrics || this.lyrics.length === 0) return;
 
+        if (this.lyricsContent?.matches('braccato-lyrics')) {
+            const trackDuration = Math.max(0, Number(this.currentTrack?.duration) || 0);
+            const lineDuration = trackDuration / Math.max(1, this.lyrics.length);
+            const braccatoLyrics = this.lyrics.map((line, index) => {
+                const startTimeMs = Number.isFinite(Number(line.time)) ? Number(line.time) : index * lineDuration;
+                const nextStart = this.lyrics[index + 1]?.time;
+                const inferredEnd = Number.isFinite(Number(nextStart)) ? Number(nextStart) : (startTimeMs + lineDuration);
+                const durationMs = Math.max(0, Number(line.endTime) - startTimeMs || inferredEnd - startTimeMs);
+                const parts = Array.isArray(line.words) ? line.words.map(word => ({
+                    startTimeMs: Number(word.time) || startTimeMs,
+                    durationMs: Math.max(0, Number(word.duration) || 0),
+                    words: String(word.text || '')
+                })) : undefined;
+                return {
+                    startTimeMs,
+                    durationMs,
+                    words: String(line.text || line.words?.map(word => word.text).join('') || ''),
+                    ...(parts?.length ? { parts } : {}),
+                    ...(line.agent ? { agent: String(line.agent) } : {}),
+                    key: `${this.currentTrack?.id || 'track'}-${index}`
+                };
+            });
+
+            this.lyricsContent.lyricsOptions = { songKey: this.currentTrack?.id || 'current-track' };
+            this.lyricsContent.lyrics = braccatoLyrics;
+            this.lyricsContent.currentTime = Math.max(0, this.getCurrentProgress() / 1000);
+            this.lyricsContent.playing = Boolean(this.currentTrack?.isPlaying);
+            return;
+        }
+
         // 重置滾動索引，避免新歌詞時出現舊的滾動位置
         this._lastScrolledIndex = -1;
 
@@ -5320,6 +5317,9 @@ class SpotifyLyricsPlayer {
         this.lyrics = this.standardizeLyrics(this.lyrics);
         const hasRichLyrics = this.lyrics.some(line => line.agent || line.groupId);
         this.lyricsContent.dataset.richLyrics = hasRichLyrics ? 'true' : 'false';
+        this.lyricsContent.dataset.sync = this.lyrics.some(line => line.words?.length)
+            ? 'richsync'
+            : (this.lyricsType === 'synced' ? 'synced' : 'none');
 
         const lyricsHTML = this.lyrics.map((line, index) => {
             let lineContent = '';
@@ -5375,6 +5375,14 @@ class SpotifyLyricsPlayer {
 
     updateLyricsHighlight(currentTime) {
         if (!this.lyrics || this.lyrics.length === 0) return;
+
+        if (this.lyricsContent?.matches('braccato-lyrics')) {
+            if (Number.isFinite(Number(currentTime))) {
+                this.lyricsContent.currentTime = Math.max(0, Number(currentTime) / 1000);
+            }
+            this.lyricsContent.playing = Boolean(this.currentTrack?.isPlaying);
+            return;
+        }
 
         // 初始化上一幀時間，用於防抖
         if (this._lastHighlightTime === undefined) {
@@ -6574,6 +6582,10 @@ parseLrcFormat(lrcText) {
     if (!lrcText || typeof lrcText !== 'string') {
         this.log('⚠️ LRC 解析：無效的輸入文本');
         return { isLrc: false, lyrics: [], error: '無效的輸入文本' };
+    }
+
+    if (typeof EnhancedLyricsParser !== 'undefined') {
+        lrcText = new EnhancedLyricsParser().normalizeContent(lrcText);
     }
 
     const lines = lrcText.split('\n');
@@ -9204,7 +9216,7 @@ document.addEventListener('visibilitychange', () => {
             clearInterval(playerInstance.updateInterval);
             playerInstance.updateInterval = setInterval(() => {
                 playerInstance.checkCurrentTrackWithRateLimit();
-            }, 60000); // 60秒更新一次
+            }, playerInstance.currentCheckInterval);
         }
         return;
     }

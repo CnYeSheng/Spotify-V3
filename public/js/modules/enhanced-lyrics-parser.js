@@ -30,6 +30,11 @@ class EnhancedLyricsParser {
             return { type: 'plain', lyrics: [], format: 'empty' };
         }
 
+        content = this.normalizeContent(content);
+        if (!content.trim()) {
+            return { type: 'plain', lyrics: [], format: 'empty' };
+        }
+
         if (/^\s*(?:<\?xml[^>]*>\s*)?<tt\b/i.test(content) || /<tt\b[^>]*xmlns=["']http:\/\/www\.w3\.org\/ns\/ttml/i.test(content)) {
             return this.parseTtml(content);
         }
@@ -61,6 +66,29 @@ class EnhancedLyricsParser {
             lyrics: content.split('\n').filter(l => l.trim()).map(text => ({ text: text.trim() })),
             format: 'plain'
         };
+    }
+
+    normalizeContent(content) {
+        const creditLine = /^(?:詞曲|作詞|作曲|編曲|填詞|词曲|作词|作曲|编曲|填词|詞|词|曲|演唱|主唱|原唱|製作人|制作人|lyrics?|lyricist|composer|written\s+by|composed\s+by|arranged\s+by)\s*[:：]/i;
+        const copyrightNotice = /(?:版權|版权)\s*所有\s*(?:未經|未经)\s*(?:許可|许可)\s*(?:請勿|请勿)?\s*翻唱/gi;
+        const coordinates = /[（(]+\s*-?\d+\s*,\s*-?\d+\s*[)）]*/g;
+
+        return content.replace(/^\uFEFF/, '').split(/\r?\n/).map(rawLine => {
+            let line = rawLine.trim();
+            if (!line) return '';
+
+            // Recover timestamps that lost only their opening bracket, e.g. 00:00.63]text.
+            line = line.replace(/^(\d{1,2}:\d{2}(?:[.:]\d{1,3})?\])/, '[$1');
+            const timestamp = line.match(/^(\[\s*\d{1,2}\s*:\s*\d{2}(?:\s*[.:]\s*\d{1,3})?\]\s*)(.*)$/);
+            const prefix = timestamp ? timestamp[1] : '';
+            let text = timestamp ? timestamp[2] : line;
+
+            if (creditLine.test(text)) return '';
+            text = text.replace(copyrightNotice, '').replace(coordinates, '');
+            text = text.replace(/[「『“][」』”]/g, '');
+            text = text.replace(/^[「『“”"'\s]+|[」』“”"'\s]+$/g, '').trim();
+            return text ? `${prefix}${text}` : '';
+        }).filter(Boolean).join('\n');
     }
 
     parseTtml(content) {

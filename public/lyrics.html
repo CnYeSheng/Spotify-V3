@@ -326,6 +326,7 @@
         function renderLyricsList(lyrics) {
             const container = document.getElementById('lyrics-container');
             container.innerHTML = '';
+            container.dataset.sync = isSynced ? 'synced' : 'none';
             lastActiveIndex = -1;
 
             lyrics.forEach((line, index) => {

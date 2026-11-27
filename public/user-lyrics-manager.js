@@ -1189,9 +1189,38 @@ function initUserLyricsManager() {
             }
 
             // 5. 批次上傳回雲端 (確保雲端也是最新的合併結果)
-            const entriesToUpload = Object.values(mergedSavedLyrics).filter(item => item && item.trackInfo && item.trackInfo.id);
-            const offsetsToUpload = Object.values(mergedOffsets).filter(item => item && item.trackInfo && item.trackInfo.id);
-            const providersToUpload = Object.values(mergedProviders).filter(item => item && item.trackInfo && item.trackInfo.id && (item.provider || item.source));
+            const cloudLyricsById = new Map(cloudLyrics.map(item => [
+                item?.trackInfo?.id || item?.trackId,
+                item
+            ]).filter(([id]) => id));
+            const cloudOffsetsById = new Map(cloudTimeAdjustments.map(item => [
+                item?.trackInfo?.id || item?.trackId,
+                item
+            ]).filter(([id]) => id));
+            const cloudProvidersById = new Map(cloudProviders.map(item => [
+                item?.trackInfo?.id || item?.trackId,
+                item
+            ]).filter(([id]) => id));
+
+            // Full sync runs periodically; only write entries whose actual
+            // content differs so unchanged data does not generate repeated DB
+            // reads and writes every cycle.
+            const entriesToUpload = Object.values(mergedSavedLyrics).filter(item => {
+                if (!item?.trackInfo?.id) return false;
+                const cloud = cloudLyricsById.get(item.trackInfo.id);
+                return !cloud || JSON.stringify(item.lyrics) !== JSON.stringify(cloud.lyrics || cloud.lyricsContent) ||
+                    item.lyricsType !== cloud.lyricsType;
+            });
+            const offsetsToUpload = Object.values(mergedOffsets).filter(item => {
+                if (!item?.trackInfo?.id) return false;
+                const cloud = cloudOffsetsById.get(item.trackInfo.id);
+                return !cloud || item.timeOffset !== (cloud.timeOffset ?? cloud.offset);
+            });
+            const providersToUpload = Object.values(mergedProviders).filter(item => {
+                if (!item?.trackInfo?.id || !(item.provider || item.source)) return false;
+                const cloud = cloudProvidersById.get(item.trackInfo.id);
+                return !cloud || (item.provider || item.source) !== (cloud.provider || cloud.source);
+            });
             const totalToUpload = entriesToUpload.length + offsetsToUpload.length + providersToUpload.length;
             this.log(`📤 開始上傳合併後的數據到雲端: 共 ${totalToUpload} 項`);
             if (!silent) this.showSyncProgress(0, totalToUpload, '正在上傳合併數據...');

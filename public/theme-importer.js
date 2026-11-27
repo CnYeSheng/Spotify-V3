@@ -31,15 +31,21 @@
     // Map the Better Lyrics lyric selectors onto this app's lyric markup.
     return css
       .replace(/^\s*\/\/[^\r\n]*/gm, '')
-      .replace(/\.blyrics-container/g, ':is(#lyrics-container, .lyrics-content)')
+      .replace(/#blyrics-wrapper/g, ':is(.lyrics-container, body)')
+      .replace(/\.blyrics-container/g, ':is(#lyrics-content, #lyrics-container, .lyrics-content)')
       .replace(/\.blyrics--line/g, '.lyrics-line')
       .replace(/\.blyrics--active/g, '.active')
       .replace(/\.blyrics--animating/g, '.active')
       .replace(/\.blyrics--word/g, '.lyric-word')
+      .replace(/\.blyrics--translated/g, '.lyrics-translation')
+      .replace(/\.blyrics--romanized/g, '.lyrics-romanized')
       .replace(/--blyrics-lyric-active-color/g, '--text')
       .replace(/--blyrics-lyric-inactive-color/g, '--text-dim')
       .replace(/--blyrics-font-size/g, '--imported-lyrics-font-size')
-      .replace(/--blyrics-padding/g, '--imported-lyrics-padding');
+      .replace(/--blyrics-padding/g, '--imported-lyrics-padding')
+      .replace(/:root/g, '.lyrics-container')
+      .replace(/(^|\n)(\s*)\*\s*\{/g, '$1$2.lyrics-container, $2.lyrics-container * {')
+      .replace(/(^|[,{]\s*)body(?=\s*[,:{])/g, '$1.lyrics-container');
   }
 
   async function fetchTheme(repository) {
@@ -52,18 +58,39 @@
     const cssUrl = `https://raw.githubusercontent.com/${repository.owner}/${repository.repo}/${encodedBranch}/style.rics`;
     const cssResponse = await fetch(cssUrl);
     if (!cssResponse.ok) throw new Error('此專案找不到 style.rics，請確認它是 Better Lyrics 主題');
-    const css = await cssResponse.text();
-    if (!css.trim() || css.length > 1024 * 1024) throw new Error('主題樣式為空或超過 1 MB');
+    const source = await cssResponse.text();
+    if (!source.trim() || source.length > 1024 * 1024) throw new Error('主題樣式為空或超過 1 MB');
+    const compileResponse = await fetch('/api/themes/compile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source })
+    });
+    const compileData = await compileResponse.json().catch(() => ({}));
+    if (!compileResponse.ok) {
+      const detail = compileData.details?.[0];
+      throw new Error(detail ? `主題編譯失敗：${detail}` : (compileData.error || '主題編譯失敗'));
+    }
     let title = repository.repo;
     try {
       const metaResponse = await fetch(`https://raw.githubusercontent.com/${repository.owner}/${repository.repo}/${encodedBranch}/metadata.json`);
       if (metaResponse.ok) title = (await metaResponse.json()).title || title;
     } catch { /* Metadata is optional. */ }
-    return { css: adaptThemeCss(css), title, url: `https://github.com/${repository.owner}/${repository.repo}` };
+    return {
+      css: compileData.css,
+      fallbackCss: adaptThemeCss(compileData.css),
+      title,
+      url: `https://github.com/${repository.owner}/${repository.repo}`
+    };
   }
 
   function apply(theme) {
-    style.textContent = theme.css;
+    const lyricsView = document.getElementById('lyrics-content');
+    if (lyricsView?.matches('braccato-lyrics')) {
+      lyricsView.theme = theme.css;
+      style.textContent = '';
+    } else {
+      style.textContent = theme.fallbackCss || adaptThemeCss(theme.css || '');
+    }
     document.documentElement.dataset.lyricsTheme = 'custom';
     input.value = theme.url;
   }
@@ -90,6 +117,8 @@
 
   document.getElementById('theme-reset').addEventListener('click', () => {
     style.textContent = '';
+    const lyricsView = document.getElementById('lyrics-content');
+    if (lyricsView?.matches('braccato-lyrics')) lyricsView.theme = '';
     input.value = '';
     document.documentElement.removeAttribute('data-lyrics-theme');
     localStorage.removeItem(STORAGE_KEY);

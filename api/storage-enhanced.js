@@ -15,6 +15,12 @@ class EnhancedStorage {
 
         this.initialized = false;
 
+        this.localFilePath = path.join(__dirname, '..', 'lyrics-storage.json');
+
+        this.localData = {};
+
+        this.localDataWriteQueue = Promise.resolve();
+
     }
 
 
@@ -288,6 +294,19 @@ class EnhancedStorage {
 
         this.initialized = true;
 
+    }
+
+    async saveLocalData() {
+        if (!this.localFilePath) {
+            this.localFilePath = path.join(__dirname, '..', 'lyrics-storage.json');
+        }
+        if (!this.localData) this.localData = {};
+
+        const snapshot = JSON.stringify(this.localData, null, 2);
+        this.localDataWriteQueue = this.localDataWriteQueue
+            .catch(() => {})
+            .then(() => fs.promises.writeFile(this.localFilePath, snapshot, 'utf8'));
+        await this.localDataWriteQueue;
     }
 
 
@@ -659,11 +678,7 @@ class EnhancedStorage {
 
                 // Async save to file
 
-                fs.writeFile(this.localFilePath, JSON.stringify(this.localData, null, 2), (err) => {
-
-                    if (err) console.error('❌ Failed to save to local JSON:', err);
-
-                });
+                await this.saveLocalData();
 
             }
 

@@ -1,5 +1,5 @@
 const CACHE_NAME = 'spotify-lyrics-player-v2';
-const STATIC_CACHE = 'static-v2';
+const STATIC_CACHE = 'static-v4';
 const DYNAMIC_CACHE = 'dynamic-v2';
 
 // 需要快取的靜態資源
@@ -18,6 +18,7 @@ const STATIC_ASSETS = [
   '/image.html',
   '/styles.css',
   '/script.js',
+  '/js/modules/enhanced-lyrics-parser.js',
   '/spotify-web-player.js',
   '/spotify-player-manager.js',
   '/lyrics-manager.js',
