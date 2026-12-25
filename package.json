@@ -24,6 +24,7 @@
     "redis": "^5.10.0",
     "rics": "^0.3.22",
     "sharp": "^0.35.3",
+    "ws": "^8.23.4",
     "youtubei.js": "^18.0.0"
   },
   "devDependencies": {

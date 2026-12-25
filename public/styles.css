@@ -3070,6 +3070,39 @@ body {
     margin: 20px 0;
 }
 
+.device-hint {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 8px 0 14px;
+}
+
+.soloist-launch-form {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.soloist-launch-form[hidden] {
+    display: none;
+}
+
+.soloist-launch-form input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    color: var(--text-primary);
+    background: var(--glass-background);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.soloist-launch-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
 .device-item {
     display: flex;
     align-items: center;

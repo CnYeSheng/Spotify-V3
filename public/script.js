@@ -153,6 +153,8 @@ class SpotifyLyricsPlayer {
         };
 
         this.currentTrack = null;
+        this.isSoloistActive = false;
+        this.soloistPollTimer = null;
         this.lyrics = [];
         this.lyricsType = 'plain';
         this.currentLyricIndex = 0;
@@ -2199,6 +2201,23 @@ class SpotifyLyricsPlayer {
         this.devicesBtn?.addEventListener('click', () => {
             this.showDevicesModal();
         });
+        document.getElementById('soloist-connect-btn')?.addEventListener('click', () => {
+            this.toggleSoloistConnection();
+        });
+        document.getElementById('soloist-launch-open')?.addEventListener('click', () => {
+            const form = document.getElementById('soloist-launch-form');
+            if (form) form.hidden = !form.hidden;
+            if (form && !form.hidden) document.getElementById('soloist-api-key')?.focus();
+        });
+        document.getElementById('soloist-launch-cancel')?.addEventListener('click', () => {
+            const form = document.getElementById('soloist-launch-form');
+            if (form) form.hidden = true;
+            const keyInput = document.getElementById('soloist-api-key');
+            if (keyInput) keyInput.value = '';
+        });
+        document.getElementById('soloist-launch-submit')?.addEventListener('click', () => {
+            this.startSoloistFromPage();
+        });
 
         // 音樂搜尋按鈕
         this.musicSearchBtn = document.getElementById('music-search-btn');
@@ -3945,6 +3964,10 @@ class SpotifyLyricsPlayer {
 
     async checkCurrentTrack() {
         this.log('🔎 開始執行 checkCurrentTrack()');
+        if (this.isSoloistActive) {
+            await this.refreshSoloistState();
+            return;
+        }
         // 防止重複請求
         if (this.isCheckingTrack) {
             this.log('⚠️ 重複請求，直接返回');
@@ -4424,8 +4447,12 @@ class SpotifyLyricsPlayer {
         // 並行獲取下一首歌曲的信息
         this.nextSongData = null;
 
+        // Soloist's state snapshot does not include the queue; skip the Spotify
+        // REST fallback while it is the active state source.
+        if (data._soloist) {
+            this.nextSongData = null;
         // ✨ 優化：直接從 data.queue 中獲取下一首歌曲信息，避免額外的 API 請求
-        if (data.queue && data.queue.length > 0) {
+        } else if (data.queue && data.queue.length > 0) {
             this.nextSongData = data.queue[0];
             this.log('🎵 已從當前軌道數據中獲取下一首歌曲信息');
             this.scheduleNextSongPreview();
@@ -5059,11 +5086,11 @@ class SpotifyLyricsPlayer {
             if (data.success && data.lyrics && Array.isArray(data.lyrics) && data.lyrics.length > 0) {
                 // ✨ 核心優化：標準化與清理歌詞數據
                 const sanitizedLyrics = data.lyrics.map(line => {
-                    let processedLine = { ...line };
+                    let processedLine = line && typeof line === 'object' ? { ...line } : { text: line };
 
                     // 1. 清理主文本中的標籤 (處理轉義和原始符號)
-                    if (typeof processedLine.text === 'string') {
-                        processedLine.text = processedLine.text.replace(/<[^>]*>/g, '').trim();
+                    if (processedLine.text !== undefined) {
+                        processedLine.text = this.normalizeLyricText(processedLine.text);
                     }
 
                     // 2. 處理逐字數據 (相容 start/end 或 time/duration)
@@ -5085,15 +5112,13 @@ class SpotifyLyricsPlayer {
                             }
 
                             // 清理單個字的標籤
-                            if (typeof word.text === 'string') {
-                                word.text = word.text.replace(/<[^>]*>/g, '');
-                            }
+                            if (word.text !== undefined) word.text = this.normalizeLyricText(word.text);
                             return word;
                         });
 
                         // 如果 text 為空或包含未清理標籤，重新從 words 構建純淨文本
                         if (!processedLine.text || processedLine.text.includes('<') || processedLine.text.includes('\u003C')) {
-                            processedLine.text = processedLine.words.map(w => w.text).join('').trim();
+                            processedLine.text = this.normalizeLyricText(processedLine.words.map(w => w.text).join(''));
                         }
                     }
 
@@ -5207,21 +5232,48 @@ class SpotifyLyricsPlayer {
         return normalCount >= text.length * 0.5;
     }
 
+    normalizeLyricText(value) {
+        const flatten = (item) => {
+            if (typeof item === 'string' || typeof item === 'number') return String(item);
+            if (Array.isArray(item)) return item.map(flatten).join('');
+            if (!item || typeof item !== 'object') return '';
+            if (typeof item.tx === 'string') return item.tx;
+            if (Array.isArray(item.c)) return item.c.map(flatten).join('');
+            if (item.text !== undefined) return flatten(item.text);
+            return '';
+        };
+
+        let text = flatten(value);
+        const trimmed = text.trim();
+        if (/^(?:\{|\[)/.test(trimmed)) {
+            try {
+                const parsed = JSON.parse(trimmed);
+                if (parsed && typeof parsed === 'object') text = flatten(parsed);
+            } catch { /* Keep ordinary lyric text unchanged. */ }
+        }
+
+        text = text.replace(/\\u003C/g, '<').replace(/\\u003E/g, '>').replace(/<[^>]*>/g, '').trim();
+        if (typeof EnhancedLyricsParser !== 'undefined' && text) {
+            text = new EnhancedLyricsParser().normalizeContent(text).trim();
+        }
+        const instrumentalNotice = text
+            .replace(/^\[\s*\d{1,2}:\d{2}(?:[.:]\d{1,3})?\s*\]\s*/, '')
+            .replace(/[\s，。,.!！、:：]/g, '');
+        if (/^(?:(?:此|本|該)?歌曲)?(?:為|是)?(?:沒有填詞的?|没有填词的?)?(?:純音樂|纯音乐|純伴奏|纯伴奏)(?:請您?欣賞|请您?欣赏)?$/.test(instrumentalNotice)) {
+            return '';
+        }
+        return text;
+    }
+
     // ✨ 新增：全局歌詞數據標準化工具
     standardizeLyrics(lyrics) {
         if (!Array.isArray(lyrics)) return [];
 
         return lyrics.map(line => {
-            let processedLine = { ...line };
+            let processedLine = line && typeof line === 'object' ? { ...line } : { text: line };
 
             // 1. 強力清洗文本中的所有標籤 (含 unicode 轉義)
-            if (typeof processedLine.text === 'string') {
-                processedLine.text = processedLine.text
-                    .replace(/\\u003C/g, '<')
-                    .replace(/\\u003E/g, '>')
-                    .replace(/<[^>]*>/g, '')
-                    .trim();
-            }
+            if (processedLine.text !== undefined) processedLine.text = this.normalizeLyricText(processedLine.text);
 
             // 2. 標準化逐字數據
             if (processedLine.words && Array.isArray(processedLine.words)) {
@@ -5245,23 +5297,18 @@ class SpotifyLyricsPlayer {
                     }
 
                     // 清洗字詞文本
-                    if (typeof word.text === 'string') {
-                        word.text = word.text
-                            .replace(/\\u003C/g, '<')
-                            .replace(/\\u003E/g, '>')
-                            .replace(/<[^>]*>/g, '');
-                    }
+                    if (word.text !== undefined) word.text = this.normalizeLyricText(word.text);
                     return word;
                 });
 
                 // 如果文字欄位異常，重新構建文字
                 if (!processedLine.text || processedLine.text.includes('<')) {
-                    processedLine.text = processedLine.words.map(w => w.text).join('').trim();
+                    processedLine.text = this.normalizeLyricText(processedLine.words.map(w => w.text).join(''));
                 }
             }
 
             return processedLine;
-        });
+        }).filter(line => line.text || line.words?.some(word => word.text));
     }
 
     showLyricsPlaceholder(text) {
@@ -5279,6 +5326,8 @@ class SpotifyLyricsPlayer {
 
     displayLyrics() {
         if (!this.lyrics || this.lyrics.length === 0) return;
+        this.lyrics = this.standardizeLyrics(this.lyrics);
+        if (!this.lyrics.length) return;
 
         if (this.lyricsContent?.matches('braccato-lyrics')) {
             const trackDuration = Math.max(0, Number(this.currentTrack?.duration) || 0);
@@ -5314,7 +5363,6 @@ class SpotifyLyricsPlayer {
         this._lastScrolledIndex = -1;
 
         // ? 新的合並邏輯：統一接納列表或字符串
-        this.lyrics = this.standardizeLyrics(this.lyrics);
         const hasRichLyrics = this.lyrics.some(line => line.agent || line.groupId);
         this.lyricsContent.dataset.richLyrics = hasRichLyrics ? 'true' : 'false';
         this.lyricsContent.dataset.sync = this.lyrics.some(line => line.words?.length)
@@ -6985,6 +7033,14 @@ updateMediaSessionPosition() {
     const currentIsPlaying = this.currentTrack.isPlaying;
     const newPlayingState = !currentIsPlaying;
 
+    if (this.isSoloistActive) {
+        this.currentTrack.isPlaying = newPlayingState;
+        this.updatePlayButtonState(newPlayingState);
+        try { await this.sendSoloistCommand(currentIsPlaying ? 'pause' : 'play'); }
+        catch (error) { this.showErrorMessage(error.message); }
+        return;
+    }
+
     // 立即更新本地狀態和UI
     this.currentTrack.isPlaying = newPlayingState;
     this.updatePlayButtonState(newPlayingState);
@@ -7181,6 +7237,12 @@ handlePrevious() {
     async sendPreviousRequest() {
     this.recordUserAction();
 
+    if (this.isSoloistActive) {
+        try { await this.sendSoloistCommand('skip_prev'); }
+        catch (error) { this.showErrorMessage(error.message); }
+        return;
+    }
+
     // 使用 Web Playback SDK（如果可用）
     if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
         try {
@@ -7232,6 +7294,12 @@ handleNext() {
     async sendNextRequest() {
     this.recordUserAction();
 
+    if (this.isSoloistActive) {
+        try { await this.sendSoloistCommand('skip_next'); }
+        catch (error) { this.showErrorMessage(error.message); }
+        return;
+    }
+
     // 使用 Web Playback SDK（如果可用）
     if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
         try {
@@ -7282,6 +7350,11 @@ handleVolumeChange(volume) {
 }
 
     async sendVolumeRequest(volume) {
+    if (this.isSoloistActive) {
+        try { await this.sendSoloistCommand('set_volume', { volume }); }
+        catch (error) { this.showErrorMessage(error.message); }
+        return;
+    }
     // 使用 Web Playback SDK（如果可用）
     if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
         try {
@@ -7327,6 +7400,11 @@ setVolume(volume) {
 }
 
     async sendSetVolumeRequest(volume) {
+    if (this.isSoloistActive) {
+        try { await this.sendSoloistCommand('set_volume', { volume }); }
+        catch (error) { this.showErrorMessage(error.message); }
+        return;
+    }
     // 使用 Web Playback SDK（如果可用）
     if (this.isWebPlayerActive && window.spotifyWebPlayer?.player) {
         try {
@@ -7363,6 +7441,12 @@ setVolume(volume) {
 
 seekTo(positionMs) {
     if (!this.currentTrack) return;
+
+    if (this.isSoloistActive) {
+        this.sendSoloistCommand('seek', { position_ms: Math.max(0, Math.round(positionMs)) })
+            .catch(error => this.showErrorMessage(error.message));
+        return;
+    }
 
     // 只有當 Web Player 是當前播放設備時才用 SDK seek
     const isWebDeviceActive = this.isWebPlayerActive &&
@@ -7419,6 +7503,11 @@ toggleShuffle() {
         this.shuffleState = newState;
         this.updateShuffleButton();
 
+        if (this.isSoloistActive) {
+            await this.sendSoloistCommand('set_shuffle', { enabled: newState });
+            return;
+        }
+
         const response = await fetch('/api/playback/shuffle', {
             method: 'POST',
             headers: {
@@ -7469,6 +7558,12 @@ toggleRepeat() {
 
         this.repeatState = newState;
         this.updateRepeatButton();
+
+        if (this.isSoloistActive) {
+            await this.sendSoloistCommand('set_repeat_context', { enabled: newState === 'context' });
+            await this.sendSoloistCommand('set_repeat_track', { enabled: newState === 'track' });
+            return;
+        }
 
         const response = await fetch('/api/playback/repeat', {
             method: 'POST',
@@ -8439,8 +8534,132 @@ displayPlaylist(tracks) {
     }
 }
 
+    async sendSoloistCommand(command, fields = {}) {
+        const response = await fetch(`${this.apiBase}/api/soloist/command`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+            body: JSON.stringify({ command, ...fields })
+        });
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || 'Soloist command failed');
+        }
+        return response.json();
+    }
+
+    async startSoloistFromPage() {
+        const nameInput = document.getElementById('soloist-device-name');
+        const keyInput = document.getElementById('soloist-api-key');
+        const submitButton = document.getElementById('soloist-launch-submit');
+        const deviceName = nameInput?.value.trim() || '';
+        const apiKey = keyInput?.value.trim() || '';
+        if (!deviceName || !apiKey) {
+            this.showErrorMessage('請輸入 Soloist 裝置名稱和 API key');
+            return;
+        }
+
+        if (submitButton) submitButton.disabled = true;
+        try {
+            const response = await fetch(`${this.apiBase}/api/soloist/start`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Session-Id': this.sessionId },
+                body: JSON.stringify({ deviceName, apiKey })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || '無法啟動 Soloist');
+            const form = document.getElementById('soloist-launch-form');
+            if (form) form.hidden = true;
+            this.showSuccessMessage('Soloist 已啟動。請在 Spotify App 配對裝置，再按「連接本機 Soloist」。');
+        } catch (error) {
+            this.showErrorMessage(error.message);
+        } finally {
+            if (keyInput) keyInput.value = '';
+            if (submitButton) submitButton.disabled = false;
+        }
+    }
+
+    async toggleSoloistConnection() {
+        const button = document.getElementById('soloist-connect-btn');
+        try {
+            if (this.isSoloistActive) {
+                await this.sendSoloistCommand('deactivate');
+                this.isSoloistActive = false;
+                clearInterval(this.soloistPollTimer);
+                this.soloistPollTimer = null;
+                if (button) button.textContent = '連接本機 Soloist';
+                this.showSuccessMessage('已停止從 Soloist 同步');
+                return;
+            }
+
+            const response = await fetch(`${this.apiBase}/api/soloist/state`, {
+                headers: { 'X-Session-Id': this.sessionId }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || '請先登入 Spotify');
+            if (!data.connected || !data.auth?.logged_in) {
+                throw new Error('找不到已配對的 Soloist。請用 --ws 127.0.0.1:0 啟動，並從 Spotify App 配對。');
+            }
+
+            await this.sendSoloistCommand('activate');
+            this.soloistDeviceName = data.auth.device_name || 'Spotify Soloist';
+            this.isSoloistActive = true;
+            if (button) button.textContent = '停止 Soloist 同步';
+            await this.refreshSoloistState(data);
+            this.soloistPollTimer = setInterval(() => this.refreshSoloistState(), 1200);
+            this.devicesModal.style.display = 'none';
+            this.showSuccessMessage('已連接 Spotify Soloist');
+        } catch (error) {
+            this.showErrorMessage(error.message);
+        }
+    }
+
+    async refreshSoloistState(initial = null) {
+        if (!this.isSoloistActive && !initial) return;
+        try {
+            const data = initial || await fetch(`${this.apiBase}/api/soloist/state`, {
+                headers: { 'X-Session-Id': this.sessionId }
+            }).then(response => response.json());
+            if (!data.connected || !data.state?.item) return;
+            const state = data.state;
+            const item = state.item;
+            const details = item.decorations || {};
+            const albumEntity = details.parent?.entity?.decorations || {};
+            const uri = item.uri || '';
+            const track = {
+                id: uri.split(':').pop(),
+                uri,
+                name: details.identity?.name || '未知歌曲',
+                artist: (details.creators || []).map(creator => creator.entity?.decorations?.identity?.name).filter(Boolean).join(', '),
+                album: details.parent?.entity?.decorations?.identity?.name || '',
+                image: (details.visual_identity?.cover || albumEntity.visual_identity?.cover || []).find(cover => cover?.url)?.url || '',
+                images: (details.visual_identity?.cover || albumEntity.visual_identity?.cover || []).map(cover => ({ url: cover.url })),
+                duration: details.playback?.duration_ms || 0,
+                progress: state.position?.position_ms || 0,
+                isPlaying: state.status === 'playing' || state.status === 'buffering',
+                device: { name: data.auth?.device_name || 'Spotify Soloist' },
+                is_premium: this.isPremium,
+                _soloist: true
+            };
+            if (state.options) {
+                this.shuffleState = Boolean(state.options.shuffle);
+                this.repeatState = state.options.repeat || 'off';
+                this.updateShuffleButton();
+                this.updateRepeatButton();
+            }
+            if (Number.isFinite(state.volume)) {
+                if (this.volumeSlider) this.volumeSlider.value = state.volume;
+                if (this.volumeValue) this.volumeValue.textContent = `${state.volume}%`;
+            }
+            if (track.id) this.processTrackData(track);
+        } catch (error) {
+            this.log(`Soloist 狀態同步失敗: ${error.message}`);
+        }
+    }
+
     async showDevicesModal() {
     this.devicesModal.style.display = 'flex';
+    const soloistButton = document.getElementById('soloist-connect-btn');
+    if (soloistButton) soloistButton.textContent = this.isSoloistActive ? '停止 Soloist 同步' : '連接本機 Soloist';
     this.devicesContent.innerHTML = '<div class="loading">載入中...</div>';
 
     try {
@@ -8511,17 +8730,24 @@ displayDevices(devices) {
         return;
     }
 
-    const devicesHTML = allDevices.map(device => `
-            <div class="device-item ${device.is_active ? 'active' : ''}" data-device-id="${device.id}">
+    const devicesHTML = allDevices.map(device => {
+        // Spotify Soloist registers as a Spotify Connect device. Keep using the
+        // standard transfer endpoint, but make the device easy to recognize.
+        const isSoloist = /soloist/i.test(`${device.name || ''} ${device.model || ''}`) ||
+            Boolean(this.soloistDeviceName && device.name === this.soloistDeviceName);
+        const displayName = device.name;
+        return `
+            <div class="device-item ${device.is_active ? 'active' : ''} ${isSoloist ? 'soloist-device' : ''}" data-device-id="${this.escapeHtml(device.id)}">
                 <div class="device-icon">
-                    ${this.getDeviceIcon(device.type)}
+                    ${isSoloist ? '🎧' : this.getDeviceIcon(device.type)}
                 </div>
                 <div class="device-info-modal">
-                    <div class="device-name">${this.escapeHtml(device.name)}</div>
-                    <div class="device-type">${this.escapeHtml(device.type)} ${device.volume_percent !== null ? `• ${device.volume_percent}%` : ''}</div>
+                    <div class="device-name">${this.escapeHtml(displayName)}</div>
+                    <div class="device-type">${isSoloist ? 'Spotify Soloist · ' : ''}${this.escapeHtml(device.type || 'Unknown')} ${device.volume_percent !== null && device.volume_percent !== undefined ? `• ${device.volume_percent}%` : ''}</div>
                 </div>
             </div>
-        `).join('');
+        `;
+    }).join('');
 
     this.devicesContent.innerHTML = devicesHTML;
 
@@ -8529,6 +8755,12 @@ displayDevices(devices) {
         item.addEventListener('click', (e) => {
             e.stopPropagation();
             const deviceId = item.dataset.deviceId;
+                const device = allDevices.find(candidate => candidate.id === deviceId);
+                if (device && (/soloist/i.test(`${device.name || ''} ${device.model || ''}`) ||
+                    (this.soloistDeviceName && device.name === this.soloistDeviceName))) {
+                    this.toggleSoloistConnection();
+                    return;
+                }
             this.showSuccessMessage('正在切換設備...');
             this.transferPlayback(deviceId);
         });
@@ -8554,6 +8786,13 @@ getDeviceIcon(type) {
     if (!this.isPremium) {
         this.showPremiumRequiredMessage('設備投放功能需要 Spotify Premium');
         return;
+    }
+
+    if (this.isSoloistActive) {
+        try { await this.sendSoloistCommand('deactivate'); } catch (error) { this.log(error.message); }
+        this.isSoloistActive = false;
+        clearInterval(this.soloistPollTimer);
+        this.soloistPollTimer = null;
     }
 
     this.log(`🔄 嘗試切換到設備: ${deviceId}`);

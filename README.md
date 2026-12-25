@@ -6,6 +6,7 @@
 
 ### 核心播放功能
 - Spotify Web Playback SDK 整合，瀏覽器直接播放音樂
+- Spotify Soloist 本機整合：同步播放狀態並控制播放、切歌、音量、進度、隨機與循環
 - 完整播放控制：播放/暫停、上一首/下一首、音量、隨機、重複
 - 進度條拖曳跳轉
 - 播放清單瀏覽與播放
@@ -144,6 +145,17 @@ npm start
 | GET | `/api/force-relogin` | 強制重新登入 |
 
 ### 播放控制
+
+#### Spotify Soloist
+
+播放器伺服器需與 Soloist 執行於同一台電腦。先設定 Soloist 執行檔位置，再啟動播放器伺服器：
+
+```powershell
+$env:SOLOIST_EXECUTABLE_PATH = (Resolve-Path ".\soloist.exe").Path
+npm start
+```
+
+在播放器的「投放設備」視窗選擇「啟動 Soloist」，輸入裝置名稱與 API key。啟動後，在 Spotify App 配對此裝置，再回到播放器按「連接本機 Soloist」。API key 不會存入播放器設定；Spotify Soloist 要求以命令列參數接收 key，因此啟動期間可能會出現在本機程序資訊中。若使用自訂資料目錄，請在啟動伺服器前設定 `SOLOIST_DATA_DIR`。橋接會讀取 Soloist 資料目錄中的 `ws.addr` 和 `ws.port`。
 
 | 方法 | 路徑 | 說明 |
 |------|------|------|

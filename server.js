@@ -3,12 +3,14 @@ const express = require('express');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { spawn } = require('child_process');
 const cors = require('cors');
 const axios = require('axios');
 const { compileWithDetails: compileRics } = require('rics');
 const KVStorageManager = require('./api/kv-storage');
 const EnhancedStorage = require('./api/storage-enhanced');
 const musicDownload = require('./api/music-download');
+const soloistBridge = require('./api/soloist-bridge');
 const logger = require('./utils/logger');
 const monitor = require('./utils/monitor');
 require('dotenv').config();
@@ -2947,6 +2949,96 @@ app.get('/api/devices', async (req, res) => {
             details: error.response?.data?.error?.message || error.message
         });
     }
+});
+
+// Local Spotify Soloist bridge. The bridge reads Soloist's loopback-only
+// runtime endpoint files and never accepts a WebSocket URL from the browser.
+app.post('/api/soloist/start', async (req, res) => {
+    if (!await getUserSession(req)) return res.status(401).json({ error: 'Not authenticated' });
+
+    const remoteAddress = req.socket.remoteAddress || '';
+    const localAddress = remoteAddress === '::1' || remoteAddress === '::ffff:127.0.0.1' || /^127\./.test(remoteAddress);
+    const localHost = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(req.hostname);
+    let localOrigin = false;
+    try {
+        const origin = new URL(req.get('origin'));
+        localOrigin = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
+    } catch { /* Missing or invalid Origin is rejected for this process-launch route. */ }
+    if (!localAddress || !localHost || !localOrigin) {
+        return res.status(403).json({ error: '從本機播放器開啟此功能，才能啟動 Soloist。' });
+    }
+
+    const executablePath = process.env.SOLOIST_EXECUTABLE_PATH;
+    const deviceName = typeof req.body?.deviceName === 'string' ? req.body.deviceName.trim() : '';
+    const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+    if (!executablePath || !path.isAbsolute(executablePath)) {
+        return res.status(503).json({ error: '伺服器尚未設定 SOLOIST_EXECUTABLE_PATH。' });
+    }
+    if (!deviceName || deviceName.length > 80) {
+        return res.status(400).json({ error: '請輸入 1 到 80 個字元的 Soloist 裝置名稱。' });
+    }
+    if (!apiKey || apiKey.length > 4096) {
+        return res.status(400).json({ error: '請輸入有效的 Soloist API key。' });
+    }
+
+    try {
+        const executable = await fs.promises.stat(executablePath);
+        if (!executable.isFile()) return res.status(400).json({ error: '設定的 Soloist 路徑不是檔案。' });
+        const child = spawn(executablePath, [
+            '--device-name', deviceName,
+            '--api-key', apiKey,
+            '--ws', '127.0.0.1:0'
+        ], {
+            cwd: path.dirname(executablePath),
+            detached: true,
+            windowsHide: true,
+            stdio: 'ignore'
+        });
+        await new Promise((resolve, reject) => {
+            child.once('spawn', resolve);
+            child.once('error', reject);
+        });
+        child.unref();
+        return res.json({ success: true, deviceName });
+    } catch (error) {
+        console.error('Failed to start Spotify Soloist:', error.message);
+        return res.status(500).json({ error: '無法啟動 Soloist。請確認執行檔路徑與權限。' });
+    }
+});
+
+app.get('/api/soloist/state', async (req, res) => {
+    if (!await getUserSession(req)) return res.status(401).json({ error: 'Not authenticated' });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await soloistBridge.getState());
+});
+
+app.post('/api/soloist/command', async (req, res) => {
+    if (!await getUserSession(req)) return res.status(401).json({ error: 'Not authenticated' });
+    const { command } = req.body || {};
+    if (typeof command !== 'string') return res.status(400).json({ error: 'Missing command' });
+    const input = req.body || {};
+    let fields = {};
+    if (command === 'seek') {
+        if (!Number.isFinite(input.position_ms) || input.position_ms < 0) return res.status(400).json({ error: 'Invalid position_ms' });
+        fields = { position_ms: input.position_ms };
+    } else if (command === 'set_volume') {
+        if (!Number.isFinite(input.volume) || input.volume < 0 || input.volume > 100) return res.status(400).json({ error: 'Invalid volume' });
+        fields = { volume: input.volume };
+    } else if (command === 'set_shuffle' || command === 'set_repeat_context' || command === 'set_repeat_track') {
+        if (typeof input.enabled !== 'boolean') return res.status(400).json({ error: 'Invalid enabled value' });
+        fields = { enabled: input.enabled };
+    } else if (command === 'play' || command === 'add_to_queue') {
+        if (command === 'add_to_queue' && input.uri === undefined) return res.status(400).json({ error: 'Missing Spotify URI' });
+        if (input.uri !== undefined && (typeof input.uri !== 'string' || !/^spotify:(track|album|playlist|episode|show):[A-Za-z0-9]+$/.test(input.uri))) {
+            return res.status(400).json({ error: 'Invalid Spotify URI' });
+        }
+        if (input.uri !== undefined) fields = { uri: input.uri };
+    }
+    const knownCommands = new Set(['activate', 'deactivate', 'play', 'pause', 'skip_next', 'skip_prev', 'seek', 'set_volume', 'set_shuffle', 'set_repeat_context', 'set_repeat_track', 'add_to_queue']);
+    if (!knownCommands.has(command)) return res.status(400).json({ error: 'Unsupported command' });
+    const accepted = await soloistBridge.command(command, fields);
+    if (!accepted) return res.status(503).json({ error: 'Soloist is unavailable or not paired. Start it with --ws 127.0.0.1:0 and pair it in Spotify.' });
+    res.json({ success: true });
 });
 
 // Get user playlists

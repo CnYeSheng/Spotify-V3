@@ -436,6 +436,20 @@
     <div id="devices-modal" class="modal" style="display: none;">
         <div class="modal-content">
             <h3>選擇播放設備</h3>
+            <p class="device-hint">播放器伺服器需與 Soloist 在同一台電腦。請以 --ws 127.0.0.1:0 啟動 Soloist，再從 Spotify App 配對。</p>
+            <button id="soloist-launch-open" class="close-btn" type="button">啟動 Soloist…</button>
+            <div id="soloist-launch-form" class="soloist-launch-form" hidden>
+                <label for="soloist-device-name">裝置名稱</label>
+                <input id="soloist-device-name" type="text" value="Web Soloist" maxlength="80" autocomplete="off">
+                <label for="soloist-api-key">Spotify Soloist API key</label>
+                <input id="soloist-api-key" type="password" autocomplete="new-password" spellcheck="false">
+                <div class="soloist-launch-actions">
+                    <button id="soloist-launch-cancel" class="close-btn" type="button">取消</button>
+                    <button id="soloist-launch-submit" class="close-btn" type="button">啟動</button>
+                </div>
+                <p class="device-hint">API key 只用於這次啟動，不會存入播放器設定。啟動後請在 Spotify App 配對此裝置。</p>
+            </div>
+            <button id="soloist-connect-btn" class="close-btn" type="button">連接本機 Soloist</button>
             <div id="devices-content" class="devices-content">
                 <div class="loading">載入中...</div>
             </div>
