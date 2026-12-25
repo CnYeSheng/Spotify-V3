@@ -5857,3 +5857,231 @@ braccato-lyrics.lyrics-content {
     overflow-x: hidden;
     overflow-y: auto;
 }
+
+/* ============================================================
+   主題系統（themes.js + theme-manager.js）
+   附加於檔尾：變數別名預設值、背景層、歌詞動畫、主題面板 UI、
+   淺色模式可讀性覆蓋。不改既有選擇器定義。
+   ============================================================ */
+:root {
+    --bg: #121212;
+    --bg-primary: #121212;
+    --bg-secondary: #181818;
+    --bg-tertiary: #282828;
+    --surface: #181818;
+    --surface-elevated: #282828;
+    --text: #ffffff;
+    --text-dim: #b3b3b3;
+    --primary: #1db954;
+    --accent: #1ed760;
+    --accent-color: #1ed760;
+    --accent-hover: #1ed760;
+    --secondary: #535353;
+    --border: #2a2a2a;
+    --card-bg: #181818;
+    --player-bg: #121212;
+    --hover-bg: rgba(255, 255, 255, 0.08);
+    --background-hover: #282828;
+    --glass-bg: rgba(255, 255, 255, 0.1);
+    --lyrics-text: #ffffff;
+    --lyrics-highlight: #1db954;
+    --lyric-active: #ffffff;
+    --lyric-inactive: #727272;
+    --scrollbar-thumb: #535353;
+    --scrollbar-track: #181818;
+}
+
+/* 背景層：固定於所有內容之下，漸層/圖片/封面模糊皆繪於此 */
+#theme-background-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-color: var(--background-primary);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: background-image 0.6s ease, background-color 0.4s ease;
+}
+#theme-background-layer.is-cover-blur {
+    filter: blur(60px) saturate(1.4);
+    transform: scale(1.25);
+    opacity: 0.55;
+}
+body > .container { position: relative; z-index: 1; }
+
+/* 歌詞顏色吃主題變數（Better Lyrics 匯入樣式在 head 後段，仍可覆蓋） */
+.lyrics-line { color: var(--lyric-inactive); }
+.lyrics-line.current, .lyrics-line.active { color: var(--lyric-active); }
+
+/* 歌詞動畫模式（html[data-lyric-animation]） */
+html[data-lyric-animation="fade"] .lyrics-line {
+    transition: opacity 0.5s ease, color 0.5s ease;
+}
+html[data-lyric-animation="fade"] .lyrics-line:not(.current):not(.active) { opacity: 0.55; }
+html[data-lyric-animation="fade"] .lyrics-line.current,
+html[data-lyric-animation="fade"] .lyrics-line.active { opacity: 1; }
+
+html[data-lyric-animation="slide"] .lyrics-line {
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease, color 0.5s ease;
+}
+html[data-lyric-animation="slide"] .lyrics-line.current,
+html[data-lyric-animation="slide"] .lyrics-line.active { transform: translateX(14px); }
+
+html[data-lyric-animation="scale"] .lyrics-line {
+    transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.45s ease, color 0.45s ease;
+    transform-origin: left center;
+}
+html[data-lyric-animation="scale"] .lyrics-line.current,
+html[data-lyric-animation="scale"] .lyrics-line.active { transform: scale(1.06); }
+
+html[data-lyric-animation="glow"] .lyrics-line {
+    transition: text-shadow 0.5s ease, color 0.5s ease, opacity 0.5s ease;
+}
+html[data-lyric-animation="glow"] .lyrics-line.current,
+html[data-lyric-animation="glow"] .lyrics-line.active {
+    text-shadow: 0 0 18px var(--primary), 0 0 42px var(--accent);
+}
+
+/* 動畫強度 */
+html[data-animation-intensity="calm"] .lyrics-line { transition-duration: 0.9s; }
+html[data-animation-intensity="calm"][data-lyric-animation="slide"] .lyrics-line.current { transform: translateX(6px); }
+html[data-animation-intensity="calm"][data-lyric-animation="scale"] .lyrics-line.current { transform: scale(1.02); }
+html[data-animation-intensity="calm"][data-lyric-animation="glow"] .lyrics-line.current {
+    text-shadow: 0 0 10px var(--primary);
+}
+html[data-animation-intensity="chaotic"][data-lyric-animation="slide"] .lyrics-line.current { transform: translateX(28px); }
+html[data-animation-intensity="chaotic"][data-lyric-animation="scale"] .lyrics-line.current { transform: scale(1.14); }
+html[data-animation-intensity="chaotic"] .lyrics-line.current,
+html[data-animation-intensity="chaotic"] .lyrics-line.active {
+    animation: themeLyricPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes themeLyricPulse {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-animation-intensity] .lyrics-line { animation: none; transition-duration: 0.01s; }
+    #theme-background-layer { transition: none; }
+}
+
+/* 淺色模式：讓寫死深色的主要面板改吃主題變數，維持可讀性 */
+html[data-theme-mode="light"] .modal-content,
+html[data-theme-mode="light"] .lyrics-controls,
+html[data-theme-mode="light"] .theme-import-panel {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border-color);
+}
+html[data-theme-mode="light"] .theme-import-panel input {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border-color: var(--border-color);
+}
+html[data-theme-mode="light"] .theme-import-panel button,
+html[data-theme-mode="light"] .lyrics-control-btn {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border-color: var(--border-color);
+}
+html[data-theme-mode="light"] .lyrics-line.current {
+    background: var(--hover-bg);
+}
+
+/* ---- 主題設定面板 UI ---- */
+.theme-system-panel {
+    position: fixed;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10001;
+    width: min(560px, calc(100vw - 32px));
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 16px 48px var(--shadow-color);
+}
+.theme-system-panel[hidden] { display: none; }
+.theme-system-panel h3 { margin: 0; font-size: 1.1rem; }
+.theme-system-panel h4 { margin: 18px 0 8px; font-size: 0.9rem; color: var(--text-secondary); }
+.theme-system-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.theme-preset-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+.theme-card {
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 10px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.theme-card:hover, .theme-card:focus-visible { transform: translateY(-2px); outline: none; }
+.theme-card.is-selected { box-shadow: 0 0 0 2px var(--primary-color); }
+.theme-card-swatches { display: flex; gap: 4px; margin-bottom: 8px; }
+.theme-card-swatch {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+}
+.theme-card-name { font-weight: 600; font-size: 0.9rem; }
+.theme-card-meta { font-size: 0.75rem; margin-top: 2px; }
+.theme-system-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.theme-system-row select,
+.theme-system-row input[type="text"],
+.theme-system-panel textarea {
+    flex: 1 1 160px;
+    min-width: 0;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-elevated);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
+}
+.theme-system-panel textarea { width: 100%; resize: vertical; box-sizing: border-box; }
+.theme-system-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-elevated);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+}
+.theme-system-btn:hover:not(:disabled) { background: var(--hover-bg); }
+.theme-system-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.theme-color-editors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+}
+.theme-color-editor {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+.theme-color-editor input[type="color"] {
+    width: 40px; height: 28px; padding: 0;
+    border: 1px solid var(--border-color); border-radius: 6px;
+    background: transparent; cursor: pointer;
+}
+.theme-system-status { margin-top: 12px; font-size: 0.85rem; color: var(--primary-color); min-height: 1.2em; }
+.theme-system-status.is-error { color: #ff6b6b; }
+@media (max-width: 520px) {
+    .theme-system-panel { left: 16px; right: 16px; width: auto; }
+}

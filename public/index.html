@@ -299,6 +299,67 @@
                             <button type="button" id="theme-close-btn">關閉</button>
                             <div class="home-theme-import-status" id="theme-import-status" role="status" aria-live="polite"></div>
                         </form>
+                        <button id="theme-system-open-btn" class="lyrics-control-btn" type="button" title="主題設定">主題</button>
+                        <section class="theme-system-panel" id="theme-system-panel" hidden aria-label="主題設定">
+                            <div class="theme-system-header">
+                                <h3>主題</h3>
+                                <button type="button" id="theme-system-close-btn" class="theme-system-btn">關閉</button>
+                            </div>
+                            <div class="theme-preset-grid" id="theme-preset-grid"></div>
+
+                            <h4>背景模式</h4>
+                            <div class="theme-system-row">
+                                <select id="theme-background-select" aria-label="背景模式">
+                                    <option value="">跟隨主題</option>
+                                    <option value="solid">純色</option>
+                                    <option value="gradient">漸層</option>
+                                    <option value="cover-blur">專輯封面模糊</option>
+                                    <option value="image">自訂圖片</option>
+                                </select>
+                            </div>
+                            <div class="theme-system-row" id="theme-background-value-wrap" hidden>
+                                <input id="theme-background-value" type="text" placeholder="linear-gradient(160deg, #000, #333)" aria-label="背景漸層或圖片網址">
+                            </div>
+
+                            <h4>歌詞動畫</h4>
+                            <div class="theme-system-row">
+                                <select id="theme-animation-select" aria-label="歌詞動畫模式">
+                                    <option value="">跟隨主題</option>
+                                    <option value="fade">淡入淡出</option>
+                                    <option value="slide">滑動</option>
+                                    <option value="scale">縮放</option>
+                                    <option value="glow">光暈</option>
+                                </select>
+                                <select id="theme-intensity-select" aria-label="動畫強度">
+                                    <option value="">強度跟隨主題</option>
+                                    <option value="calm">平靜</option>
+                                    <option value="normal">一般</option>
+                                    <option value="chaotic">狂放</option>
+                                </select>
+                            </div>
+
+                            <h4>自定義顏色（即時預覽）</h4>
+                            <div class="theme-color-editors" id="theme-color-editors"></div>
+                            <div class="theme-system-row">
+                                <input id="theme-custom-name" type="text" placeholder="自定義主題名稱" aria-label="自定義主題名稱">
+                            </div>
+                            <div class="theme-system-row theme-system-actions">
+                                <button type="button" id="theme-save-custom-btn" class="theme-system-btn">儲存自定義主題</button>
+                                <button type="button" id="theme-delete-custom-btn" class="theme-system-btn">刪除自定義主題</button>
+                                <button type="button" id="theme-system-reset-btn" class="theme-system-btn">重設</button>
+                            </div>
+
+                            <h4>匯出 / 匯入主題 JSON</h4>
+                            <textarea id="theme-json-textarea" rows="6" placeholder="貼上主題 JSON 後按「匯入 JSON」，或按「匯出下載／複製 JSON」取得目前主題" aria-label="主題 JSON"></textarea>
+                            <div class="theme-system-row theme-system-actions">
+                                <button type="button" id="theme-export-btn" class="theme-system-btn">匯出下載</button>
+                                <button type="button" id="theme-copy-btn" class="theme-system-btn">複製 JSON</button>
+                                <button type="button" id="theme-import-json-btn" class="theme-system-btn">匯入 JSON</button>
+                                <label class="theme-system-btn theme-file-label" for="theme-import-file">從檔案匯入</label>
+                                <input id="theme-import-file" type="file" accept=".json,application/json" hidden>
+                            </div>
+                            <div class="theme-system-status" id="theme-system-status" role="status" aria-live="polite"></div>
+                        </section>
                         <!-- <button id="edit-lyrics-btn" class="lyrics-control-btn" title="編輯歌詞">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
@@ -855,8 +916,9 @@
     <script src="spotify-web-player.js"></script>
     
     <!-- 新增功能模塊 -->
-    <!-- theme-manager.js 與 mobile-optimizer.js 已依需求移除：
-         styles.css 已有自己的 :root 變數與 fallback 值，不受影響 -->
+    <!-- 主題系統：themes.js（定義/驗證）須在 theme-manager.js（套用/UI）之前載入 -->
+    <script src="js/modules/themes.js"></script>
+    <script src="js/modules/theme-manager.js"></script>
     
     <script src="enhanced-session-manager.js"></script>
     <script src="js/modules/enhanced-lyrics-parser.js"></script>

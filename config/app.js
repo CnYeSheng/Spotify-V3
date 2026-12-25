@@ -17,9 +17,9 @@ module.exports = {
         redirectUri: process.env.REDIRECT_URI || `http://localhost:${process.env.PORT || 3000}/callback`
     },
 
-    // 歌詞 API 配置
+    // 歌詞：由專案內 lyrics/ 模組直連各來源，無外部歌詞 API
     lyrics: {
-        apiUrl: process.env.LYRICS_API_URL || 'https://api.lyrics.wmcc.jp.eu.org'
+        amllEnabled: process.env.AMLL_ENABLED === 'true'
     },
 
     // 速率限制配置

@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "lint": "eslint . --ext .js",
     "format": "prettier --write \"**/*.js\"",
-    "vercel-build": "echo 'Build complete'"
+    "vercel-build": "echo 'Build complete'",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@braccato/core": "^1.22.0",

@@ -318,7 +318,7 @@ docker run -p 3000:3000 --env-file .env spotify-lyrics
 | `REDIS_URL` | ❌ | Redis 連接字串 |
 | `KV_REST_API_URL` | ❌ | Vercel KV URL |
 | `KV_REST_API_TOKEN` | ❌ | Vercel KV Token |
-| `LYRICS_API_URL` | ❌ | 外部歌詞 API URL |
+| `AMLL_ENABLED` | ❌ | 啟用 AMLL TTML 逐字資料庫來源（預設關閉） |
 
 ---
 

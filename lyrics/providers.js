@@ -1,0 +1,910 @@
+'use strict';
+/**
+ * Direct lyric providers. Each provider function takes
+ *   { artist, title, album, durationSec, wbw, timeoutMs }
+ * and resolves a unified result object, or throws an Error with a
+ * human-readable message (the caller converts that to success:false).
+ *
+ * Endpoint shapes were verified against public documentation / live
+ * anonymous responses. No third-party source code was copied; parsers
+ * and decryption are implemented in ./parsers.js from format specs.
+ */
+const {
+    parseLrc,
+    parseYrc,
+    parseQrc,
+    parseKrc,
+    parseRichsync,
+    parseTtml,
+    plainToLines,
+    mergeTracks,
+    decryptKrc,
+    decryptQrc
+} = require('./parsers');
+const {
+    httpRequest,
+    pickBest,
+    scoreMatch,
+    hasWordTiming,
+    hasLineTiming,
+    withTimeout
+} = require('./util');
+
+const UA_IDENT = 'spotify-v3-lyrics/1.0 (+https://github.com/CnYeSheng/Spotify-V3)';
+
+function makeResult(provider, lyrics, matched, query) {
+    const lines = (lyrics || []).filter(l => l && typeof l.text === 'string' && l.text.trim());
+    if (!lines.length) {throw new Error(`${provider}: no lyrics found`);}
+    const result = {
+        success: true,
+        lyrics: lines,
+        type: hasLineTiming(lines) ? 'synced' : 'plain',
+        provider,
+        matchedTitle: (matched && matched.title) || (query && query.title) || '',
+        matchedArtist: (matched && matched.artist) || (query && query.artist) || ''
+    };
+    const dur = matched && (matched.durationSec || matched.duration);
+    if (dur) {result.durationSec = Math.round(Number(dur));}
+    return result;
+}
+
+function stripHtml(s) {
+    return String(s || '')
+        .replace(/<[^>]+>/g, '')
+        .trim();
+}
+
+/** Candidates sorted by match score, plausible ones first (max 5). */
+function rankedCandidates(query, candidates) {
+    return (candidates || [])
+        .map(c => ({ ...c, _matchScore: scoreMatch(query, c) }))
+        .filter(c => c._matchScore >= 35)
+        .sort((a, b) => b._matchScore - a._matchScore)
+        .slice(0, 5);
+}
+
+/** Try each ranked candidate until one yields lyrics. */
+async function tryCandidates(query, candidates, fetchOne, label) {
+    const ranked = rankedCandidates(query, candidates);
+    if (!ranked.length) {throw new Error(`${label}: no matching track`);}
+    let lastErr = null;
+    for (const cand of ranked) {
+        try {
+            return await fetchOne(cand, query);
+        } catch (err) {
+            lastErr = err;
+        }
+    }
+    throw lastErr || new Error(`${label}: no lyrics found`);
+}
+
+/* ------------------------------------------------------------------ LRCLIB */
+async function lrclibSearch(query, timeoutMs) {
+    const q = [query.artist, query.title].filter(Boolean).join(' ');
+    const res = await httpRequest({
+        url: 'https://lrclib.net/api/search',
+        params: { q },
+        headers: { 'User-Agent': UA_IDENT },
+        timeoutMs
+    });
+    if (res.status !== 200 || !Array.isArray(res.data)) {return [];}
+    return res.data.map(item => ({
+        id: item.id,
+        title: item.trackName || item.name || '',
+        artist: item.artistName || '',
+        album: item.albumName || '',
+        durationSec: item.duration || undefined,
+        syncedLyrics: item.syncedLyrics,
+        plainLyrics: item.plainLyrics,
+        instrumental: item.instrumental
+    }));
+}
+
+function lrclibToResult(item, query) {
+    if (item.instrumental) {throw new Error('Lrclib: instrumental track');}
+    const lines = item.syncedLyrics
+        ? parseLrc(item.syncedLyrics)
+        : item.plainLyrics
+            ? plainToLines(item.plainLyrics)
+            : [];
+    return makeResult('Lrclib', lines, item, query);
+}
+
+async function fetchLrclib(query) {
+    const { timeoutMs } = query;
+    // Exact-match endpoint first (needs duration for a reliable hit).
+    if (query.title && query.artist && query.durationSec) {
+        const res = await httpRequest({
+            url: 'https://lrclib.net/api/get',
+            params: {
+                track_name: query.title,
+                artist_name: query.artist,
+                album_name: query.album || undefined,
+                duration: Math.round(query.durationSec)
+            },
+            headers: { 'User-Agent': UA_IDENT },
+            timeoutMs
+        });
+        if (res.status === 200 && res.data && (res.data.syncedLyrics || res.data.plainLyrics)) {
+            return lrclibToResult(
+                {
+                    title: res.data.trackName || res.data.name,
+                    artist: res.data.artistName,
+                    durationSec: res.data.duration,
+                    syncedLyrics: res.data.syncedLyrics,
+                    plainLyrics: res.data.plainLyrics,
+                    instrumental: res.data.instrumental
+                },
+                query
+            );
+        }
+    }
+    const candidates = await lrclibSearch(query, timeoutMs);
+    const usable = candidates.filter(c => c.syncedLyrics || c.plainLyrics);
+    const best = pickBest(query, usable);
+    if (!best) {throw new Error('Lrclib: no matching track');}
+    return lrclibToResult(best, query);
+}
+
+async function lrclibById(id, timeoutMs) {
+    const res = await httpRequest({
+        url: `https://lrclib.net/api/get/${encodeURIComponent(id)}`,
+        headers: { 'User-Agent': UA_IDENT },
+        timeoutMs
+    });
+    if (res.status !== 200 || !res.data)
+    {throw new Error(`Lrclib: id ${id} lookup failed (HTTP ${res.status})`);}
+    return lrclibToResult(
+        {
+            title: res.data.trackName || res.data.name,
+            artist: res.data.artistName,
+            durationSec: res.data.duration,
+            syncedLyrics: res.data.syncedLyrics,
+            plainLyrics: res.data.plainLyrics,
+            instrumental: res.data.instrumental
+        },
+        {}
+    );
+}
+
+/* ----------------------------------------------------------------- QQMusic */
+const QQ_HEADERS = { Referer: 'https://y.qq.com/' };
+
+async function qqSearch(query, timeoutMs) {
+    const keyword = [query.artist, query.title].filter(Boolean).join(' ');
+    const res = await httpRequest({
+        url: 'https://c.y.qq.com/soso/fcgi-bin/client_search_cp',
+        params: { format: 'json', p: 1, n: 20, w: keyword },
+        headers: QQ_HEADERS,
+        timeoutMs
+    });
+    const list = res.data && res.data.data && res.data.data.song && res.data.data.song.list;
+    if (!Array.isArray(list)) {return [];}
+    return list
+        .map(s => ({
+            id: s.songmid,
+            songId: s.songid,
+            title: stripHtml(s.songname),
+            artist: (s.singer || []).map(x => stripHtml(x.name)).join(', '),
+            album: stripHtml(s.albumname),
+            durationSec: s.interval || undefined
+        }))
+        .filter(c => c.id);
+}
+
+/** Word-by-word QRC via the musicu gateway; returns unified lines or null. */
+async function qqQrcLines(song, timeoutMs) {
+    const body = {
+        comm: { ct: 24, cv: 0 },
+        req_1: {
+            module: 'music.musichallSong.PlayLyricInfo',
+            method: 'GetPlayLyricInfo',
+            param: {
+                songMID: song.id,
+                songID: song.songId || 0,
+                qrc: 1,
+                trans: 1,
+                roma: 1,
+                crypt: 1
+            }
+        }
+    };
+    const res = await httpRequest({
+        method: 'POST',
+        url: 'https://u.y.qq.com/cgi-bin/musicu.fcg',
+        data: body,
+        headers: { ...QQ_HEADERS, 'Content-Type': 'application/json' },
+        timeoutMs
+    });
+    const data = res.data && res.data.req_1 && res.data.req_1.data;
+    if (!data || !data.lyric) {return null;}
+    const decodeField = v => {
+        if (!v || typeof v !== 'string') {return null;}
+        if (v.trim().startsWith('[') || v.trim().startsWith('<')) {return v;}
+        try {
+            return decryptQrc(v);
+        } catch (_) {
+            return null;
+        }
+    };
+    const lyricText = decodeField(data.lyric);
+    if (!lyricText) {return null;}
+    const lines = parseQrc(lyricText);
+    if (!lines.length) {return null;}
+    const transText = decodeField(data.trans);
+    const romaText = decodeField(data.roma);
+    if (transText) {mergeTracks(lines, parseQrc(transText), null);}
+    if (romaText) {mergeTracks(lines, null, parseQrc(romaText));}
+    return lines;
+}
+
+/** Line-synced LRC + translation from the classic lyric endpoint. */
+async function qqLrcLines(song, timeoutMs) {
+    const res = await httpRequest({
+        url: 'https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg',
+        params: { songmid: song.id, format: 'json', nobase64: 0, g_tk: 5381 },
+        headers: { Referer: 'https://y.qq.com/portal/player.html' },
+        timeoutMs
+    });
+    if (!res.data || !res.data.lyric) {return null;}
+    const decodeB64 = v => {
+        if (!v) {return '';}
+        try {
+            return Buffer.from(v, 'base64').toString('utf8');
+        } catch (_) {
+            return '';
+        }
+    };
+    const lines = parseLrc(decodeB64(res.data.lyric));
+    if (!lines.length) {return null;}
+    const trans = decodeB64(res.data.trans);
+    if (trans) {mergeTracks(lines, parseLrc(trans), null);}
+    return lines;
+}
+
+async function qqLyricsForSong(song, query) {
+    let lines = null;
+    if (query.wbw !== false) {
+        try {
+            lines = await qqQrcLines(song, query.timeoutMs);
+        } catch (_) {
+            lines = null;
+        }
+    }
+    if (!lines || !hasWordTiming(lines)) {
+        try {
+            const lrc = await qqLrcLines(song, query.timeoutMs);
+            if (lrc && lrc.length && (!lines || !lines.length)) {lines = lrc;}
+            else if (lrc && lines && !lines.some(l => l.translation))
+            {mergeTracks(
+                lines,
+                lrc.map(l => ({ time: l.time, text: l.translation || '' })),
+                null
+            );}
+        } catch (_) {
+            /* keep QRC result if any */
+        }
+    }
+    if (!lines || !lines.length) {throw new Error('QQMusic: no lyrics for matched song');}
+    return makeResult('QQMusic', lines, song, query);
+}
+
+async function fetchQQMusic(query) {
+    const candidates = await qqSearch(query, query.timeoutMs);
+    return tryCandidates(query, candidates, qqLyricsForSong, 'QQMusic');
+}
+
+/* ------------------------------------------------------------------- Kugou */
+async function kugouSearch(query, timeoutMs) {
+    const keyword = query.artist ? `${query.artist} - ${query.title}` : query.title;
+    const res = await httpRequest({
+        url: 'https://lyrics.kugou.com/search',
+        params: {
+            ver: 1,
+            man: 'yes',
+            client: 'pc',
+            keyword,
+            duration: query.durationSec ? Math.round(query.durationSec * 1000) : undefined
+        },
+        timeoutMs
+    });
+    const list = res.data && res.data.candidates;
+    if (!Array.isArray(list)) {return [];}
+    return list
+        .map(c => ({
+            id: c.id,
+            accesskey: c.accesskey,
+            title: c.song || '',
+            artist: c.singer || '',
+            durationSec: c.duration ? c.duration / 1000 : undefined
+        }))
+        .filter(c => c.id && c.accesskey);
+}
+
+async function kugouLyricsForCandidate(cand, query) {
+    const download = async fmt => {
+        const res = await httpRequest({
+            url: 'https://lyrics.kugou.com/download',
+            params: {
+                ver: 1,
+                client: 'pc',
+                id: cand.id,
+                accesskey: cand.accesskey,
+                fmt,
+                charset: 'utf8'
+            },
+            timeoutMs: query.timeoutMs
+        });
+        return res.data && res.data.content;
+    };
+    let lines = null;
+    if (query.wbw !== false) {
+        const content = await download('krc');
+        if (content) {
+            try {
+                lines = parseKrc(decryptKrc(content));
+            } catch (_) {
+                lines = null;
+            }
+        }
+    }
+    if (!lines || !lines.length) {
+        const content = await download('lrc');
+        if (content) {
+            const text = Buffer.from(content, 'base64').toString('utf8');
+            lines = parseLrc(text);
+        }
+    }
+    if (!lines || !lines.length) {throw new Error('Kugou: no lyrics for matched candidate');}
+    return makeResult('Kugou', lines, cand, query);
+}
+
+async function fetchKugou(query) {
+    const candidates = await kugouSearch(query, query.timeoutMs);
+    return tryCandidates(query, candidates, kugouLyricsForCandidate, 'Kugou');
+}
+
+/* ----------------------------------------------------------------- NetEase */
+let neteaseApiCache;
+function loadNeteaseApi() {
+    if (neteaseApiCache !== undefined) {return neteaseApiCache;}
+    try {
+        neteaseApiCache = require('NeteaseCloudMusicApi');
+    } catch (_) {
+        neteaseApiCache = null;
+    }
+    return neteaseApiCache;
+}
+
+async function neteaseSearch(query, timeoutMs) {
+    const keywords = [query.artist, query.title].filter(Boolean).join(' ');
+    const api = loadNeteaseApi();
+    if (api && typeof api.cloudsearch === 'function') {
+        let res = null;
+        try {
+            res = await withTimeout(
+                api.cloudsearch({ keywords, type: 1, limit: 20 }),
+                Math.min(timeoutMs, 8000),
+                'NetEase search'
+            );
+        } catch (_) {
+            res = null;
+        }
+        const songs = res && res.body && res.body.result && res.body.result.songs;
+        if (Array.isArray(songs)) {
+            return songs.map(s => ({
+                id: s.id,
+                title: s.name || '',
+                artist: (s.ar || []).map(a => a.name).join(', '),
+                album: (s.al && s.al.name) || '',
+                durationSec: s.dt ? s.dt / 1000 : undefined
+            }));
+        }
+    }
+    // Direct fallback (public web endpoints) when the package is absent.
+    const res = await httpRequest({
+        url: 'https://music.163.com/api/search/get',
+        params: { s: keywords, type: 1, limit: 20, offset: 0 },
+        headers: { Referer: 'https://music.163.com/' },
+        timeoutMs
+    });
+    const songs = res.data && res.data.result && res.data.result.songs;
+    if (!Array.isArray(songs)) {return [];}
+    return songs.map(s => ({
+        id: s.id,
+        title: s.name || '',
+        artist: (s.artists || []).map(a => a.name).join(', '),
+        album: (s.album && s.album.name) || '',
+        durationSec: s.duration ? s.duration / 1000 : undefined
+    }));
+}
+
+async function neteaseLyricBody(id, timeoutMs) {
+    const api = loadNeteaseApi();
+    if (api && typeof api.lyric_new === 'function') {
+        let res = null;
+        try {
+            res = await withTimeout(
+                api.lyric_new({ id }),
+                Math.min(timeoutMs, 8000),
+                'NetEase lyric'
+            );
+        } catch (_) {
+            res = null;
+        }
+        if (res && res.body) {return res.body;}
+    }
+    const res = await httpRequest({
+        url: 'https://music.163.com/api/song/lyric/v1',
+        params: { id, lv: -1, yv: -1, tv: -1, rv: -1 },
+        headers: { Referer: 'https://music.163.com/' },
+        timeoutMs
+    });
+    return res.data || {};
+}
+
+async function neteaseLyricsForSong(song, query) {
+    const body = await neteaseLyricBody(song.id, query.timeoutMs);
+    if (body.nolyric || body.uncollected) {throw new Error('NetEase: no lyrics for matched song');}
+    let lines = [];
+    if (query.wbw !== false && body.yrc && body.yrc.lyric) {lines = parseYrc(body.yrc.lyric);}
+    if (!lines.length && body.lrc && body.lrc.lyric) {lines = parseLrc(body.lrc.lyric);}
+    if (!lines.length) {throw new Error('NetEase: no lyrics for matched song');}
+    const trans = body.tlyric && body.tlyric.lyric ? parseLrc(body.tlyric.lyric) : null;
+    const roma = body.romalrc && body.romalrc.lyric ? parseLrc(body.romalrc.lyric) : null;
+    mergeTracks(lines, trans, roma);
+    return makeResult('NetEase', lines, song, query);
+}
+
+async function fetchNetEase(query) {
+    const candidates = await neteaseSearch(query, query.timeoutMs);
+    return tryCandidates(query, candidates, neteaseLyricsForSong, 'NetEase');
+}
+
+/* -------------------------------------------------------------- Musixmatch */
+const MXM_ROOT = 'https://apic-desktop.musixmatch.com/ws/1.1/';
+const MXM_APP_ID = 'web-desktop-app-v1.0';
+let mxmTokenCache = null; // { token, at }
+let mxmBackoffUntil = 0;
+
+async function mxmToken(timeoutMs, force) {
+    if (!force && mxmTokenCache && Date.now() - mxmTokenCache.at < 10 * 60 * 1000) {
+        return mxmTokenCache.token;
+    }
+    if (Date.now() < mxmBackoffUntil) {
+        throw new Error('Musixmatch: backing off after 401/captcha response');
+    }
+    const res = await httpRequest({
+        url: `${MXM_ROOT}token.get`,
+        params: { app_id: MXM_APP_ID, t: Math.random().toString(36).slice(2, 12) },
+        timeoutMs
+    });
+    const token =
+        res.data && res.data.message && res.data.message.body && res.data.message.body.user_token;
+    if (!token || /^0+$/.test(token)) {
+        mxmBackoffUntil = Date.now() + 5 * 60 * 1000;
+        throw new Error('Musixmatch: anonymous token unavailable (possible captcha/rate limit)');
+    }
+    mxmTokenCache = { token, at: Date.now() };
+    return token;
+}
+
+function mxmCheckHeader(data) {
+    const header = data && data.message && data.message.header;
+    if (header && (header.status_code === 401 || header.hint === 'captcha')) {
+        mxmTokenCache = null;
+        mxmBackoffUntil = Date.now() + 5 * 60 * 1000;
+        throw new Error('Musixmatch: 401/captcha, backing off');
+    }
+    return header;
+}
+
+async function fetchMusixmatch(query) {
+    const token = await mxmToken(query.timeoutMs);
+    const params = {
+        format: 'json',
+        namespace: 'lyrics_richsynched',
+        subtitle_format: 'lrc',
+        app_id: MXM_APP_ID,
+        usertoken: token,
+        q_track: query.title || '',
+        q_artist: query.artist || '',
+        t: Math.random().toString(36).slice(2, 12)
+    };
+    if (query.album) {params.q_album = query.album;}
+    if (query.durationSec) {
+        params.q_duration = Math.round(query.durationSec);
+        params.f_subtitle_length = Math.round(query.durationSec);
+        params.f_subtitle_length_max_deviation = 40;
+    }
+    const res = await httpRequest({
+        url: `${MXM_ROOT}macro.subtitles.get`,
+        params,
+        timeoutMs: query.timeoutMs
+    });
+    mxmCheckHeader(res.data);
+    const macro =
+        res.data && res.data.message && res.data.message.body && res.data.message.body.macro_calls;
+    if (!macro) {throw new Error('Musixmatch: no matching track');}
+
+    let matched = { title: query.title, artist: query.artist, durationSec: query.durationSec };
+    const trackMsg = macro['matcher.track.get'] && macro['matcher.track.get'].message;
+    const track = trackMsg && trackMsg.body && trackMsg.body.track;
+    if (track) {
+        matched = {
+            title: track.track_name || query.title,
+            artist: track.artist_name || query.artist,
+            durationSec: track.track_length || query.durationSec
+        };
+        if (scoreMatch(query, matched) < 35)
+        {throw new Error('Musixmatch: matched track too different');}
+    }
+
+    // 1) richsync (word-by-word)
+    const richMsg = macro['track.richsync.get'] && macro['track.richsync.get'].message;
+    const richBody =
+        richMsg && richMsg.body && richMsg.body.richsync && richMsg.body.richsync.richsync_body;
+    if (richBody && query.wbw !== false) {
+        const lines = parseRichsync(richBody);
+        if (lines.length) {return makeResult('Musixmatch', lines, matched, query);}
+    }
+    // 2) subtitle (line-synced LRC)
+    const subMsg = macro['track.subtitles.get'] && macro['track.subtitles.get'].message;
+    const subList = subMsg && subMsg.body && subMsg.body.subtitle_list;
+    const subBody =
+        Array.isArray(subList) &&
+        subList[0] &&
+        subList[0].subtitle &&
+        subList[0].subtitle.subtitle_body;
+    if (subBody) {
+        const lines = parseLrc(subBody);
+        if (lines.length) {return makeResult('Musixmatch', lines, matched, query);}
+    }
+    // 3) plain lyrics
+    const lyrMsg = macro['track.lyrics.get'] && macro['track.lyrics.get'].message;
+    const lyrBody = lyrMsg && lyrMsg.body && lyrMsg.body.lyrics && lyrMsg.body.lyrics.lyrics_body;
+    if (lyrBody) {
+        const cleaned = lyrBody.replace(/\*{3}.*$/s, '').trim();
+        const lines = plainToLines(cleaned);
+        if (lines.length) {return makeResult('Musixmatch', lines, matched, query);}
+    }
+    throw new Error('Musixmatch: no lyrics for matched track');
+}
+
+/* ------------------------------------------------------------------- Kuwo */
+async function kuwoSearch(query, timeoutMs) {
+    const keyword = [query.artist, query.title].filter(Boolean).join(' ');
+    const res = await httpRequest({
+        url: 'https://search.kuwo.cn/r.s',
+        params: {
+            all: keyword,
+            ft: 'music',
+            itemset: 'web_2013',
+            client: 'kt',
+            pn: 0,
+            rn: 20,
+            rformat: 'json',
+            encoding: 'utf8'
+        },
+        timeoutMs
+    });
+    // Response is single-quoted pseudo-JSON; extract fields per abslist item.
+    const text = typeof res.data === 'string' ? res.data : JSON.stringify(res.data || '');
+    const items = text.split(/'DC_TARGETID':/).slice(1);
+    const field = (chunk, name) => {
+        const m = chunk.match(new RegExp(`'${name}':'([^']*)'`));
+        return m
+            ? m[1]
+                .replace(/&nbsp;/g, ' ')
+                .replace(/\\+u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+                .trim()
+            : '';
+    };
+    return items
+        .map(chunk => {
+            const id = (chunk.match(/^'(\d+)'/) || [])[1];
+            return {
+                id,
+                title: field(chunk, 'SONGNAME') || field(chunk, 'NAME'),
+                artist: field(chunk, 'ARTIST'),
+                album: field(chunk, 'ALBUM'),
+                durationSec: Number(field(chunk, 'DURATION')) || undefined
+            };
+        })
+        .filter(c => c.id && c.title);
+}
+
+async function kuwoLyricsForSong(song, query) {
+    const res = await httpRequest({
+        url: 'https://m.kuwo.cn/newh5/singles/songinfoandlrc',
+        params: { musicId: song.id, httpsStatus: 1 },
+        headers: { Referer: 'https://m.kuwo.cn/' },
+        timeoutMs: query.timeoutMs
+    });
+    const list = res.data && res.data.data && res.data.data.lrclist;
+    if (!Array.isArray(list) || !list.length) {throw new Error('Kuwo: no lyrics for matched song');}
+    const lines = list
+        .map(l => ({
+            time: Math.round(parseFloat(l.time) * 1000),
+            text: String(l.lineLyric || '').trim()
+        }))
+        .filter(l => l.text && Number.isFinite(l.time));
+    return makeResult('Kuwo', lines, song, query);
+}
+
+async function fetchKuwo(query) {
+    const candidates = await kuwoSearch(query, query.timeoutMs);
+    return tryCandidates(query, candidates, kuwoLyricsForSong, 'Kuwo');
+}
+
+/* ------------------------------------------------------------------ Deezer */
+let deezerJwtCache = null; // { jwt, expMs }
+
+async function deezerJwt(timeoutMs, force) {
+    if (!force && deezerJwtCache && Date.now() < deezerJwtCache.expMs - 60000) {
+        return deezerJwtCache.jwt;
+    }
+    const res = await httpRequest({
+        url: 'https://auth.deezer.com/login/anonymous',
+        params: { jo: 'p', rto: 'c', i: 'c' },
+        timeoutMs
+    });
+    const jwt = res.data && res.data.jwt;
+    if (!jwt) {throw new Error('Deezer: anonymous JWT unavailable');}
+    let expMs = Date.now() + 10 * 60 * 1000;
+    try {
+        const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString('utf8'));
+        if (payload.exp) {expMs = payload.exp * 1000;}
+    } catch (_) {
+        /* keep default TTL */
+    }
+    deezerJwtCache = { jwt, expMs };
+    return jwt;
+}
+
+async function deezerSearch(query, timeoutMs) {
+    const q = [query.artist, query.title].filter(Boolean).join(' ');
+    const res = await httpRequest({
+        url: 'https://api.deezer.com/search',
+        params: { q, limit: 20 },
+        timeoutMs
+    });
+    const list = res.data && res.data.data;
+    if (!Array.isArray(list)) {return [];}
+    return list.map(t => ({
+        id: t.id,
+        title: t.title || '',
+        artist: (t.artist && t.artist.name) || '',
+        album: (t.album && t.album.title) || '',
+        durationSec: t.duration || undefined
+    }));
+}
+
+const DEEZER_LYRICS_QUERY =
+    'query SynchronizedLyrics($trackId: String!) {' +
+    ' track(trackId: $trackId) { id lyrics { id copyright text writers' +
+    ' synchronizedLines { lrcTimestamp line milliseconds duration } } } }';
+
+async function deezerLyricsForTrack(track, query) {
+    const attempt = async forceJwt => {
+        const jwt = await deezerJwt(query.timeoutMs, forceJwt);
+        return httpRequest({
+            method: 'POST',
+            url: 'https://pipe.deezer.com/api',
+            data: { query: DEEZER_LYRICS_QUERY, variables: { trackId: String(track.id) } },
+            headers: {
+                Authorization: `Bearer ${jwt}`,
+                'Content-Type': 'application/json',
+                Referer: 'https://www.deezer.com/'
+            },
+            timeoutMs: query.timeoutMs
+        });
+    };
+    let res = await attempt(false);
+    if (res.status === 401) {res = await attempt(true);}
+    const lyrics = res.data && res.data.data && res.data.data.track && res.data.data.track.lyrics;
+    if (!lyrics) {throw new Error('Deezer: no lyrics for matched track');}
+    let lines = [];
+    if (Array.isArray(lyrics.synchronizedLines) && lyrics.synchronizedLines.length) {
+        lines = lyrics.synchronizedLines
+            .map(l => ({
+                time: typeof l.milliseconds === 'number' ? l.milliseconds : undefined,
+                text: String(l.line || '').trim()
+            }))
+            .filter(l => l.text);
+    }
+    if (!lines.length && lyrics.text) {lines = plainToLines(lyrics.text);}
+    if (!lines.length) {throw new Error('Deezer: no lyrics for matched track');}
+    return makeResult('Deezer', lines, track, query);
+}
+
+async function fetchDeezer(query) {
+    const candidates = await deezerSearch(query, query.timeoutMs);
+    return tryCandidates(query, candidates, deezerLyricsForTrack, 'Deezer');
+}
+
+/* ------------------------------------------------------------ YouTubeMusic */
+let innertubePromise = null;
+function loadInnertube() {
+    if (!innertubePromise) {
+        innertubePromise = (async () => {
+            let mod;
+            try {
+                mod = require('youtubei.js');
+            } catch (_) {
+                throw new Error('YouTubeMusic: youtubei.js not installed');
+            }
+            const Innertube = mod.Innertube || mod.default;
+            if (!Innertube || typeof Innertube.create !== 'function') {
+                throw new Error('YouTubeMusic: unexpected youtubei.js API');
+            }
+            return Innertube.create({ generate_session_locally: true });
+        })();
+        innertubePromise.catch(() => {
+            innertubePromise = null;
+        });
+    }
+    return innertubePromise;
+}
+
+/** Defensively collect song-like items from a youtubei.js search result. */
+function collectYtSongs(node, out, depth) {
+    if (!node || depth > 8 || out.length >= 30) {return;}
+    if (Array.isArray(node)) {
+        node.forEach(n => collectYtSongs(n, out, depth + 1));
+        return;
+    }
+    if (typeof node !== 'object') {return;}
+    const id = node.id || node.video_id || node.videoId;
+    const title =
+        typeof node.title === 'string'
+            ? node.title
+            : node.title && typeof node.title.toString === 'function' && node.title.runs
+                ? node.title.toString()
+                : null;
+    if (typeof id === 'string' && /^[\w-]{11}$/.test(id) && title) {
+        let artist = '';
+        if (Array.isArray(node.artists))
+        {artist = node.artists
+            .map(a => a && a.name)
+            .filter(Boolean)
+            .join(', ');}
+        else if (node.author && node.author.name) {artist = node.author.name;}
+        else if (typeof node.artist === 'string') {artist = node.artist;}
+        let durationSec;
+        if (typeof node.duration === 'number') {durationSec = node.duration;}
+        else if (node.duration && typeof node.duration.seconds === 'number')
+        {durationSec = node.duration.seconds;}
+        else if (typeof node.duration === 'string') {
+            const p = node.duration.split(':').map(Number);
+            if (p.every(Number.isFinite)) {durationSec = p.reduce((a, b) => a * 60 + b, 0);}
+        }
+        if (!out.some(s => s.id === id)) {out.push({ id, title, artist, durationSec });}
+    }
+    for (const v of Object.values(node)) {
+        if (v && typeof v === 'object') {collectYtSongs(v, out, depth + 1);}
+    }
+}
+
+async function youtubeSearch(query) {
+    const yt = await loadInnertube();
+    const q = [query.artist, query.title].filter(Boolean).join(' ');
+    let search;
+    try {
+        search = await yt.music.search(q, { type: 'song' });
+    } catch (_) {
+        search = await yt.music.search(q);
+    }
+    const songs = [];
+    collectYtSongs(search && (search.songs || search.contents || search), songs, 0);
+    return songs;
+}
+
+async function youtubeLyricsForSong(song, query) {
+    const yt = await loadInnertube();
+    const shelf = await yt.music.getLyrics(song.id);
+    let text = '';
+    if (shelf) {
+        const desc = shelf.description || shelf.text || shelf.lyrics;
+        if (typeof desc === 'string') {text = desc;}
+        else if (desc && typeof desc.toString === 'function') {text = desc.toString();}
+    }
+    text = String(text || '')
+        .replace(/\nSource:.*$/is, '')
+        .trim();
+    if (!text) {throw new Error('YouTubeMusic: no lyrics for matched song');}
+    return makeResult('YouTubeMusic', plainToLines(text), song, query);
+}
+
+async function fetchYouTubeMusic(query) {
+    const candidates = await youtubeSearch(query);
+    return tryCandidates(query, candidates, youtubeLyricsForSong, 'YouTubeMusic');
+}
+
+/* -------------------------------------------------------------------- AMLL */
+/**
+ * AMLL TTML DB (community CC0 database) via https://api.amll.dev.
+ * Disabled unless AMLL_ENABLED=true (checked by the caller).
+ */
+async function amllSearch(query, timeoutMs) {
+    const q = [query.title, query.artist].filter(Boolean).join(' ');
+    const res = await httpRequest({
+        url: 'https://api.amll.dev/v1/lyrics/search',
+        params: { q, pageSize: 20 },
+        headers: { 'User-Agent': UA_IDENT },
+        timeoutMs
+    });
+    const items = res.data && res.data.data && res.data.data.items;
+    if (!Array.isArray(items)) {return [];}
+    return items.map(item => ({
+        id: item.id,
+        filename: item.filename,
+        title: (item.musicNames || [])[0] || '',
+        artist: (item.artistNames || []).join(', '),
+        album: (item.albumNames || [])[0] || '',
+        _titles: item.musicNames || [],
+        _artists: item.artistNames || []
+    }));
+}
+
+async function amllLyricsForItem(item, query) {
+    const res = await httpRequest({
+        url: 'https://api.amll.dev/v1/lyrics/get',
+        params: { id: item.id },
+        headers: { 'User-Agent': UA_IDENT },
+        timeoutMs: query.timeoutMs
+    });
+    const data = res.data && res.data.data;
+    const ttml = data && data.lyrics;
+    if (!ttml) {throw new Error('AMLL: no TTML for matched item');}
+    const lines = parseTtml(ttml);
+    const matched = {
+        title: (data.musicNames || [])[0] || item.title,
+        artist: (data.artistNames || []).join(', ') || item.artist,
+        durationSec: query.durationSec
+    };
+    return makeResult('AMLL', lines, matched, query);
+}
+
+async function fetchAmll(query) {
+    const candidates = await amllSearch(query, query.timeoutMs);
+    // Score against every known title/artist alias of each entry.
+    let best = null;
+    for (const c of candidates) {
+        let s = scoreMatch(query, c);
+        for (const t of c._titles || []) {s = Math.max(s, scoreMatch(query, { ...c, title: t }));}
+        for (const a of c._artists || []) {s = Math.max(s, scoreMatch(query, { ...c, artist: a }));}
+        if (!best || s > best._matchScore) {best = { ...c, _matchScore: s };}
+    }
+    if (!best || best._matchScore < 45) {throw new Error('AMLL: no matching entry');}
+    return amllLyricsForItem(best, query);
+}
+
+module.exports = {
+    makeResult,
+    fetchLrclib,
+    lrclibSearch,
+    lrclibById,
+    fetchQQMusic,
+    qqSearch,
+    qqLyricsForSong,
+    fetchKugou,
+    kugouSearch,
+    kugouLyricsForCandidate,
+    fetchNetEase,
+    neteaseSearch,
+    neteaseLyricsForSong,
+    fetchMusixmatch,
+    fetchKuwo,
+    kuwoSearch,
+    kuwoLyricsForSong,
+    fetchDeezer,
+    deezerSearch,
+    deezerLyricsForTrack,
+    fetchYouTubeMusic,
+    youtubeSearch,
+    youtubeLyricsForSong,
+    fetchAmll,
+    amllSearch,
+    amllLyricsForItem
+};
