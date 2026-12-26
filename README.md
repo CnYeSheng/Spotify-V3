@@ -391,4 +391,13 @@ npm test
 
 ## 授權
 
-MIT License
+本專案以 **GNU Affero General Public License v3.0（AGPL-3.0）** 授權，
+全文見 [LICENSE](LICENSE)，第三方來源與歸屬見 [NOTICE](NOTICE)。
+
+- 原始碼：https://github.com/CnYeSheng/Spotify-V3
+- 本專案包含/移植自 [Folia](https://github.com/chthollyphile/folia-major)
+  （AGPL-3.0）的內建歌詞樣式與背景模式，移植檔案清單見 NOTICE。
+- 依 AGPL-3.0 第 13 條，透過網路提供本程式服務時，必須向使用者
+  提供對應原始碼；網站頁面已附原始碼連結。
+- `soloist/` 為改授權前即存在的第三方預建 bundle，不在本專案
+  AGPL-3.0 授權範圍內，公開散布前請先確認其原作者條款（見 NOTICE）。
