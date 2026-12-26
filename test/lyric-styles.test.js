@@ -22,8 +22,11 @@ const {
   needsWordSpace,
   wordTokenTexts,
   isFullscreenStageActive,
+  isStageStyleId,
+  settingsForFullscreenToggle,
   cssUrlValue,
   DEFAULT_FULLSCREEN_STAGE,
+  DEFAULT_STAGE_STYLE_ID,
   stageIndexForTime,
   validateSettings,
   parseSettings,
@@ -140,11 +143,11 @@ test('強度參數：calm < normal < chaotic，未知值退回 normal', () => {
 });
 
 test('設定驗證：預設 classic、planned/未知樣式退回、強度與透明開關正規化', () => {
-  assert.deepEqual(validateSettings(null), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false, fullscreenStage: true });
-  assert.deepEqual(validateSettings({}), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false, fullscreenStage: true });
+  assert.deepEqual(validateSettings(null), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false, fullscreenStage: true, lastStageStyleId: 'lumen-flow' });
+  assert.deepEqual(validateSettings({}), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false, fullscreenStage: true, lastStageStyleId: 'lumen-flow' });
   assert.deepEqual(
     validateSettings({ styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true, fullscreenStage: true }),
-    { styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true, fullscreenStage: true }
+    { styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true, fullscreenStage: true, lastStageStyleId: 'backdrop' }
   );
   for (const id of ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab']) {
     assert.equal(validateSettings({ styleId: id, intensity: 'chaotic' }).styleId, id, `第二批 ${id} 可選入設定`);
@@ -165,7 +168,7 @@ test('設定驗證：預設 classic、planned/未知樣式退回、強度與透�
   assert.equal(validateSettings({ transparentBackdrop: 1 }).transparentBackdrop, false);
 
   assert.deepEqual(parseSettings('{"styleId":"mindscape","intensity":"calm"}'),
-    { styleId: 'mindscape', intensity: 'calm', transparentBackdrop: false, fullscreenStage: true });
+    { styleId: 'mindscape', intensity: 'calm', transparentBackdrop: false, fullscreenStage: true, lastStageStyleId: 'mindscape' });
   assert.equal(parseSettings('not json').styleId, 'classic');
   assert.equal(parseSettings('').styleId, 'classic');
   assert.equal(parseSettings(null).styleId, 'classic');
@@ -179,7 +182,7 @@ test('設定讀寫：localStorage key、往返一致、壞 storage 不丟例外'
   };
   assert.equal(loadSettings(storage).styleId, 'classic', '未存過時用預設');
   const saved = saveSettings(storage, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true, fullscreenStage: true });
-  assert.deepEqual(saved, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true, fullscreenStage: true });
+  assert.deepEqual(saved, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true, fullscreenStage: true, lastStageStyleId: 'cloud-steps' });
   assert.ok(store.has(STORAGE_KEY));
   assert.deepEqual(loadSettings(storage), saved);
 
@@ -384,6 +387,93 @@ test('全螢幕舞台啟用判斷：開關開＋舞台樣式才啟用，classic/
   for (const style of ALL_STYLES.filter(s => s.status === 'implemented' && s.id !== 'classic')) {
     assert.equal(isFullscreenStageActive({ styleId: style.id }), true, `${style.id} 應可全螢幕`);
   }
+});
+
+test('lastStageStyleId 驗證：記住上次舞台樣式、舊設定相容、不合法退回流光', () => {
+  assert.equal(DEFAULT_STAGE_STYLE_ID, 'lumen-flow');
+  assert.ok(isStageStyleId('lumen-flow') && isStageStyleId('loop'));
+  assert.ok(!isStageStyleId('classic') && !isStageStyleId('unknown-01') && !isStageStyleId(null));
+  // 舊設定缺欄位：classic 退回流光、舞台樣式以目前為準
+  assert.equal(validateSettings({ styleId: 'classic' }).lastStageStyleId, 'lumen-flow');
+  assert.equal(validateSettings({ styleId: 'loop' }).lastStageStyleId, 'loop');
+  assert.equal(parseSettings('{"styleId":"classic","fullscreenStage":true}').lastStageStyleId,
+    'lumen-flow', '舊設定相容');
+  // classic 時保留已存的合法舞台樣式
+  assert.equal(validateSettings({ styleId: 'classic', lastStageStyleId: 'mirror-stage' }).lastStageStyleId,
+    'mirror-stage');
+  // 目前是舞台樣式時以目前為準，覆蓋過期的記憶
+  assert.equal(validateSettings({ styleId: 'backdrop', lastStageStyleId: 'loop' }).lastStageStyleId,
+    'backdrop');
+  // 不合法記憶（classic/planned/未知/非字串）退回流光
+  for (const bad of ['classic', 'unknown-01', 'nope', 42, null, undefined]) {
+    assert.equal(validateSettings({ styleId: 'classic', lastStageStyleId: bad }).lastStageStyleId,
+      'lumen-flow', `不合法 lastStageStyleId（${String(bad)}）退回流光`);
+  }
+  // 持久化往返：切到舞台再切回 classic，記憶仍在
+  const store = new Map();
+  const storage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v)
+  };
+  saveSettings(storage, { styleId: 'loop' });
+  const backToClassic = saveSettings(storage,
+    { ...loadSettings(storage), styleId: 'classic' });
+  assert.equal(backToClassic.styleId, 'classic');
+  assert.equal(loadSettings(storage).lastStageStyleId, 'loop', '切回 classic 不遺忘上次舞台樣式');
+});
+
+test('classic 開全螢幕自動切舞台樣式：無記憶用流光、有記憶切回、關閉不切', () => {
+  // 使用者實測路徑：預設 classic 下勾「全螢幕舞台」必須有反應
+  const fromClassic = settingsForFullscreenToggle({ styleId: 'classic' }, true);
+  assert.equal(fromClassic.fullscreenStage, true);
+  assert.equal(fromClassic.styleId, 'lumen-flow', '沒有記憶時自動切流光');
+  assert.equal(isFullscreenStageActive(fromClassic, { playerDisplay: 'grid', authDisplay: 'none' }),
+    true, '切換後全螢幕真的啟用');
+  // 有記憶：切回上次用的舞台樣式
+  assert.equal(settingsForFullscreenToggle(
+    { styleId: 'classic', lastStageStyleId: 'loop' }, true).styleId, 'loop');
+  // 已是舞台樣式：開啟維持原樣式
+  assert.equal(settingsForFullscreenToggle({ styleId: 'backdrop' }, true).styleId, 'backdrop');
+  // 關閉：只關開關，不切樣式（classic 維持 classic、舞台維持舞台）
+  const offClassic = settingsForFullscreenToggle({ styleId: 'classic' }, false);
+  assert.deepEqual([offClassic.styleId, offClassic.fullscreenStage], ['classic', false]);
+  const offStage = settingsForFullscreenToggle({ styleId: 'loop' }, false);
+  assert.deepEqual([offStage.styleId, offStage.fullscreenStage, offStage.lastStageStyleId],
+    ['loop', false, 'loop']);
+  // 非布林 true 視為關閉、不誤切；壞輸入不丟例外
+  assert.equal(settingsForFullscreenToggle({ styleId: 'classic' }, 'yes').styleId, 'classic');
+  assert.equal(settingsForFullscreenToggle(null, true).styleId, 'lumen-flow');
+  // 切回 classic 後再開全螢幕：回到剛才的舞台樣式而非流光
+  const remembered = settingsForFullscreenToggle(
+    { styleId: 'classic', lastStageStyleId: offStage.lastStageStyleId }, true);
+  assert.equal(remembered.styleId, 'loop');
+});
+
+test('全螢幕可見性判斷：auth 殘留不阻擋、player none/不存在不啟用', () => {
+  const stage = { styleId: 'lumen-flow', fullscreenStage: true };
+  // 登入後正常狀態
+  assert.equal(isFullscreenStageActive(stage, { playerDisplay: 'grid', authDisplay: 'none' }), true);
+  // authSection 殘留 display（時序/舊狀態）不應讓全螢幕失效
+  for (const authDisplay of ['flex', 'block', '', null, undefined]) {
+    assert.equal(isFullscreenStageActive(stage, { playerDisplay: 'grid', authDisplay }), true,
+      `auth 殘留 ${String(authDisplay)} 不阻擋`);
+  }
+  // inline 未設定（''，CSS 預設顯示）視為已顯示
+  assert.equal(isFullscreenStageActive(stage, { playerDisplay: '', authDisplay: 'none' }), true);
+  // 未登入：player inline none 不啟用、不藏登入卡（auth 顯示中也一樣）
+  assert.equal(isFullscreenStageActive(stage, { playerDisplay: 'none', authDisplay: 'flex' }), false);
+  assert.equal(isFullscreenStageActive(stage, { playerDisplay: ' none ', authDisplay: 'none' }), false);
+  // 播放器元素不存在（script 傳 null）不啟用
+  assert.equal(isFullscreenStageActive(stage, { playerDisplay: null, authDisplay: 'none' }), false);
+  assert.equal(isFullscreenStageActive(stage, {}), false);
+  // 設定本身不啟用時，可見性再好也不啟用
+  assert.equal(isFullscreenStageActive({ styleId: 'classic' },
+    { playerDisplay: 'grid', authDisplay: 'none' }), false);
+  assert.equal(isFullscreenStageActive({ styleId: 'loop', fullscreenStage: false },
+    { playerDisplay: 'grid', authDisplay: 'none' }), false);
+  // 未傳 visibility 向後相容：只看設定
+  assert.equal(isFullscreenStageActive(stage), true);
+  assert.equal(isFullscreenStageActive(stage, null), true);
 });
 
 test('封面背景 CSS url：只接受安全來源並跳脫引號，壞值退回空字串', () => {

@@ -31,6 +31,8 @@
   var DEFAULT_STYLE_ID = 'classic';
   var DEFAULT_INTENSITY = 'normal';
   var DEFAULT_FULLSCREEN_STAGE = true;
+  // classic 下開啟全螢幕舞台時自動切換的預設舞台樣式（逐字發光大字）
+  var DEFAULT_STAGE_STYLE_ID = 'lumen-flow';
 
   // 本專案既有樣式（不在 Folia 44 種盤點內）
   var CLASSIC_STYLE = {
@@ -385,14 +387,57 @@
     });
   }
 
+  /** 是否為已實作的舞台樣式（classic 與 planned/未知皆否）。 */
+  function isStageStyleId(id) {
+    return id !== DEFAULT_STYLE_ID && isImplemented(id);
+  }
+
   /**
-   * 全螢幕舞台是否應啟用（純判斷，不含播放器可見性等 DOM 狀態）：
-   * 開關開（預設開）且目前為已實作的舞台樣式（非 classic）。
-   * classic 或開關關閉時完全恢復原版面。
+   * 全螢幕舞台開關切換後的設定（純函數）：
+   *  - 開啟時若目前是 classic，自動切到上次用的舞台樣式
+   *    （lastStageStyleId，沒有/不合法時用流光 lumen-flow），
+   *    否則 classic 下勾「全螢幕舞台」會完全沒反應；
+   *  - 開啟時已是舞台樣式則維持該樣式；
+   *  - 關閉時只關開關、維持目前樣式（classic 仍可切回原版面）。
    */
-  function isFullscreenStageActive(settings) {
+  function settingsForFullscreenToggle(settings, enabled) {
     var normalized = validateSettings(settings);
-    return normalized.fullscreenStage && normalized.styleId !== DEFAULT_STYLE_ID;
+    if (enabled !== true) {
+      normalized.fullscreenStage = false;
+      return normalized;
+    }
+    normalized.fullscreenStage = true;
+    if (!isStageStyleId(normalized.styleId)) {
+      normalized.styleId = normalized.lastStageStyleId;
+    }
+    return normalized;
+  }
+
+  /**
+   * 全螢幕舞台是否應啟用（純判斷）：
+   * 開關開（預設開）且目前為已實作的舞台樣式（非 classic）。
+   * visibility（可選）: { playerDisplay, authDisplay } 為兩區塊的
+   * inline display 值。播放器已顯示（inline 非 'none'）為主判準：
+   * 未登入時 playerDisplay 為 'none'（或元素不存在傳 null）不啟用，
+   * 不藏登入卡；authDisplay 殘留非 'none' 不阻擋（登入後
+   * showPlayerSection 已把 auth 設 none、player 設 grid，殘留值
+   * 只可能是時序/舊狀態，不應讓全螢幕失效）。
+   * 只看 inline 而非 computed：全螢幕 CSS 強制 player-section
+   * display:block !important，用 computed 判斷登出會誤判可見、
+   * 困在全螢幕。未傳 visibility 時只看設定（向後相容）。
+   */
+  function isFullscreenStageActive(settings, visibility) {
+    var normalized = validateSettings(settings);
+    if (!normalized.fullscreenStage || !isStageStyleId(normalized.styleId)) {
+      return false;
+    }
+    if (visibility && typeof visibility === 'object') {
+      var playerDisplay = visibility.playerDisplay;
+      if (playerDisplay == null) return false;
+      if (String(playerDisplay).trim().toLowerCase() === 'none') return false;
+      // authDisplay 刻意不參與判斷，見上方說明
+    }
+    return true;
   }
 
   /**
@@ -414,15 +459,28 @@
    * 設定驗證：任何輸入都正規化成可用設定。
    * styleId 必須是已實作樣式（planned/未知一律退回 classic，避免選到做不出來的樣式）；
    * intensity 必須是三種強度之一；transparentBackdrop 只接受布林 true；
-   * fullscreenStage 預設開（舊設定缺欄位視為開），只有布林 false 關閉。
+   * fullscreenStage 預設開（舊設定缺欄位視為開），只有布林 false 關閉；
+   * lastStageStyleId 記住上次用的舞台樣式（classic 下開全螢幕自動切回）：
+   * 目前就是舞台樣式時以目前為準；目前 classic 時保留已存的合法舞台樣式，
+   * 缺欄位/不合法（classic、planned、未知）退回流光 lumen-flow。
    */
   function validateSettings(input) {
     var raw = input && typeof input === 'object' ? input : {};
+    var styleId = isImplemented(raw.styleId) ? raw.styleId : DEFAULT_STYLE_ID;
+    var lastStageStyleId;
+    if (isStageStyleId(styleId)) {
+      lastStageStyleId = styleId;
+    } else if (isStageStyleId(raw.lastStageStyleId)) {
+      lastStageStyleId = raw.lastStageStyleId;
+    } else {
+      lastStageStyleId = DEFAULT_STAGE_STYLE_ID;
+    }
     return {
-      styleId: isImplemented(raw.styleId) ? raw.styleId : DEFAULT_STYLE_ID,
+      styleId: styleId,
       intensity: INTENSITIES.indexOf(raw.intensity) >= 0 ? raw.intensity : DEFAULT_INTENSITY,
       transparentBackdrop: raw.transparentBackdrop === true,
-      fullscreenStage: raw.fullscreenStage !== false
+      fullscreenStage: raw.fullscreenStage !== false,
+      lastStageStyleId: lastStageStyleId
     };
   }
 
@@ -463,6 +521,7 @@
     DEFAULT_STYLE_ID: DEFAULT_STYLE_ID,
     DEFAULT_INTENSITY: DEFAULT_INTENSITY,
     DEFAULT_FULLSCREEN_STAGE: DEFAULT_FULLSCREEN_STAGE,
+    DEFAULT_STAGE_STYLE_ID: DEFAULT_STAGE_STYLE_ID,
     CLASSIC_STYLE: CLASSIC_STYLE,
     STYLES: STYLES,
     ALL_STYLES: ALL_STYLES,
@@ -480,6 +539,8 @@
     clockAngles: clockAngles,
     needsWordSpace: needsWordSpace,
     wordTokenTexts: wordTokenTexts,
+    isStageStyleId: isStageStyleId,
+    settingsForFullscreenToggle: settingsForFullscreenToggle,
     isFullscreenStageActive: isFullscreenStageActive,
     cssUrlValue: cssUrlValue,
     validateSettings: validateSettings,

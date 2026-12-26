@@ -172,7 +172,7 @@ class SpotifyLyricsPlayer {
         this._expectedScrollTop = null; // 程式自己設定的 scrollTop，用來分辨手動滾動
         this._lyricFxInitialized = false;
         // 舞台歌詞樣式狀態（lyric-styles.js 純邏輯 + 本檔 DOM 渲染）
-        this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop, fullscreenStage}
+        this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop, fullscreenStage, lastStageStyleId}
         this._lyricStyleInitialized = false;
         this._stageSections = [];
         this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null, clockKey: '' };
@@ -2893,8 +2893,8 @@ class SpotifyLyricsPlayer {
             if (this.playerSection.style.display === 'none') {
                 this.playerSection.style.display = 'grid';
                 this.authSection.style.display = 'none';
-                this.playerSection.style.display = 'none';
                 this.log('🎵 強制顯示播放器區域 - 有當前歌曲');
+                this._reapplyLyricStyleSettings();
             }
         }
     }
@@ -3125,6 +3125,7 @@ class SpotifyLyricsPlayer {
         this.authSection.style.display = 'flex';
         this.playerSection.style.display = 'none';
         this.updateStatus('spotify', false);
+        this._reapplyLyricStyleSettings();
 
         // 自動觸發自動登入（每次顯示登入畫面都會觸發）
         if (this.autoLoginEnabled) {
@@ -3152,6 +3153,7 @@ class SpotifyLyricsPlayer {
         this.log(`📊 界面狀態: player=${playerVisible}, auth=${authHidden}`);
 
         this.updateStatus('spotify', true);
+        this._reapplyLyricStyleSettings();
     }
 
     showNoMusicSection(message = null) {
@@ -3163,6 +3165,7 @@ class SpotifyLyricsPlayer {
         }
 
         this.updateStatus('spotify', true);
+        this._reapplyLyricStyleSettings();
         // 🔧 修正：不清空 currentTrack，避免 API 短暫無數據時誤判為新歌
         // 只更新播放狀態，保留歌曲資訊供下次輪詢比對
     }
@@ -5699,22 +5702,39 @@ class SpotifyLyricsPlayer {
             window.LyricStyles && window.LyricStyles.isImplemented(this._lyricStyleSettings.styleId));
     }
 
-    // 全螢幕舞台版面是否啟用：開關開＋舞台樣式（純判斷）且播放器
-    // 已顯示。未登入時播放器 inline display:none，絕不能套全螢幕
-    // 版面把登入卡藏掉；可見性看 inline style 而非 computed style，
-    // 因為全螢幕 CSS 本身會把 player-section 強制 display:block，
+    // 登入/登出/無音樂切換後主動重套樣式設定，讓全螢幕版面即時
+    // 跟著開/關，不只靠 MutationObserver（觀察器只作備援）。
+    // 尚未初始化（模組/DOM 未就緒）時跳過，初始化時會自行套用。
+    _reapplyLyricStyleSettings() {
+        if (!this._lyricStyleInitialized || !this._lyricStyleSettings) return;
+        try {
+            this._applyLyricStyleSettings(false);
+        } catch (error) {
+            this.log('⚠️ 重套歌詞樣式設定失敗: ' + (error && error.message ? error.message : error));
+        }
+    }
+
+    // 全螢幕舞台版面是否啟用：開關開＋舞台樣式且播放器已顯示
+    // （純判斷在 lyric-styles.js isFullscreenStageActive）。
+    // 未登入時播放器 inline display:none，絕不能套全螢幕版面把
+    // 登入卡藏掉；authSection 殘留 display 不阻擋（登入後
+    // showPlayerSection 已設 auth none/player grid）。
+    // 可見性看 inline style 而非 computed style，因為全螢幕 CSS
+    // 本身會把 player-section 強制 display:block !important，
     // 用 computed 判斷會在登出後誤判仍可見而困在全螢幕。
     _isFullscreenStageActive() {
         if (!this._lyricStyleSettings || !window.LyricStyles ||
-            typeof window.LyricStyles.isFullscreenStageActive !== 'function' ||
-            !window.LyricStyles.isFullscreenStageActive(this._lyricStyleSettings)) {
+            typeof window.LyricStyles.isFullscreenStageActive !== 'function') {
             return false;
         }
         const playerSection = this.playerSection || document.getElementById('player-section');
+        // 元素不存在/播放器未顯示先擋下（也防舊版模組忽略 visibility）
         if (!playerSection || playerSection.style.display === 'none') return false;
         const authSection = this.authSection || document.getElementById('auth-section');
-        if (authSection && authSection.style.display && authSection.style.display !== 'none') return false;
-        return true;
+        return window.LyricStyles.isFullscreenStageActive(this._lyricStyleSettings, {
+            playerDisplay: playerSection.style.display,
+            authDisplay: authSection ? authSection.style.display : null
+        });
     }
 
     // 退出全螢幕舞台：關閉開關並持久化，完全恢復原版面。
@@ -5862,7 +5882,18 @@ class SpotifyLyricsPlayer {
             this._applyLyricStyleSettings(true);
         });
         document.getElementById('lyric-style-fullscreen-stage')?.addEventListener('change', (e) => {
-            this._lyricStyleSettings.fullscreenStage = e.target.checked;
+            // classic 下開全螢幕自動切到上次用的舞台樣式（沒有就流光），
+            // 否則勾了完全沒反應、music-card 照舊；面板選中樣式由
+            // _applyLyricStyleSettings 內的 _syncLyricStylePanel 同步。
+            if (typeof window.LyricStyles.settingsForFullscreenToggle === 'function') {
+                this._lyricStyleSettings = window.LyricStyles
+                    .settingsForFullscreenToggle(this._lyricStyleSettings, e.target.checked);
+            } else {
+                this._lyricStyleSettings.fullscreenStage = e.target.checked;
+                if (e.target.checked && this._lyricStyleSettings.styleId === 'classic') {
+                    this._lyricStyleSettings.styleId = 'lumen-flow';
+                }
+            }
             this._applyLyricStyleSettings(true);
         });
 

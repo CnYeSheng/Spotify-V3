@@ -238,8 +238,10 @@ Folia 為 AGPL-3.0 專案。本專案**只參考「歌詞可以有多種舞台�
   `lyric-style-settings-v1` 的 `fullscreenStage` 欄位；舊設定缺欄位
   視為開，只有布林 `false` 關閉（`validateSettings` 純函數，Node 可測）。
 - 啟用條件：開關開＋目前為舞台樣式（非 classic）＋播放器已顯示
-  （未登入不套用，避免藏掉登入卡；登入/登出以 MutationObserver
-  同步）。啟用時 `html`/`body` 設 `data-lyric-fullscreen="on"`，
+  （未登入不套用，避免藏掉登入卡；登入/登出主動重套設定，
+  MutationObserver 作備援）。在 classic 下開啟開關會自動切到
+  上次用的舞台樣式（沒有就流光），見下方修復節。啟用時
+  `html`/`body` 設 `data-lyric-fullscreen="on"`，
   CSS 全部掛在此屬性下；關開關或切 classic 完全恢復原版面。
   不使用瀏覽器 Fullscreen API，純版面全螢幕（`100dvh`）。
 - 版面（原創 CSS，只參考截圖的版面概念）：舞台吃滿 viewport，
@@ -264,3 +266,33 @@ Folia 為 AGPL-3.0 專案。本專案**只參考「歌詞可以有多種舞台�
   無面板/彈窗時退出全螢幕。標題列、搜尋、手機分頁等其他區塊
   在全螢幕下隱藏，手機分頁切換暫停（退出後恢復）。
 - SW 快取版號 `static-v12`。未動 `lyrics/` 後端。
+
+## 全螢幕舞台修復（2026-12-26 實測回報：「開全螢幕 music-card 還在」「顯示在正中間」）
+
+- 根因：預設樣式是 classic，而全螢幕啟用條件要求非 classic，
+  在 classic 下勾「全螢幕舞台」完全沒反應、music-card 照舊。
+  另有 `ensurePlayerSectionVisible` 把 playerSection 設 `grid`
+  後立刻又設回 `none` 的 bug，以及 authSection 殘留 inline
+  display 會誤擋全螢幕啟用。
+- 修法：
+  - classic 下開啟全螢幕自動切到上次用的舞台樣式
+    （設定新增 `lastStageStyleId`，`validateSettings` 驗證相容：
+    目前是舞台樣式時以目前為準、classic 時保留合法記憶、
+    缺欄位/不合法退回流光 `lumen-flow`）；切回 classic 恢復
+    原版面，面板選中樣式同步顯示。切換邏輯為純函數
+    `settingsForFullscreenToggle`（Node 可測）。
+  - 啟用判斷抽純函數 `isFullscreenStageActive(settings, visibility)`：
+    播放器 inline 非 `none` 為主判準，auth 殘留 display 不阻擋；
+    未登入（player `none`）仍不啟用、不藏登入卡。只看 inline
+    不看 computed，避免全螢幕 CSS 強制 `display:block !important`
+    讓登出誤判可見而困在全螢幕。
+  - `showPlayerSection` / `showNoMusicSection` / `showAuthSection`
+    （及 `ensurePlayerSectionVisible` 修復後）執行後主動重套
+    樣式設定，不只靠 MutationObserver（觀察器保留作備援）。
+  - 版面收斂：歌詞水平＋垂直置中於 viewport 正中間
+    （`.lyric-stage` 上下 padding 對稱，不再用 148px 底部
+    padding 把中心往上推；目前句寬高上限＋長句縮字避免與
+    藥丸重疊，前後句小字分列上下、單行省略）；music-card
+    藥丸縮小為 `min(560px, calc(100vw - 32px))` 置中浮在
+    底部，手機同樣置中、藥丸不溢出。
+- SW 快取版號 `static-v13`。未動 `lyrics/` 後端。
