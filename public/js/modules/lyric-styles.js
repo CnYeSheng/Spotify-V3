@@ -13,7 +13,7 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十至十九批已實作其中 56 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至二十批已實作其中 62 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
  * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
  * 重字/琉璃幻境/雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
@@ -21,11 +21,11 @@
  * 空間玻璃視窗/隧道遠光/建築工程藍圖/黑色電影/非歐傳送門/
  * 水底教室/末班地鐵/煙花/末日高架/紙頁快閃/運動路徑/
  * 星軌跟拍/鏡潮/深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑/
- * 啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台/動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼），其餘 11 種 planned（面板顯示「即將推出」、
+ * 啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台/動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼/和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅），其餘 5 種 planned（面板顯示「即將推出」、
  * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 101 / planned 11）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 107 / planned 5）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -136,8 +136,9 @@
   // （煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮）、第十七批再實作 5 種
   // （深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑）、第十八批再實作 6 種
   // （啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台）、
-  // 第十九批再實作 5 種（動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼），
-  // 其餘 11 種 planned：
+  // 第十九批再實作 5 種（動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼）、
+  // 第二十批再實作 6 種（和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅），
+  // 其餘 5 種 planned：
   // 面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
@@ -199,12 +200,12 @@
     { id: 'swiss-collage', name: '瑞士拼貼', concept: '瑞士拼貼舞台：國際主義格線與紅黑藍色塊拼貼，字詞以嚴謹網格逐字對齊落定，整行進度填滿底部格帶、對齊標記隨目前字移動並依幕次換色。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'optical-slit', name: '光學狹縫', concept: '光學狹縫舞台：暗室中一道狹縫光束緩緩掃過，字詞在光縫與光圈框間逐字顯現，整行進度推動光縫掃描、光圈框隨目前字鎖定（不頻閃）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'dada-collage', name: '達達剪貼', concept: '達達剪貼舞台：剪報碎片與撕邊色塊錯位拼貼，字詞如剪貼標籤逐字貼上，整行進度貼滿底部剪貼帶、裁切線標記隨目前字前進。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'washi-poem-mirror', name: '和紙詩鏡', concept: '推想：和紙紋理與鏡面詩頁，字詞如墨跡在紙鏡間映照。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'glow-emoji-pile', name: '流光表情堆', concept: '推想：流光表情符號堆疊彈跳，字詞在表情堆中逐字冒出。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'timebreak-blade', name: '斷時巨刃', concept: '推想：巨刃斬斷時間軸，字詞在裂縫兩側逐字錯位重組。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'weightless-architecture', name: '失重建築', concept: '推想：失重建築構件漂浮旋轉，字詞在空間結構間逐字定位。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'soundtrack-lockmirror', name: '聲軌鎖鏡', concept: '推想：聲軌波形與鎖定鏡頭，字詞被取景框逐字鎖定跟拍。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'pixel-odyssey', name: '像素奇旅', concept: '推想：像素冒險旅途場景，字詞如關卡文字逐字跳格前進。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'washi-poem-mirror', name: '和紙詩鏡', concept: '和紙詩鏡舞台：纖維和紙詩頁與下方鏡面映照，襯線字如墨跡逐字落定，整行進度讓墨暈帶在紙鏡間漫開、鏡光隨目前字橫移。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'glow-emoji-pile', name: '流光表情堆', concept: '流光表情堆舞台：原創幾何表情圓臉堆疊彈跳（不用任何平台表情資產），字詞在表情堆中逐字冒出，整行進度讓表情堆緩緩漲高、流光隨目前字橫移。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'timebreak-blade', name: '斷時巨刃', concept: '斷時巨刃舞台：巨刃斜斬時間刻度環，字詞在裂縫兩側錯位、逐字重組落定，整行進度讓斷時裂帶逐段延伸、刃光隨目前字橫掃。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'weightless-architecture', name: '失重建築', concept: '失重建築舞台：失重建築構件與玻璃樓塊漂浮旋轉，字詞在空間結構間逐字定位，整行進度組裝底部橫樑、定位光柱隨目前字橫移。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'soundtrack-lockmirror', name: '聲軌鎖鏡', concept: '聲軌鎖鏡舞台：聲軌波形條與鎖定取景框，字詞被框逐字鎖定跟拍，整行進度填滿波形軌、鎖定框隨目前字移動並依幕次換色。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'pixel-odyssey', name: '像素奇旅', concept: '像素奇旅舞台：夜空像素關卡與階梯平台、傳送門，字詞如關卡文字逐字跳格前進，整行進度逐格點亮平台帶、檢查點光隨目前字前進（與像素旅途的日間山丘區隔）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'raster-word-realm', name: '光柵字境', concept: '推想：光柵掃描線字境，字詞由水平光柵條逐行拼出。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'handwriting', name: '手寫', concept: '推想：手寫筆觸逐筆寫出字詞，帶墨水濃淡與紙面摩擦感。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'spatial-wandering-line', name: '空間遊走之線', concept: '推想：一條線在三維空間遊走勾勒，字詞沿線軌逐字生成。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
@@ -650,6 +651,8 @@
     'suspended-balance', 'macro-terminal-cinema', 'fl-track-deck',
     'kinetic-typesetting', 'convex-lens-theatre', 'swiss-collage',
     'optical-slit', 'dada-collage',
+    'washi-poem-mirror', 'glow-emoji-pile', 'timebreak-blade',
+    'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey',
     'lumen-flow', 'fireworks', 'vinyl'];
 
   function isInteractiveStyleId(id) {

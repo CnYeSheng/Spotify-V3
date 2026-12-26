@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十四批歌詞樣式（體素街機/暗房顯影/重工電鋸火花/血月鴉群/
-// 空間玻璃視窗/隧道遠光，累計 101 implemented；planned 11）：
+// 空間玻璃視窗/隧道遠光，累計 107 implemented；planned 5）：
 // 重工電鋸火花共用既有 Canvas/rAF（ambientParticleBudget 預算
 // 封頂、向下扇形噴濺），其餘五種純 CSS 預算歸零；暗房安全燈與
 // 隧道遠光慢呼吸、峰值亮度封頂不頻閃（光敏安全），CSS/JS 審計
@@ -33,7 +33,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十四批註冊表：六種 implemented（origin folia-mod）、累計 101 implemented、planned 11 即將推出', () => {
+test('第十四批註冊表：六種 implemented（origin folia-mod）、累計 107 implemented、planned 5 即將推出', () => {
   for (const id of BATCH14) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -46,10 +46,10 @@ test('第十四批註冊表：六種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 101,
-    '101 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 107,
+    '107 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 11, 'planned 11 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 5, 'planned 5 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',

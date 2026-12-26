@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十批歌詞樣式（52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime，
-// 累計 101 implemented；planned 11）：IronTime 鍛打火花預算純函數＋
+// 累計 107 implemented；planned 5）：IronTime 鍛打火花預算純函數＋
 // CSS/JS 審計（舞台/嵌入列表/music-card/面板預覽全套、Canvas
 // 生命週期封頂、動畫只用 transform/opacity、MiSide 唱完墜落接線）。
 
@@ -30,7 +30,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十批註冊表：六種 implemented（origin folia-mod）、累計 101 implemented、planned 11 即將推出', () => {
+test('第十批註冊表：六種 implemented（origin folia-mod）、累計 107 implemented、planned 5 即將推出', () => {
   for (const id of BATCH10) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -44,10 +44,10 @@ test('第十批註冊表：六種 implemented（origin folia-mod）、累計 101
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 101,
-    '101 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 107,
+    '107 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 11, 'planned 11 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 5, 'planned 5 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
