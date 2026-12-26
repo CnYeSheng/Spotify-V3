@@ -441,6 +441,59 @@
   }
 
   /**
+   * 歌詞呈現模式（純判斷）：
+   *  - 'classic-list'：經典列表（classic/planned/未知樣式），原列表行為；
+   *  - 'embedded-list'：舞台樣式但非全螢幕（關開關、或播放器未顯示），
+   *    全部歌詞逐行列表顯示並套該樣式換裝，可捲動、目前句高亮；
+   *  - 'fullscreen-stage'：全螢幕舞台，只顯示目前句置中（不顯示上下句）。
+   * visibility 同 isFullscreenStageActive（playerDisplay inline 值）。
+   */
+  function lyricPresentationMode(settings, visibility) {
+    var normalized = validateSettings(settings);
+    if (!isStageStyleId(normalized.styleId)) return 'classic-list';
+    return isFullscreenStageActive(normalized, visibility)
+      ? 'fullscreen-stage' : 'embedded-list';
+  }
+
+  // 歌詞時間偏移步進（毫秒）：與 lyrics-controls 既有按鈕一致，
+  // 調快 -100ms、調慢 +100ms（顯示值正 = 延後、負 = 提前）。
+  var LYRICS_OFFSET_STEP_MS = 100;
+
+  /** 調快/調慢方向 → 偏移增量（毫秒）；未知方向回 0（不動）。 */
+  function lyricsOffsetDelta(direction) {
+    if (direction === 'fast') return -LYRICS_OFFSET_STEP_MS;
+    if (direction === 'slow') return LYRICS_OFFSET_STEP_MS;
+    return 0;
+  }
+
+  /** 偏移顯示字串：+0.5s / -0.1s / 0.0s（一位小數，非有限數視為 0）。 */
+  function formatLyricsOffset(offsetMs) {
+    var n = Number(offsetMs);
+    if (!Number.isFinite(n)) n = 0;
+    var seconds = Math.round(n / 100) / 10;
+    if (seconds === 0) return '0.0s';
+    return (seconds > 0 ? '+' : '-') + Math.abs(seconds).toFixed(1) + 's';
+  }
+
+  /**
+   * Esc 按鍵決策（純判斷）：由上而下只處理一層。
+   * state: { lyricsSearchOpen, stylePanelOpen, themePanelOpen,
+   *          anyModalOpen, fullscreenActive }
+   *  - 查歌詞 modal 開著 → 先關 modal（不退出全螢幕）；
+   *  - 樣式面板開著 → 關面板；
+   *  - 主題面板/其他 modal 開著 → 'defer'（交給各自的處理，不退出）；
+   *  - 全螢幕中 → 退出全螢幕；其餘 → 'none'。
+   */
+  function escapeKeyAction(state) {
+    var s = state && typeof state === 'object' ? state : {};
+    if (s.lyricsSearchOpen) return 'close-lyrics-search';
+    if (s.stylePanelOpen) return 'close-style-panel';
+    if (s.themePanelOpen || s.anyModalOpen) return 'defer';
+    if (s.fullscreenActive) return 'exit-fullscreen';
+    return 'none';
+  }
+
+  /**
    * 封面圖 CSS url() 值：只接受 http(s)/data:image/blob 與站內路徑，
    * 跳脫引號/反斜線/換行，避免把任意字串拼進 CSS。無效回傳 ''，
    * 呼叫端退回主題背景。空字串與頁面本身 URL 由呼叫端先擋。
@@ -542,6 +595,11 @@
     isStageStyleId: isStageStyleId,
     settingsForFullscreenToggle: settingsForFullscreenToggle,
     isFullscreenStageActive: isFullscreenStageActive,
+    lyricPresentationMode: lyricPresentationMode,
+    LYRICS_OFFSET_STEP_MS: LYRICS_OFFSET_STEP_MS,
+    lyricsOffsetDelta: lyricsOffsetDelta,
+    formatLyricsOffset: formatLyricsOffset,
+    escapeKeyAction: escapeKeyAction,
     cssUrlValue: cssUrlValue,
     validateSettings: validateSettings,
     parseSettings: parseSettings,

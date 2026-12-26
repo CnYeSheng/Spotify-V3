@@ -331,3 +331,46 @@ Folia 為 AGPL-3.0 專案。本專案**只參考「歌詞可以有多種舞台�
   - CSS 審計測試 `test/fullscreen-stage-css.test.js` 讀
     styles.css 斷言 top:auto/max-height/白名單/上下句隱藏。
 - SW 快取版號 `static-v14`。未動 `lyrics/` 後端。
+
+## 嵌入列表＋全螢幕查歌詞/調速（2026-12-26 實測回報）
+
+- 問題：非全螢幕的舞台樣式（截圖為鏡台）右邊歌詞區只有一小盒
+  舞台（目前句＋上下句），結束全螢幕後看不到全部歌詞；
+  全螢幕時 lyrics-controls 被隱藏，無法查歌詞、調快/調慢。
+- 呈現模式三態（純函數 `lyricPresentationMode`，Node 可測）：
+  `classic-list`（經典列表，原行為）／`embedded-list`（舞台樣式
+  非全螢幕）／`fullscreen-stage`（全螢幕舞台，目前句正中間、
+  不顯示上下句，維持不變）。
+- 嵌入列表：沿用 classic 的 `#lyrics-content` 全列表 DOM 與
+  `updateLyricsHighlight`（逐行顯示、`overflow-y:auto` 可捲動、
+  目前句高亮＋彈簧自動捲動、手動捲動暫停自動捲動），逐字只
+  更新目前句（量化擋無謂 DOM 更新），不每行重渲染。舞台盒
+  （`#lyric-stage`）只在全螢幕顯示，`lyric-stage-active`
+  （隱藏列表）也只在全螢幕加；切換全螢幕/嵌入即時生效，
+  離開全螢幕強制重套列表高亮並捲到目前句，切回 classic
+  恢復原列表與原 music-card。
+- 22 種樣式嵌入換裝（`styles.css` 檔尾嵌入列表節）：每種定義
+  `--embedded-bg/ink/dim/accent/font/current-*` 變數（背景、
+  配色、字體感、對齊、目前句底色/圓角/陰影/位移互不相同，
+  CSS 審計測試驗證 22 種背景相異）；逐字填色改吃嵌入配色，
+  強度 `--stage-glow` 影響目前句光暈，換景透明背景開關在
+  嵌入列表同樣生效。music-card 隨樣式換裝維持不變。
+- 自驅時鐘不退步：舞台樣式啟用期間 120ms 自驅餵入，全螢幕
+  餵舞台盒（索引由時間推導）、嵌入餵列表高亮，例外隔離照舊，
+  切回 classic 停鐘；花火粒子只在全螢幕跑。
+- 全螢幕浮動按鈕組新增：查歌詞（開既有搜尋歌詞 modal，
+  `#lyrics-search-modal` 在全螢幕 z-index 10003 蓋過舞台/
+  藥丸/浮動鈕/面板，關閉後回全螢幕不退出）、調快/調慢
+  （重用 `adjustLyricsOffset`，步進沿用既有按鈕 ±100ms，
+  純函數 `lyricsOffsetDelta`）、偏移顯示（`+0.5s` 格式，
+  純函數 `formatLyricsOffset`，與 lyrics-controls 同步更新，
+  點擊重置）。藥丸形帶文字標籤，觸控高度桌面 46px/手機
+  44px，手機橫排可換行且在藥丸上方。
+- Esc 由上而下只處理一層（純函數 `escapeKeyAction`）：先關
+  查歌詞 modal，再關樣式面板，主題面板/其他 modal 交給各自
+  處理，都沒有才退出全螢幕。
+- SW 快取版號 `static-v15`。未動 `lyrics/` 後端。限制：
+  嵌入列表不顯示翻譯行（與 classic 列表一致，翻譯只在
+  全螢幕舞台目前句下方）；braccato 列表（目前 index 未載入
+  `braccato-setup.js`）嵌入時顯示其全列表，但其 shadow DOM
+  內部配色不吃嵌入換裝變數。

@@ -9846,3 +9846,394 @@ html[data-lyric-fullscreen="on"] .recent-history-panel,
 html[data-lyric-fullscreen="on"] #swipe-indicator {
     display: none !important;
 }
+
+/* ============================================================
+   嵌入列表模式（舞台樣式＋非全螢幕）：全部歌詞逐行顯示、
+   可捲動、目前句高亮並自動捲動（沿用 classic 列表 DOM 與
+   updateLyricsHighlight，逐字只更新目前句），同時保留該
+   樣式的背景/配色/字體感/目前句效果。JS 以
+   .lyrics-container.lyric-embedded-list 標記，樣式由
+   html[data-lyric-style] 決定；全螢幕維持舞台盒目前句置中、
+   classic 完全不套用本節。視覺皆為原創，只參考樣式名稱。
+   ============================================================ */
+.lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: linear-gradient(160deg, var(--surface, var(--bg-secondary)), var(--bg, var(--background-primary)));
+    --embedded-ink: var(--lyric-active, var(--text));
+    --embedded-dim: var(--lyric-inactive, var(--text-dim));
+    --embedded-accent: var(--accent, var(--primary));
+    --embedded-font: inherit;
+    --embedded-align: left;
+    --embedded-current-bg: var(--hover-bg, rgba(128, 128, 128, 0.12));
+    --embedded-current-radius: 14px;
+    --embedded-current-shadow: none;
+    --embedded-current-shift: 0px;
+    --embedded-letter-spacing: 0.01em;
+    display: block;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    background: var(--embedded-bg);
+    color: var(--embedded-ink);
+    font-family: var(--embedded-font);
+    letter-spacing: var(--embedded-letter-spacing);
+    border: 1px solid color-mix(in srgb, var(--embedded-accent) 32%, transparent);
+    border-radius: 18px;
+    padding-inline: clamp(10px, 2.5vw, 28px);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--embedded-accent) 55%, transparent) transparent;
+    /* 逐字填色/目前句色改吃嵌入配色（fx 規則讀這兩個變數） */
+    --lyric-active: var(--embedded-ink);
+    --lyric-inactive: var(--embedded-dim);
+    --hover-bg: var(--embedded-current-bg);
+}
+.lyrics-container.lyric-embedded-list #lyrics-content::-webkit-scrollbar { width: 8px; }
+.lyrics-container.lyric-embedded-list #lyrics-content::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--embedded-accent) 50%, transparent);
+    border-radius: 4px;
+}
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line {
+    color: var(--embedded-dim);
+    text-align: var(--embedded-align);
+    border-radius: var(--embedded-current-radius);
+}
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    background: var(--embedded-current-bg);
+    color: var(--embedded-ink);
+    box-shadow: var(--embedded-current-shadow);
+    margin-inline-start: var(--embedded-current-shift);
+    text-shadow: 0 0 calc(var(--stage-glow, 0.75) * 16px)
+        color-mix(in srgb, var(--embedded-accent) 45%, transparent);
+}
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.waiting,
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.waiting {
+    color: var(--embedded-dim);
+    -webkit-text-fill-color: var(--embedded-dim);
+    background-image: none;
+}
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.active,
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.active {
+    background-image: linear-gradient(90deg,
+        var(--embedded-accent) var(--word-fill, var(--word-progress, 0%)),
+        var(--embedded-dim) var(--word-fade, var(--word-progress, 0%)));
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    text-shadow: 0 0 calc(var(--stage-glow, 0.75) * 18px)
+        color-mix(in srgb, var(--embedded-accent) 65%, transparent);
+}
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.passed,
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.passed {
+    color: var(--embedded-ink);
+    -webkit-text-fill-color: var(--embedded-ink);
+    background-image: none;
+}
+.lyrics-container.lyric-embedded-list #lyrics-content .lyrics-placeholder { color: var(--embedded-dim); }
+
+/* ---- 22 種舞台樣式的嵌入換裝（背景/墨色/強調色/字體/目前句） ---- */
+html[data-lyric-style="backdrop"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: repeating-linear-gradient(180deg, transparent 0 35px, rgba(150, 110, 70, 0.18) 35px 36px),
+        linear-gradient(90deg, transparent 0 44px, rgba(190, 80, 60, 0.35) 44px 46px, transparent 46px),
+        linear-gradient(180deg, #f7eedb, #efe0c4);
+    --embedded-ink: #33261a; --embedded-dim: #8a7a63; --embedded-accent: #b3543f;
+    --embedded-current-bg: rgba(255, 251, 240, 0.88); --embedded-current-radius: 6px;
+    --embedded-current-shadow: inset 4px 0 0 #b3543f, 0 4px 14px rgba(90, 60, 30, 0.18);
+}
+/* 換景透明背景開關在嵌入列表同樣生效：去紙紋、改吃主題字色 */
+html[data-lyric-style="backdrop"] .lyrics-container.lyric-embedded-list.lyric-transparent-backdrop #lyrics-content {
+    --embedded-bg: transparent;
+    --embedded-ink: var(--lyric-active, var(--text));
+    --embedded-dim: var(--lyric-inactive, var(--text-dim));
+    --embedded-current-bg: var(--hover-bg, rgba(128, 128, 128, 0.12));
+    border-color: transparent;
+}
+html[data-lyric-style="lumen-flow"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(ellipse 80% 42% at 50% 0%, color-mix(in srgb, var(--primary) 38%, transparent), transparent 70%),
+        radial-gradient(ellipse 70% 40% at 85% 100%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 72%),
+        linear-gradient(170deg, #121826, #0b0e16);
+    --embedded-ink: #ffffff; --embedded-dim: rgba(255, 255, 255, 0.55); --embedded-accent: var(--accent);
+    --embedded-align: center;
+    --embedded-current-bg: color-mix(in srgb, var(--primary) 24%, transparent);
+    --embedded-current-radius: 18px;
+    --embedded-current-shadow: 0 0 32px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+html[data-lyric-style="mindscape"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(circle at 22% 18%, rgba(150, 120, 255, 0.32), transparent 42%),
+        radial-gradient(circle at 80% 72%, rgba(90, 160, 255, 0.26), transparent 46%),
+        radial-gradient(circle at 60% 30%, rgba(255, 130, 190, 0.18), transparent 40%),
+        linear-gradient(160deg, #171126, #0e0b1a);
+    --embedded-ink: #f3efff; --embedded-dim: rgba(230, 220, 255, 0.5); --embedded-accent: #b79cff;
+    --embedded-align: center; --embedded-letter-spacing: 0.045em;
+    --embedded-current-bg: rgba(183, 156, 255, 0.16); --embedded-current-radius: 24px;
+    --embedded-current-shadow: 0 0 26px rgba(150, 120, 255, 0.45), 14px 10px 0 -8px rgba(90, 160, 255, 0.35);
+}
+html[data-lyric-style="cloud-steps"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: repeating-linear-gradient(180deg, transparent 0 71px, rgba(124, 196, 255, 0.14) 71px 72px),
+        linear-gradient(180deg, #1a2a3f, #0f1826 70%);
+    --embedded-ink: #eaf4ff; --embedded-dim: rgba(210, 232, 255, 0.55); --embedded-accent: #7cc4ff;
+    --embedded-current-bg: rgba(124, 196, 255, 0.16); --embedded-current-radius: 4px;
+    --embedded-current-shift: clamp(10px, 4vw, 34px);
+    --embedded-current-shadow: 0 7px 0 -2px rgba(124, 196, 255, 0.45);
+}
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(rgba(40, 32, 24, 0.16) 1.2px, transparent 1.3px),
+        linear-gradient(155deg, #f4ead6 0 62%, #e8d9b8 62% 100%);
+    background-size: 12px 12px, auto;
+    --embedded-ink: #241c12; --embedded-dim: rgba(36, 28, 18, 0.55); --embedded-accent: #c23b2e;
+    --embedded-current-bg: #241c12; --embedded-current-radius: 2px;
+    --embedded-current-shadow: 6px 6px 0 rgba(194, 59, 46, 0.75);
+}
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    color: #f7efdd; text-shadow: none;
+}
+html[data-lyric-style="tuning"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: repeating-linear-gradient(90deg, transparent 0 47px, rgba(255, 209, 102, 0.13) 47px 48px),
+        linear-gradient(180deg, #1c1a14, #12100b);
+    --embedded-ink: #fff6e0; --embedded-dim: rgba(255, 240, 200, 0.5); --embedded-accent: #ffd166;
+    --embedded-letter-spacing: 0.06em;
+    --embedded-current-bg: rgba(255, 209, 102, 0.14); --embedded-current-radius: 8px;
+    --embedded-current-shadow: inset 0 -3px 0 #ffd166;
+}
+html[data-lyric-style="sonnet"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: linear-gradient(180deg, #faf5ea, #f1e7d2);
+    --embedded-ink: #2f2a22; --embedded-dim: #8b7f6a; --embedded-accent: #8a5a1d;
+    --embedded-font: Georgia, "Times New Roman", "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+    --embedded-current-bg: rgba(255, 253, 246, 0.9); --embedded-current-radius: 3px;
+    --embedded-current-shadow: inset 0 0 0 1px rgba(138, 90, 29, 0.45), inset 0 0 0 5px #faf5ea, inset 0 0 0 6px rgba(138, 90, 29, 0.3);
+}
+html[data-lyric-style="condensed-color"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(ellipse 75% 45% at 30% 12%, color-mix(in srgb, var(--primary) 42%, transparent), transparent 70%),
+        radial-gradient(ellipse 70% 45% at 78% 88%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 72%),
+        linear-gradient(165deg, #141020, #0d0a16);
+    --embedded-ink: #ffffff; --embedded-dim: rgba(255, 255, 255, 0.48); --embedded-accent: var(--primary);
+    --embedded-align: center;
+    --embedded-current-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+    --embedded-current-radius: 999px;
+    --embedded-current-shadow: 0 0 36px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+html[data-lyric-style="light-painting"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(ellipse 90% 50% at 50% 110%, rgba(255, 170, 80, 0.2), transparent 70%),
+        linear-gradient(180deg, #0a0a12, #050508);
+    --embedded-ink: #fff8ec; --embedded-dim: rgba(255, 240, 220, 0.45); --embedded-accent: #ffb35c;
+    --embedded-align: center;
+    --embedded-current-bg: rgba(255, 179, 92, 0.1); --embedded-current-radius: 16px;
+    --embedded-current-shadow: 0 0 30px rgba(255, 170, 80, 0.4), inset 0 -2px 18px rgba(255, 170, 80, 0.35);
+}
+html[data-lyric-style="fireworks"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(rgba(255, 255, 255, 0.75) 1px, transparent 1.4px),
+        radial-gradient(rgba(255, 209, 102, 0.8) 1px, transparent 1.4px),
+        linear-gradient(180deg, #0b1026, #060814);
+    background-size: 90px 90px, 140px 140px, auto;
+    background-position: 0 0, 45px 60px, 0 0;
+    --embedded-ink: #ffffff; --embedded-dim: rgba(220, 228, 255, 0.52); --embedded-accent: #ffd166;
+    --embedded-align: center;
+    --embedded-current-bg: rgba(255, 209, 102, 0.12); --embedded-current-radius: 18px;
+    --embedded-current-shadow: 0 0 34px rgba(255, 160, 90, 0.5);
+}
+html[data-lyric-style="townscape"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: linear-gradient(180deg, #f7b267 0%, #e2703a 42%, #5b2a3a 78%, #2e1a26 100%);
+    --embedded-ink: #fff6e8; --embedded-dim: rgba(255, 240, 220, 0.62); --embedded-accent: #ffd98a;
+    --embedded-current-bg: rgba(46, 26, 38, 0.55); --embedded-current-radius: 10px;
+    --embedded-current-shadow: inset 0 0 0 2px rgba(255, 217, 138, 0.8), 0 0 24px rgba(255, 190, 90, 0.45);
+}
+html[data-lyric-style="mist-note"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(ellipse 80% 55% at 50% 40%, rgba(255, 255, 255, 0.85), transparent 75%),
+        linear-gradient(170deg, #eef1ee, #dfe6e1);
+    --embedded-ink: #26302b; --embedded-dim: rgba(38, 48, 43, 0.5); --embedded-accent: #5f8575;
+    --embedded-font: Georgia, "Noto Serif TC", "Songti TC", serif;
+    --embedded-align: center;
+    --embedded-current-bg: rgba(255, 255, 255, 0.82); --embedded-current-radius: 12px;
+    --embedded-current-shadow: 0 10px 30px rgba(70, 95, 85, 0.25);
+}
+html[data-lyric-style="teleprompter"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: repeating-linear-gradient(180deg, transparent 0 3px, rgba(120, 255, 170, 0.05) 3px 4px),
+        linear-gradient(180deg, #07130c, #040b07);
+    --embedded-ink: #d9ffe6; --embedded-dim: rgba(160, 255, 195, 0.48); --embedded-accent: #4ade80;
+    --embedded-font: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Noto Sans Mono CJK TC", monospace;
+    --embedded-current-bg: rgba(74, 222, 128, 0.13); --embedded-current-radius: 4px;
+    --embedded-current-shadow: inset 3px 0 0 #4ade80;
+}
+html[data-lyric-style="teleprompter"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current::before,
+html[data-lyric-style="teleprompter"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active::before {
+    content: "> "; color: #4ade80; font-weight: 700;
+}
+html[data-lyric-style="kinetic-lab"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(160deg, #191423, #100d18);
+    background-size: 34px 34px, 34px 34px, auto;
+    --embedded-ink: #ffffff; --embedded-dim: rgba(255, 255, 255, 0.52); --embedded-accent: #ff7b9c;
+    --embedded-letter-spacing: 0.03em;
+    --embedded-current-bg: rgba(255, 123, 156, 0.15); --embedded-current-radius: 6px;
+    --embedded-current-shadow: 5px 5px 0 rgba(120, 200, 255, 0.55);
+}
+html[data-lyric-style="floating-name"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(ellipse 85% 50% at 50% 0%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%),
+        linear-gradient(175deg, #131a24, #0c1017);
+    --embedded-ink: #ffffff; --embedded-dim: rgba(255, 255, 255, 0.42); --embedded-accent: var(--accent);
+    --embedded-align: center; --embedded-letter-spacing: 0.08em;
+    --embedded-current-bg: rgba(255, 255, 255, 0.08); --embedded-current-radius: 999px;
+    --embedded-current-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+html[data-lyric-style="monet"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(ellipse 55% 38% at 22% 20%, rgba(140, 190, 160, 0.55), transparent 70%),
+        radial-gradient(ellipse 60% 42% at 80% 30%, rgba(150, 170, 230, 0.5), transparent 72%),
+        radial-gradient(ellipse 65% 45% at 55% 88%, rgba(230, 180, 200, 0.45), transparent 74%),
+        linear-gradient(165deg, #a8c8b8, #7fa8b8);
+    --embedded-ink: #1e2e33; --embedded-dim: rgba(30, 46, 51, 0.55); --embedded-accent: #3f7d6b;
+    --embedded-font: Georgia, "Noto Serif TC", "Songti TC", serif;
+    --embedded-align: center;
+    --embedded-current-bg: rgba(255, 252, 240, 0.78); --embedded-current-radius: 20px;
+    --embedded-current-shadow: 0 8px 26px rgba(50, 90, 80, 0.3);
+}
+html[data-lyric-style="chorus"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: repeating-linear-gradient(180deg, transparent 0 52px, color-mix(in srgb, var(--primary) 16%, transparent) 52px 53px),
+        radial-gradient(ellipse 80% 48% at 50% 45%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 74%),
+        linear-gradient(170deg, var(--surface, var(--bg-secondary)), var(--bg, var(--background-primary)));
+    --embedded-ink: var(--lyric-active, var(--text)); --embedded-dim: var(--lyric-inactive, var(--text-dim));
+    --embedded-accent: var(--primary);
+    --embedded-align: center;
+    --embedded-current-bg: color-mix(in srgb, var(--primary) 20%, transparent);
+    --embedded-current-radius: 16px;
+    --embedded-current-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+html[data-lyric-style="confide"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(ellipse 78% 66% at 30% 76%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 72%),
+        linear-gradient(165deg, #17131a, #0d0a10);
+    --embedded-ink: #fdf6ee; --embedded-dim: rgba(253, 240, 225, 0.45); --embedded-accent: #e8b4a0;
+    --embedded-font: Georgia, "Noto Serif TC", "Songti TC", serif;
+    --embedded-current-bg: rgba(232, 180, 160, 0.12); --embedded-current-radius: 14px;
+    --embedded-current-shadow: inset 3px 0 0 rgba(232, 180, 160, 0.8);
+}
+html[data-lyric-style="loop"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(circle at 50% 42%, transparent 0 118px, color-mix(in srgb, var(--accent) 28%, transparent) 119px 121px, transparent 122px),
+        radial-gradient(circle at 50% 42%, transparent 0 168px, color-mix(in srgb, var(--primary) 22%, transparent) 169px 170px, transparent 171px),
+        linear-gradient(170deg, #10141f, #0a0d15);
+    --embedded-ink: #ffffff; --embedded-dim: rgba(255, 255, 255, 0.5); --embedded-accent: var(--accent);
+    --embedded-align: center;
+    --embedded-current-bg: color-mix(in srgb, var(--accent) 18%, transparent);
+    --embedded-current-radius: 999px;
+    --embedded-current-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 65%, transparent),
+        0 0 30px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+html[data-lyric-style="mirror-stage"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: linear-gradient(180deg, #1b2836 0%, #101a26 55%, #0a121c 100%);
+    --embedded-ink: #f2f8ff; --embedded-dim: rgba(210, 232, 250, 0.52); --embedded-accent: #a8d8ff;
+    --embedded-align: center;
+    --embedded-current-bg: linear-gradient(180deg, rgba(200, 228, 250, 0.16), rgba(200, 228, 250, 0.04));
+    --embedded-current-radius: 12px;
+    --embedded-current-shadow: inset 0 -3px 0 rgba(200, 228, 250, 0.85),
+        0 14px 24px -12px rgba(170, 220, 255, 0.65);
+}
+html[data-lyric-style="clockwork"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: repeating-radial-gradient(circle at 50% 40%, transparent 0 46px, rgba(90, 70, 40, 0.12) 46px 47px),
+        linear-gradient(180deg, #f6efdd, #eadfc6);
+    --embedded-ink: #33302a; --embedded-dim: rgba(51, 48, 42, 0.52); --embedded-accent: #b8862e;
+    --embedded-font: Georgia, "Noto Serif TC", "Songti TC", serif;
+    --embedded-align: center;
+    --embedded-current-bg: rgba(255, 252, 242, 0.92); --embedded-current-radius: 999px;
+    --embedded-current-shadow: inset 0 0 0 2px rgba(184, 134, 46, 0.65), 0 6px 18px rgba(110, 85, 40, 0.22);
+}
+html[data-lyric-style="stillness"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: linear-gradient(180deg, var(--surface, var(--bg-secondary)), var(--bg, var(--background-primary)));
+    --embedded-ink: var(--lyric-active, var(--text)); --embedded-dim: var(--lyric-inactive, var(--text-dim));
+    --embedded-accent: var(--text-dim);
+    --embedded-align: center; --embedded-letter-spacing: 0.02em;
+    --embedded-current-bg: transparent; --embedded-current-radius: 0;
+    --embedded-current-shadow: none;
+}
+html[data-lyric-style="stillness"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+html[data-lyric-style="stillness"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    text-shadow: none;
+}
+@media (max-width: 767px) {
+    .lyrics-container.lyric-embedded-list #lyrics-content {
+        padding-inline: 10px;
+        border-radius: 14px;
+    }
+    html[data-lyric-style="cloud-steps"] .lyrics-container.lyric-embedded-list #lyrics-content {
+        --embedded-current-shift: 8px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+    .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+        text-shadow: none;
+    }
+}
+
+/* ============================================================
+   全螢幕浮動按鈕組擴充：查歌詞 / 調快 / 偏移顯示（點擊重置）/
+   調慢。藥丸形帶文字標籤，觸控高度 >=44px；手機橫排可換行，
+   不擋底部藥丸（整組在藥丸上方）與置中歌詞。
+   ============================================================ */
+html[data-lyric-fullscreen="on"] .stage-fab-pill {
+    width: auto;
+    min-width: 46px;
+    height: 46px;
+    min-height: 46px;
+    padding: 0 14px;
+    gap: 6px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+html[data-lyric-fullscreen="on"] .stage-fab-offset {
+    min-width: 64px;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+}
+html[data-lyric-fullscreen="on"] .stage-fab-group {
+    align-items: flex-end;
+}
+/* 查歌詞 modal 蓋過舞台/藥丸/浮動鈕/樣式與主題面板，
+   關閉後回到全螢幕（不退出） */
+html[data-lyric-fullscreen="on"] #lyrics-search-modal {
+    z-index: 10003;
+}
+@media (max-width: 767px) {
+    html[data-lyric-fullscreen="on"] .stage-fab-group {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: calc(100vw - 24px);
+    }
+    html[data-lyric-fullscreen="on"] .stage-fab-pill {
+        height: 44px;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 11px;
+    }
+    html[data-lyric-fullscreen="on"] .stage-fab-offset { min-width: 58px; }
+}
+@media (max-height: 520px) {
+    html[data-lyric-fullscreen="on"] .stage-fab-group {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: calc(100vw - 24px);
+    }
+}
+/* 隱喻目前句反色底：逐字色改亮字，避免深墨字壓深底 */
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.waiting,
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.waiting {
+    color: rgba(247, 239, 221, 0.55);
+    -webkit-text-fill-color: rgba(247, 239, 221, 0.55);
+}
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.passed,
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.passed {
+    color: #f7efdd;
+    -webkit-text-fill-color: #f7efdd;
+}
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.active,
+html[data-lyric-style="metaphor"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.active {
+    background-image: linear-gradient(90deg,
+        #ff8a75 var(--word-fill, var(--word-progress, 0%)),
+        rgba(247, 239, 221, 0.55) var(--word-fade, var(--word-progress, 0%)));
+}

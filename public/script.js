@@ -5377,8 +5377,9 @@ class SpotifyLyricsPlayer {
                 <p style="white-space: pre-line;">${text}</p>
             </div>
         `;
-        // 舞台模式下列表被隱藏，佔位訊息改顯示在舞台上
-        if (this._isLyricStageActive()) {
+        // 全螢幕舞台下列表被隱藏，佔位訊息改顯示在舞台上；
+        // 嵌入列表直接顯示列表內的佔位訊息。
+        if (this._isFullscreenStageActive()) {
             this._renderStagePlaceholder(String(text).replace(/<[^>]*>/g, ''));
         }
     }
@@ -5518,8 +5519,9 @@ class SpotifyLyricsPlayer {
                 this.lyricsContent.currentTime = Math.max(0, Number(currentTime) / 1000);
             }
             this.lyricsContent.playing = Boolean(this.currentTrack?.isPlaying);
-            // 舞台模式：braccato 列表被隱藏，改餵舞台層（索引自行以時間掃描）
-            if (this._isLyricStageActive() && Number.isFinite(Number(currentTime))) {
+            // 全螢幕舞台：braccato 列表被隱藏，改餵舞台層（索引自行以時間掃描）；
+            // 嵌入模式（非全螢幕舞台樣式）直接顯示 braccato 全列表，不餵舞台。
+            if (this._isFullscreenStageActive() && Number.isFinite(Number(currentTime))) {
                 try {
                     this.currentLyricIndex = this._stageIndexForTime(Number(currentTime));
                     this._updateLyricStage(Number(currentTime));
@@ -5602,10 +5604,11 @@ class SpotifyLyricsPlayer {
             }
         }
 
-        // 舞台模式：列表隱藏，只餵舞台層（目前句/前後句/逐字/翻譯/間奏/時間），
-        // 不做列表 DOM 更新；切回 classic 時會強制重套列表樣式。
-        // classic 模式完全不進這裡，列表行為與先前版本一致。
-        if (this._isLyricStageActive()) {
+        // 全螢幕舞台：列表隱藏，只餵舞台層（目前句/逐字/翻譯/間奏/時間），
+        // 不做列表 DOM 更新。嵌入模式（舞台樣式＋非全螢幕）與 classic
+        // 都不進這裡，往下走全列表高亮/自動捲動/逐字填色（只更新目前句），
+        // 差別只在 CSS 依樣式換裝（.lyric-embedded-list）。
+        if (this._isFullscreenStageActive()) {
             try {
                 this._updateLyricStage(Number.isFinite(Number(currentTime)) ? Number(currentTime) : this._stageLastTime);
             } catch (error) {
@@ -5737,6 +5740,35 @@ class SpotifyLyricsPlayer {
         });
     }
 
+    // 目前呈現模式：classic-list / embedded-list（舞台樣式非全螢幕，
+    // 全列表＋樣式換裝）/ fullscreen-stage（只顯示目前句置中）。
+    // 純判斷在 lyric-styles.js lyricPresentationMode；舊模組缺函數時
+    // 以全螢幕判斷＋舞台樣式判斷退化推導，不讓版面卡死。
+    _lyricPresentationMode() {
+        if (!this._lyricStyleSettings || !window.LyricStyles) return 'classic-list';
+        if (typeof window.LyricStyles.lyricPresentationMode === 'function') {
+            const playerSection = this.playerSection || document.getElementById('player-section');
+            const authSection = this.authSection || document.getElementById('auth-section');
+            return window.LyricStyles.lyricPresentationMode(this._lyricStyleSettings, {
+                playerDisplay: playerSection ? playerSection.style.display : null,
+                authDisplay: authSection ? authSection.style.display : null
+            });
+        }
+        if (!this._isLyricStageActive()) return 'classic-list';
+        return this._isFullscreenStageActive() ? 'fullscreen-stage' : 'embedded-list';
+    }
+
+    // 全螢幕浮動按鈕組的偏移顯示與 lyrics-controls 同步
+    // （updateOffsetDisplay 也會呼叫這裡，任何來源改偏移都即時反映）。
+    _syncStageOffsetDisplay() {
+        const el = document.getElementById('stage-fab-offset-display');
+        if (!el) return;
+        el.textContent = window.LyricStyles &&
+            typeof window.LyricStyles.formatLyricsOffset === 'function'
+            ? window.LyricStyles.formatLyricsOffset(this.lyricsTimeOffset || 0)
+            : `${(this.lyricsTimeOffset || 0) > 0 ? '+' : ''}${((this.lyricsTimeOffset || 0) / 1000).toFixed(1)}s`;
+    }
+
     // 退出全螢幕舞台：關閉開關並持久化，完全恢復原版面。
     // 重新開啟在樣式面板的「全螢幕舞台」開關。
     _exitFullscreenStage() {
@@ -5851,19 +5883,69 @@ class SpotifyLyricsPlayer {
             }
         });
         document.getElementById('stage-fab-exit')?.addEventListener('click', () => this._exitFullscreenStage());
-        // Esc：先關面板（樣式/主題/彈窗開啟時不退出），否則退出全螢幕
+        // 全螢幕查歌詞/調快/調慢：重用既有搜尋 modal 與 adjustLyricsOffset
+        // （步進 ±100ms 與 lyrics-controls 一致，純函數 lyricsOffsetDelta）。
+        // 開 modal 不退出全螢幕；modal z-index 由 CSS 墊高蓋過舞台與藥丸，
+        // 關閉後直接回到全螢幕舞台。
+        document.getElementById('stage-fab-search')?.addEventListener('click', () => {
+            this._closeLyricStylePanel();
+            if (typeof this.showLyricsSearchModal === 'function') {
+                this.showLyricsSearchModal();
+            } else {
+                document.getElementById('search-lyrics-btn')?.click();
+            }
+        });
+        const adjustFromFab = (direction) => {
+            const delta = window.LyricStyles &&
+                typeof window.LyricStyles.lyricsOffsetDelta === 'function'
+                ? window.LyricStyles.lyricsOffsetDelta(direction)
+                : (direction === 'fast' ? -100 : direction === 'slow' ? 100 : 0);
+            if (delta) this.adjustLyricsOffset(delta);
+            this._syncStageOffsetDisplay();
+        };
+        document.getElementById('stage-fab-fast')?.addEventListener('click', () => adjustFromFab('fast'));
+        document.getElementById('stage-fab-slow')?.addEventListener('click', () => adjustFromFab('slow'));
+        document.getElementById('stage-fab-offset-reset')?.addEventListener('click', () => {
+            if (typeof this.resetLyricsOffset === 'function') this.resetLyricsOffset();
+            this._syncStageOffsetDisplay();
+        });
+        this._syncStageOffsetDisplay();
+        // Esc：由上而下只處理一層（純決策 escapeKeyAction）——
+        // 先關查歌詞 modal、再關樣式面板，主題面板/其他 modal 交給
+        // 各自處理不退出，都沒有才退出全螢幕。
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
-            if (!this._stagePanel.hidden) {
-                this._closeLyricStylePanel();
-                return;
-            }
+            const searchModal = document.getElementById('lyrics-search-modal');
+            const lyricsSearchOpen = Boolean(searchModal &&
+                searchModal.style.display && searchModal.style.display !== 'none');
             const themePanel = document.getElementById('theme-system-panel');
-            if (themePanel && !themePanel.hidden) return;
-            const openModal = Array.from(document.querySelectorAll('.modal'))
+            const anyModalOpen = Array.from(document.querySelectorAll('.modal'))
                 .some(modal => modal.style.display && modal.style.display !== 'none');
-            if (openModal) return;
-            if (this._isFullscreenStageActive()) this._exitFullscreenStage();
+            const state = {
+                lyricsSearchOpen,
+                stylePanelOpen: !this._stagePanel.hidden,
+                themePanelOpen: Boolean(themePanel && !themePanel.hidden),
+                anyModalOpen,
+                fullscreenActive: this._isFullscreenStageActive()
+            };
+            const action = window.LyricStyles &&
+                typeof window.LyricStyles.escapeKeyAction === 'function'
+                ? window.LyricStyles.escapeKeyAction(state)
+                : (lyricsSearchOpen ? 'close-lyrics-search'
+                    : state.stylePanelOpen ? 'close-style-panel'
+                    : (state.themePanelOpen || anyModalOpen) ? 'defer'
+                    : state.fullscreenActive ? 'exit-fullscreen' : 'none');
+            if (action === 'close-lyrics-search') {
+                if (typeof this.hideLyricsSearchModal === 'function') {
+                    this.hideLyricsSearchModal();
+                } else if (searchModal) {
+                    searchModal.style.display = 'none';
+                }
+            } else if (action === 'close-style-panel') {
+                this._closeLyricStylePanel();
+            } else if (action === 'exit-fullscreen') {
+                this._exitFullscreenStage();
+            }
         });
         document.addEventListener('click', (e) => {
             if (this._stagePanel.hidden) return;
@@ -5969,56 +6051,87 @@ class SpotifyLyricsPlayer {
         const settings = this._lyricStyleSettings;
         const params = window.LyricStyles.intensityParams(settings.intensity);
         const stageActive = this._isLyricStageActive();
+        // 呈現模式：全螢幕才用舞台盒（目前句置中）；舞台樣式非全螢幕
+        // 改顯示全列表並套樣式換裝（embedded-list）；classic 原列表。
+        const presentation = this._lyricPresentationMode();
+        const fullscreenActive = presentation === 'fullscreen-stage';
+        const embeddedList = presentation === 'embedded-list';
+        const previousPresentation = this._lyricPresentation;
+        this._lyricPresentation = presentation;
 
-        this._stageContainer?.classList.toggle('lyric-stage-active', stageActive);
-        this._stageEl.hidden = !stageActive;
+        // lyric-stage-active = 舞台盒取代列表（只在全螢幕）；
+        // lyric-embedded-list = 全列表＋樣式換裝（CSS 見 styles.css 檔尾）
+        this._stageContainer?.classList.toggle('lyric-stage-active', fullscreenActive);
+        this._stageContainer?.classList.toggle('lyric-embedded-list', embeddedList);
+        this._stageContainer?.classList.toggle('lyric-transparent-backdrop', settings.transparentBackdrop);
+        if (this._stageContainer) this._stageContainer.dataset.lyricPresentation = presentation;
+        this._stageEl.hidden = !fullscreenActive;
         this._stageEl.dataset.style = settings.styleId;
         // music-card 等全域元件依此同步換裝（CSS 見 styles.css 檔尾分節）
         document.documentElement.dataset.lyricStyle = settings.styleId;
         if (document.body) document.body.dataset.lyricStyle = settings.styleId;
+        document.documentElement.dataset.lyricPresentation = presentation;
+        if (document.body) document.body.dataset.lyricPresentation = presentation;
         // 全螢幕舞台版面開關（CSS 見 styles.css 檔尾分節）：
         // 開關開＋舞台樣式＋播放器已顯示才啟用，其餘完全原版面。
-        const fullscreenActive = this._isFullscreenStageActive();
         document.documentElement.dataset.lyricFullscreen = fullscreenActive ? 'on' : 'off';
         if (document.body) document.body.dataset.lyricFullscreen = fullscreenActive ? 'on' : 'off';
         this._stageEl.classList.toggle('stage-fullscreen', fullscreenActive);
-        if (fullscreenActive) this._syncStageCover();
+        if (fullscreenActive) {
+            this._syncStageCover();
+            this._syncStageOffsetDisplay();
+        }
         this._stageEl.dataset.intensity = settings.intensity;
         this._stageEl.classList.toggle('stage-transparent-backdrop', settings.transparentBackdrop);
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         this._stageReducedMotion = Boolean(reduced);
         this._stageEl.classList.toggle('stage-reduced-motion', Boolean(reduced));
-        // 切離花火／切回 classic／reduced-motion：粒子 rAF 立即停並清畫布，不留背景迴圈
-        if (!stageActive || settings.styleId !== 'fireworks' || reduced) this._stopStageFireworks(true);
-        this._stageEl.style.setProperty('--stage-motion', String(params.motionScale));
-        this._stageEl.style.setProperty('--stage-transition-ms', `${params.transitionMs}ms`);
-        this._stageEl.style.setProperty('--stage-scatter', String(params.scatter));
-        this._stageEl.style.setProperty('--stage-glow', String(params.glow));
-        this._stageEl.style.setProperty('--stage-float', `${params.floatPx}px`);
-        this._stageEl.style.setProperty('--stage-enter-scale', String(params.enterScale));
-        this._stageEl.style.setProperty('--stage-rotate', `${params.rotateDeg}deg`);
+        // 切離花火／切回 classic／離開全螢幕／reduced-motion：
+        // 粒子 rAF 立即停並清畫布，不留背景迴圈（嵌入列表沒有粒子層）
+        if (!fullscreenActive || settings.styleId !== 'fireworks' || reduced) this._stopStageFireworks(true);
+        // 強度變數同時寫舞台盒與歌詞容器，嵌入列表的目前句光暈吃同一組
+        const stageVars = {
+            '--stage-motion': String(params.motionScale),
+            '--stage-transition-ms': `${params.transitionMs}ms`,
+            '--stage-scatter': String(params.scatter),
+            '--stage-glow': String(params.glow),
+            '--stage-float': `${params.floatPx}px`,
+            '--stage-enter-scale': String(params.enterScale),
+            '--stage-rotate': `${params.rotateDeg}deg`
+        };
+        Object.entries(stageVars).forEach(([name, value]) => {
+            this._stageEl.style.setProperty(name, value);
+            this._stageContainer?.style.setProperty(name, value);
+        });
         this._syncLyricStylePanel();
 
-        // 切換即時生效：舞台強制重繪目前句；切回 classic 強制重套列表樣式
+        // 切換即時生效：進全螢幕強制重繪目前句；離開全螢幕（或切回
+        // classic）列表高亮在全螢幕期間沒更新，強制重套並捲到目前句；
+        // 列表模式之間切換（classic↔嵌入、嵌入換樣式）高亮本來就
+        // 是新的，只補一次餵入讓逐字狀態對齊，不重置捲動。
         this._stageState.key = '';
         if (stageActive) this._startStageClock(); else this._stopStageClock();
-        if (stageActive) {
+        if (fullscreenActive) {
             if (this.lyrics && this.lyrics.length > 0) {
                 this._updateLyricStage(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
             } else {
                 this._renderStagePlaceholder('等待播放音樂...');
             }
         } else if (this.lyrics && this.lyrics.length > 0) {
-            this._highlightedIndex = -999;
-            this._appliedStyleRange = null;
-            this.updateLyricsHighlight(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
+            if (previousPresentation === 'fullscreen-stage' || previousPresentation === undefined) {
+                this._highlightedIndex = -999;
+                this._appliedStyleRange = null;
+            }
+            this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
         }
     }
 
-    // 舞台自驅時鐘：舞台模式啟用期間以 120ms 間隔自行餵入播放進度，
+    // 舞台自驅時鐘：舞台樣式啟用期間以 120ms 間隔自行餵入播放進度，
     // 不依賴 updateProgress 的 rAF 迴圈。rAF 迴圈只在 isPlaying 時續跑、
-    // 且任一幀例外就會停擺；舞台若只等它餵入，畫面就會凍結在切換當下。
-    // 暫停時進度不變，_updateLyricStage 內部以 key/量化擋掉無謂 DOM 更新。
+    // 且任一幀例外就會停擺；若只等它餵入，畫面就會凍結在切換當下。
+    // 全螢幕餵舞台盒（索引由時間推導）；嵌入模式餵全列表高亮
+    // （updateLyricsHighlight 只更新目前句逐字，量化擋無謂 DOM 更新）。
+    // 切回 classic 即停。暫停時進度不變，內部以 key/量化擋掉重繪。
     _startStageClock() {
         if (this._stageClockTimer) return;
         this._stageClockTimer = setInterval(() => {
@@ -6028,7 +6141,12 @@ class SpotifyLyricsPlayer {
             }
             if (document.hidden) return;
             try {
-                this._updateLyricStage(this.getCurrentProgress() + (this.lyricsTimeOffset || 0));
+                const now = this.getCurrentProgress() + (this.lyricsTimeOffset || 0);
+                if (this._isFullscreenStageActive()) {
+                    this._updateLyricStage(now);
+                } else {
+                    this.updateLyricsHighlight(now);
+                }
             } catch (error) {
                 console.warn('[LyricStage] 舞台更新失敗（已隔離，不影響播放時鐘）:', error);
             }
@@ -6046,8 +6164,15 @@ class SpotifyLyricsPlayer {
         if (!window.LyricStyles) return;
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
         this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null, clockKey: '' };
-        if (this._isLyricStageActive()) {
-            this._updateLyricStage(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
+        if (this._isFullscreenStageActive()) {
+            this._updateLyricStage(this.getCurrentProgress() + this.lyricsTimeOffset);
+        } else if (this._isLyricStageActive() && this.lyrics && this.lyrics.length > 0) {
+            // 嵌入列表：新歌詞立即高亮目前句（列表 DOM 已由 displayLyrics 重建）
+            try {
+                this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+            } catch (error) {
+                console.warn('[LyricStage] 嵌入列表更新失敗（已隔離）:', error);
+            }
         }
     }
 
@@ -6489,7 +6614,7 @@ class SpotifyLyricsPlayer {
     _stageFireworksAllowed() {
         if (!this._stageFx.canvas || !this._stageFx.ctx) return false;
         if (!this._lyricStyleSettings || this._lyricStyleSettings.styleId !== 'fireworks') return false;
-        if (!this._isLyricStageActive() || document.hidden) return false;
+        if (!this._isFullscreenStageActive() || document.hidden) return false;
         if (this._stageReducedMotion) return false;
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
         if (this.currentTrack && this.currentTrack.isPlaying === false) return false;
@@ -7127,13 +7252,18 @@ class SpotifyLyricsPlayer {
         }
     }
 
-    // 更新偏移顯示
+    // 更新偏移顯示（lyrics-controls 與全螢幕浮動按鈕組同步）
     updateOffsetDisplay() {
         const offsetDisplay = document.getElementById('lyrics-offset-display');
         if (offsetDisplay) {
-            const sign = this.lyricsTimeOffset > 0 ? '+' : '';
-            offsetDisplay.textContent = `${sign}${(this.lyricsTimeOffset / 1000).toFixed(1)}s`;
+            offsetDisplay.textContent = window.LyricStyles &&
+                typeof window.LyricStyles.formatLyricsOffset === 'function'
+                ? window.LyricStyles.formatLyricsOffset(this.lyricsTimeOffset || 0)
+                : `${this.lyricsTimeOffset > 0 ? '+' : ''}${(this.lyricsTimeOffset / 1000).toFixed(1)}s`;
             offsetDisplay.style.color = this.lyricsTimeOffset !== 0 ? 'var(--primary-color)' : '';
+        }
+        if (typeof this._syncStageOffsetDisplay === 'function') {
+            this._syncStageOffsetDisplay();
         }
     }
 
