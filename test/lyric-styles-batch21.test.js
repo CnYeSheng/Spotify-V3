@@ -58,8 +58,8 @@ test('第二十一批註冊表：五種 implemented（origin folia-mod）、112/
   assert.ok(LyricStyles.ALL_STYLES.every(s => !s.concept.startsWith('推想：')),
     '全註冊表概念皆已實作定案、無推想殘留');
   assert.ok(!indexHtml.includes('即將推出'), 'index.html 面板註解無「即將推出」殘留');
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 74,
-    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 + 第二波 20 = 74');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 93,
+    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 + 第二波 20 + 第三波 19 = 93');
 });
 
 test('第二十一批接線：五種都在拆字揭示清單（上限 240）、互動餵入沿用第十七批', () => {

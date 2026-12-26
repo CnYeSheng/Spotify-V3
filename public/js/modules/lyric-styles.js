@@ -667,7 +667,13 @@
     'glitter-flow', 'candy-flight', 'glitch-channel', 'pixel-journey',
     'flowing-captions', 'code-rain', 'quiet-snow', 'embers',
     'interstellar', 'particle-lyrics', 'spring-verse', 'hz52',
-    'aurora', 'huajian', 'dopamine', 'miside-drop'];
+    'aurora', 'huajian', 'dopamine', 'miside-drop',
+    // 互動推廣第三波（19 種，累計 93 種）
+    'iron-time', 'jizura-pv', 'ayu', 'sent', 'sent-ios26',
+    'css-cube', 'electro-etch', 'frost-crystal', 'bioluminescence',
+    'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm',
+    'thunder-anvil', 'misty-jiangnan', 'cassette-98',
+    'sunset-highway', 'pop-halftone', 'voxel-arcade'];
 
   function isInteractiveStyleId(id) {
     return INTERACTIVE_STYLE_IDS.indexOf(id) >= 0;
