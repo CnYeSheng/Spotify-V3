@@ -175,3 +175,27 @@ Folia 為 AGPL-3.0 專案。本專案**只參考「歌詞可以有多種舞台�
 - 效能：背景動畫只用 transform/opacity（霧團/色塊漂移、窗光/聲部呼吸），
   模糊只在字元狀態切換時過渡，不做大面積 filter 每幀重繪；無 Canvas。
 - 無逐字資料退化：五種皆拆字元逐個揭示（同第二/三批，上限 240 字元）。
+
+## 舞台凍結修復與 music-card 同步（2026-12-26 實測回報）
+
+- 問題：切到舞台樣式後歌詞凍結。根因鏈：舞台原本只靠
+  `updateProgress` 的 rAF 迴圈餵入，而該迴圈只在 `isPlaying` 時續跑、
+  且任一幀例外（在排下一幀之前拋出）就會整圈停擺；舞台目前句又信任
+  外部維護的 `currentLyricIndex`，時鐘一停索引就凍結，畫面停在切換當下。
+  SW 快取清單含不存在的 `/js/script.js` 使 `cache.addAll` 全批失敗、
+  靜態資源又是 cache-first 且從不更新，也會造成新舊檔案混版。
+- 修法：
+  - 舞台自驅時鐘（120ms interval，舞台啟用期間自行餵入
+    `getCurrentProgress() + lyricsTimeOffset`，切回 classic 即停）。
+  - 目前句索引改由時間推導（`stageIndexForTime` 純函數，Node 可測，
+    連續餵入推進有回歸測試），不依賴 `currentLyricIndex`。
+  - 舞台更新與歌詞高亮例外隔離（try/catch），出錯不殺播放 rAF 時鐘。
+  - 舞台初始化失敗（模組/DOM 未就緒）不標記完成，之後自動重試。
+  - SW：移除不存在的 `/js/script.js`、逐檔容錯快取（不用 addAll）、
+    版號 `static-v10`、靜態資源 stale-while-revalidate 背景更新；
+    `test/sw-assets.test.js` 驗證清單每個路徑都存在。
+- music-card 同步：切樣式時在 `html`/`body` 設 `data-lyric-style`，
+  `styles.css` 檔尾依此為每種 implemented 樣式設計 `.music-card`
+  變體（背景/邊框/圓角/陰影、封面形狀、曲名字體感、按鈕風格與
+  舞台意象一致）；classic 維持原樣。後續新樣式在該節照樣加一組
+  `html[data-lyric-style="<id>"] .music-card` 規則即可。

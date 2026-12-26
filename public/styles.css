@@ -8086,3 +8086,996 @@ html[data-lyric-animation] .lyrics-content[data-lyric-fx="on"] .lyrics-line {
     animation: none !important;
     transition: none !important;
 }
+
+/* ============================================================
+   music-card 與歌詞樣式同步（html[data-lyric-style="<id>"]）
+   script.js 切換歌詞樣式時設定 document.documentElement.dataset.lyricStyle，
+   左側 .music-card（封面/曲名/歌手/播放與額外控制）外觀跟著換成該舞台風格。
+   classic 不寫覆蓋，維持原樣；未設定 data-lyric-style 時也不受影響。
+   後續新增歌詞樣式時，照下方任一變體在「手機/減少動態」之前加一節：
+   卡片背景/邊框/圓角/陰影/內距、.album-art 形狀、.track-info 字體感、
+   .control-btn 與 .play-pause 風格各至少一項與既有變體明顯不同。
+   顏色優先吃主題變數（--primary/--accent/--surface/--surface-elevated/
+   --text/--text-dim/--border-color/--hover-bg/--on-primary/--on-accent），
+   切主題與淺色模式（html[data-theme-mode="light"]）自動協調；
+   只有紙感/夜空/夕景/油彩/終端機等必要處用固定色，且必須同時固定
+   曲名/歌手/按鈕文字色，保證深/淺主題下對比都足夠。
+   全部為原創 CSS（Folia 為 AGPL，僅參考「樣式同步」概念，不複製其程式碼）。
+   ============================================================ */
+
+/* ---- 共用護欄：所有非 classic 變體（新樣式自動繼承，不必重寫） ---- */
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    transition: background-color 0.35s ease, border-color 0.35s ease,
+        box-shadow 0.35s ease, border-radius 0.35s ease;
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .album-art {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .track-info {
+    min-width: 0;
+    max-width: 100%;
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .track-info h2,
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .track-info p {
+    overflow-wrap: anywhere;
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .player-controls,
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .extra-controls {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+/* 按鈕保留足夠點擊尺寸：主控制 ≥40px、播放 ≥48px、額外控制 ≥36px */
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn {
+    min-width: 40px;
+    min-height: 40px;
+    flex: 0 0 auto;
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .extra-controls .control-btn {
+    min-width: 36px;
+    min-height: 36px;
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn.play-pause {
+    min-width: 48px;
+    min-height: 48px;
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn:hover {
+    transform: translateY(-1px);
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn:active {
+    transform: translateY(0) scale(0.97);
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn.active {
+    color: var(--primary);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+/* 卡片內的音量/進度/裝置資訊跟著卡片文字色走，固定底色變體也可讀 */
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .volume-control,
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .volume-control svg,
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card #volume-value,
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .time-info {
+    color: inherit;
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .progress-bar,
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .volume-slider {
+    background: color-mix(in srgb, currentColor 20%, transparent);
+}
+html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .device-info {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    color: inherit;
+}
+
+/* ---- backdrop 換景：復古橫線紙、墨字、封面如貼上的照片微傾 ---- */
+html[data-lyric-style="backdrop"] .music-card {
+    background: repeating-linear-gradient(180deg, #f7efdc 0 27px, rgba(90, 120, 160, 0.32) 27px 28px);
+    color: #33261a;
+    border: 1px solid #d8c9a8;
+    border-radius: 6px 18px 6px 18px;
+    box-shadow: 0 14px 34px rgba(51, 38, 26, 0.28);
+    padding: 20px;
+}
+html[data-lyric-style="backdrop"] .music-card .album-art {
+    border-radius: 4px;
+    border: 6px solid #fffaf0;
+    box-shadow: 0 10px 24px rgba(51, 38, 26, 0.35);
+    transform: rotate(-1.2deg);
+}
+html[data-lyric-style="backdrop"] .music-card .track-info { text-align: left; }
+html[data-lyric-style="backdrop"] .music-card .track-info h2 {
+    font-family: Georgia, "Times New Roman", "Noto Serif TC", "Songti TC", serif;
+    color: #33261a;
+    letter-spacing: 0.02em;
+}
+html[data-lyric-style="backdrop"] .music-card .track-info p { color: #6f5f4b; }
+html[data-lyric-style="backdrop"] .music-card .player-controls,
+html[data-lyric-style="backdrop"] .music-card .extra-controls { justify-content: flex-start; }
+html[data-lyric-style="backdrop"] .music-card .control-btn {
+    background: rgba(255, 252, 244, 0.78);
+    border: 1px solid #c9b586;
+    border-radius: 8px;
+    color: #33261a;
+}
+html[data-lyric-style="backdrop"] .music-card .control-btn.play-pause {
+    background: #33261a;
+    border-color: #33261a;
+    color: #f7efdc;
+}
+html[data-lyric-style="backdrop"] .music-card .control-btn.active { color: #9a5b13; box-shadow: inset 0 0 0 2px #9a5b13; }
+html[data-lyric-style="backdrop"] .music-card .control-btn:focus-visible { outline-color: #9a5b13; box-shadow: 0 0 0 4px rgba(154, 91, 19, 0.3); }
+
+/* ---- lumen-flow 流光：主題色光帶底、封面光環、膠囊按鈕 ---- */
+html[data-lyric-style="lumen-flow"] .music-card {
+    background:
+        radial-gradient(ellipse 90% 46% at 50% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+        linear-gradient(165deg, color-mix(in srgb, var(--primary) 16%, var(--surface)), var(--surface) 62%);
+    color: var(--text);
+    border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+    border-radius: 28px;
+    box-shadow: 0 18px 48px color-mix(in srgb, var(--accent) 32%, transparent);
+    padding: 22px;
+}
+html[data-lyric-style="lumen-flow"] .music-card .album-art {
+    border-radius: 24px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 65%, transparent),
+        0 18px 44px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+html[data-lyric-style="lumen-flow"] .music-card .track-info h2 {
+    color: var(--text);
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 16px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+html[data-lyric-style="lumen-flow"] .music-card .track-info p { color: var(--text-dim); letter-spacing: 0.14em; }
+html[data-lyric-style="lumen-flow"] .music-card .control-btn {
+    background: var(--hover-bg);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 999px;
+    color: var(--text);
+}
+html[data-lyric-style="lumen-flow"] .music-card .control-btn.play-pause {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    border-color: transparent;
+    color: var(--on-primary, #ffffff);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ---- mindscape 心象：半透霧面不對稱卡、圓形封面、虛線按鈕 ---- */
+html[data-lyric-style="mindscape"] .music-card {
+    background: color-mix(in srgb, var(--surface) 58%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    color: var(--text);
+    border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+    border-radius: 36px 12px 36px 12px;
+    box-shadow: 0 20px 50px var(--shadow-color);
+    padding: 22px;
+}
+html[data-lyric-style="mindscape"] .music-card .album-art {
+    width: 78%;
+    margin-inline: auto;
+    border-radius: 50%;
+    outline: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+    outline-offset: 6px;
+    box-shadow: 0 16px 40px color-mix(in srgb, var(--primary) 38%, transparent);
+}
+html[data-lyric-style="mindscape"] .music-card .track-info h2 {
+    color: var(--text);
+    font-style: italic;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+}
+html[data-lyric-style="mindscape"] .music-card .track-info p {
+    color: var(--text-dim);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+html[data-lyric-style="mindscape"] .music-card .control-btn {
+    background: transparent;
+    border: 1px dashed color-mix(in srgb, var(--text) 42%, transparent);
+    border-radius: 50%;
+    color: var(--text);
+}
+html[data-lyric-style="mindscape"] .music-card .control-btn.play-pause {
+    background: var(--text);
+    border-style: solid;
+    border-color: var(--text);
+    color: var(--surface);
+}
+
+/* ---- cloud-steps 雲階：階梯式層疊陰影、封面與曲名逐階右移 ---- */
+html[data-lyric-style="cloud-steps"] .music-card {
+    background: linear-gradient(180deg, var(--surface-elevated), var(--surface) 58%);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--primary) 26%, transparent),
+        0 12px 0 color-mix(in srgb, var(--accent) 18%, transparent),
+        0 26px 44px var(--shadow-color);
+    padding: 22px 22px 26px;
+}
+html[data-lyric-style="cloud-steps"] .music-card .album-art {
+    width: 92%;
+    margin-right: auto;
+    border-radius: 18px;
+    box-shadow: 10px 10px 0 color-mix(in srgb, var(--primary) 24%, transparent);
+}
+html[data-lyric-style="cloud-steps"] .music-card .track-info {
+    text-align: left;
+    padding-left: 12%;
+}
+html[data-lyric-style="cloud-steps"] .music-card .track-info h2 { color: var(--text); letter-spacing: 0.06em; }
+html[data-lyric-style="cloud-steps"] .music-card .track-info p { color: var(--text-dim); letter-spacing: 0.1em; }
+html[data-lyric-style="cloud-steps"] .music-card .player-controls {
+    justify-content: flex-end;
+    border-top: 1px dashed color-mix(in srgb, var(--text) 28%, transparent);
+    padding-top: 14px;
+}
+html[data-lyric-style="cloud-steps"] .music-card .extra-controls { justify-content: flex-end; }
+html[data-lyric-style="cloud-steps"] .music-card .control-btn {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    color: var(--text);
+}
+html[data-lyric-style="cloud-steps"] .music-card .control-btn.play-pause {
+    background: var(--primary);
+    border-color: transparent;
+    border-radius: 14px;
+    color: var(--on-primary, #ffffff);
+}
+
+/* ---- metaphor 隱喻：雜誌拼貼、半調網點、硬陰影與粗框方按鈕 ---- */
+html[data-lyric-style="metaphor"] .music-card {
+    background:
+        radial-gradient(color-mix(in srgb, var(--text) 15%, transparent) 1.3px, transparent 1.4px),
+        var(--surface);
+    background-size: 10px 10px, auto;
+    color: var(--text);
+    border: 2px solid var(--text);
+    border-radius: 0;
+    box-shadow: 8px 8px 0 var(--primary);
+    padding: 18px;
+}
+html[data-lyric-style="metaphor"] .music-card .album-art {
+    border-radius: 0;
+    border: 2px solid var(--text);
+    box-shadow: none;
+    transform: rotate(-1deg);
+}
+html[data-lyric-style="metaphor"] .music-card .album-art img { filter: saturate(0.85) contrast(1.06); }
+html[data-lyric-style="metaphor"] .music-card .track-info {
+    text-align: left;
+    border-left: 8px solid var(--accent);
+    padding-left: 12px;
+}
+html[data-lyric-style="metaphor"] .music-card .track-info h2 {
+    color: var(--text);
+    font-size: 1.7rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+}
+html[data-lyric-style="metaphor"] .music-card .track-info p { color: var(--text-dim); font-weight: 700; letter-spacing: 0.08em; }
+html[data-lyric-style="metaphor"] .music-card .player-controls,
+html[data-lyric-style="metaphor"] .music-card .extra-controls { justify-content: flex-start; }
+html[data-lyric-style="metaphor"] .music-card .control-btn {
+    background: var(--surface);
+    border: 2px solid var(--text);
+    border-radius: 0;
+    color: var(--text);
+}
+html[data-lyric-style="metaphor"] .music-card .control-btn.play-pause {
+    width: 54px;
+    height: 54px;
+    background: var(--accent);
+    color: var(--on-accent, #ffffff);
+}
+
+/* ---- tuning 調諧：收音機刻度帶、等寬曲名、旋鈕式播放鍵 ---- */
+html[data-lyric-style="tuning"] .music-card {
+    background:
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--text) 38%, transparent) 0 1px, transparent 1px 14px),
+        var(--surface-elevated);
+    background-size: 100% 14px, auto;
+    background-position: 0 10px, 0 0;
+    background-repeat: repeat-x, no-repeat;
+    color: var(--text);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px var(--shadow-color);
+    padding: 34px 20px 20px;
+}
+html[data-lyric-style="tuning"] .music-card .album-art {
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    outline: 1px dashed color-mix(in srgb, var(--text) 30%, transparent);
+    outline-offset: 5px;
+}
+html[data-lyric-style="tuning"] .music-card .track-info h2 {
+    color: var(--text);
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+}
+html[data-lyric-style="tuning"] .music-card .track-info p { color: var(--text-dim); letter-spacing: 0.3em; }
+html[data-lyric-style="tuning"] .music-card .player-controls {
+    border-top: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+    padding: 12px 0;
+}
+html[data-lyric-style="tuning"] .music-card .control-btn {
+    background: var(--surface);
+    border: 2px solid color-mix(in srgb, var(--text) 26%, transparent);
+    border-radius: 50%;
+    color: var(--text);
+}
+html[data-lyric-style="tuning"] .music-card .control-btn.play-pause {
+    width: 54px;
+    height: 54px;
+    background: var(--primary);
+    border-color: transparent;
+    color: var(--on-primary, #ffffff);
+    box-shadow: 0 0 0 4px var(--surface-elevated), 0 0 0 6px var(--accent);
+}
+
+/* ---- sonnet 商籟：詩頁雙框、襯線置中、封面如裱框插圖 ---- */
+html[data-lyric-style="sonnet"] .music-card {
+    background: #f8f2e2;
+    color: #2f2a22;
+    border: 1px solid #b7a77f;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 4px #f8f2e2, inset 0 0 0 5px #c9b98f,
+        0 14px 34px rgba(47, 42, 34, 0.3);
+    padding: 26px 24px;
+}
+html[data-lyric-style="sonnet"] .music-card .album-art {
+    border-radius: 2px;
+    box-shadow: 0 0 0 6px #fffdf4, 0 0 0 7px #c9b98f, 0 12px 26px rgba(47, 42, 34, 0.28);
+    margin-bottom: 26px;
+}
+html[data-lyric-style="sonnet"] .music-card .track-info h2 {
+    color: #2f2a22;
+    font-family: Georgia, "Times New Roman", "Noto Serif TC", "Songti TC", serif;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+html[data-lyric-style="sonnet"] .music-card .track-info p {
+    color: #6d604d;
+    font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
+    font-style: italic;
+    letter-spacing: 0.06em;
+}
+html[data-lyric-style="sonnet"] .music-card .control-btn {
+    background: transparent;
+    border: 1px solid #a08c5f;
+    border-radius: 50%;
+    color: #2f2a22;
+}
+html[data-lyric-style="sonnet"] .music-card .control-btn.play-pause {
+    background: #2f2a22;
+    border-color: #2f2a22;
+    color: #f8f2e2;
+}
+html[data-lyric-style="sonnet"] .music-card .control-btn.active { color: #8a5a1d; box-shadow: inset 0 0 0 2px #8a5a1d; }
+html[data-lyric-style="sonnet"] .music-card .control-btn:focus-visible { outline-color: #8a5a1d; box-shadow: 0 0 0 4px rgba(138, 90, 29, 0.3); }
+
+/* ---- condensed-color 凝彩：主題色光暈凝聚、封面色塊形、雙色膠囊鈕 ---- */
+html[data-lyric-style="condensed-color"] .music-card {
+    background:
+        radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 52%),
+        radial-gradient(circle at 86% 20%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 54%),
+        radial-gradient(circle at 62% 92%, color-mix(in srgb, var(--primary) 22%, var(--accent) 18%, transparent), transparent 56%),
+        var(--surface);
+    color: var(--text);
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    border-radius: 24px;
+    box-shadow: 0 18px 46px color-mix(in srgb, var(--primary) 30%, transparent);
+    padding: 22px;
+}
+html[data-lyric-style="condensed-color"] .music-card .album-art {
+    width: 88%;
+    margin-inline: auto;
+    border-radius: 38% 62% 55% 45% / 45% 40% 60% 55%;
+    box-shadow: 0 16px 40px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+html[data-lyric-style="condensed-color"] .music-card .album-art img { filter: saturate(1.16); }
+html[data-lyric-style="condensed-color"] .music-card .track-info h2 {
+    color: var(--text);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 45%, transparent);
+}
+html[data-lyric-style="condensed-color"] .music-card .track-info p { color: var(--text-dim); letter-spacing: 0.12em; }
+html[data-lyric-style="condensed-color"] .music-card .control-btn {
+    background: color-mix(in srgb, var(--primary) 22%, var(--surface));
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--text);
+}
+html[data-lyric-style="condensed-color"] .music-card .extra-controls .control-btn:nth-child(even) {
+    background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+}
+html[data-lyric-style="condensed-color"] .music-card .control-btn.play-pause {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, var(--accent), var(--primary));
+    color: var(--on-primary, #ffffff);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+/* ---- light-painting 繪光：深色光繪舞台、暖白光字、光軌陰影 ---- */
+html[data-lyric-style="light-painting"] .music-card {
+    background:
+        radial-gradient(ellipse 80% 42% at 18% 8%, rgba(255, 190, 90, 0.28), transparent 70%),
+        linear-gradient(160deg, #141838, #070918 68%);
+    color: #fff7e0;
+    border: 1px solid rgba(255, 220, 150, 0.38);
+    border-radius: 22px;
+    box-shadow: 0 18px 48px rgba(4, 5, 18, 0.65), 0 0 34px rgba(255, 190, 90, 0.22);
+    padding: 22px;
+}
+html[data-lyric-style="light-painting"] .music-card .album-art {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 220, 150, 0.5);
+    box-shadow: -16px 12px 34px rgba(255, 190, 90, 0.34), 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+html[data-lyric-style="light-painting"] .music-card .track-info { text-align: left; }
+html[data-lyric-style="light-painting"] .music-card .track-info h2 {
+    color: #fff7e0;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 14px rgba(255, 210, 120, 0.85), -8px 0 18px rgba(255, 170, 80, 0.45);
+}
+html[data-lyric-style="light-painting"] .music-card .track-info p { color: rgba(255, 240, 205, 0.74); letter-spacing: 0.16em; }
+html[data-lyric-style="light-painting"] .music-card .player-controls,
+html[data-lyric-style="light-painting"] .music-card .extra-controls { justify-content: flex-start; }
+html[data-lyric-style="light-painting"] .music-card .control-btn {
+    background: rgba(255, 247, 224, 0.08);
+    border: 1px solid rgba(255, 220, 150, 0.42);
+    border-radius: 50%;
+    color: #fff7e0;
+}
+html[data-lyric-style="light-painting"] .music-card .control-btn.play-pause {
+    background: #fff3c4;
+    border-color: #fff3c4;
+    color: #241a05;
+    box-shadow: 0 0 26px rgba(255, 210, 120, 0.75);
+}
+html[data-lyric-style="light-painting"] .music-card .control-btn.active { color: #ffd98a; box-shadow: inset 0 0 0 2px #ffd98a; }
+html[data-lyric-style="light-painting"] .music-card .control-btn:focus-visible { outline-color: #ffd98a; box-shadow: 0 0 0 4px rgba(255, 217, 138, 0.35); }
+
+/* ---- fireworks 花火：星點夜空、圓形封面如綻放光圈、暖橘播放鍵 ---- */
+html[data-lyric-style="fireworks"] .music-card {
+    background:
+        radial-gradient(rgba(255, 248, 220, 0.85) 1px, transparent 1.5px),
+        radial-gradient(circle at 82% 10%, rgba(255, 170, 90, 0.32), transparent 34%),
+        linear-gradient(180deg, #050816, #141a3d);
+    background-size: 36px 30px, auto, auto;
+    color: #fff8e6;
+    border: 1px solid rgba(160, 180, 255, 0.38);
+    border-radius: 20px;
+    box-shadow: 0 18px 48px rgba(3, 4, 16, 0.7);
+    padding: 22px;
+}
+html[data-lyric-style="fireworks"] .music-card .album-art {
+    width: 80%;
+    margin-inline: auto;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(255, 217, 138, 0.85),
+        0 0 0 8px rgba(255, 170, 90, 0.18),
+        0 0 38px rgba(255, 170, 90, 0.5);
+}
+html[data-lyric-style="fireworks"] .music-card .track-info h2 {
+    color: #fff8e6;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-shadow: 0 0 12px rgba(255, 217, 138, 0.9), 0 0 30px rgba(255, 150, 90, 0.55);
+}
+html[data-lyric-style="fireworks"] .music-card .track-info p { color: rgba(255, 240, 205, 0.78); letter-spacing: 0.18em; }
+html[data-lyric-style="fireworks"] .music-card .control-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 217, 138, 0.48);
+    border-radius: 50%;
+    color: #fff8e6;
+}
+html[data-lyric-style="fireworks"] .music-card .control-btn.play-pause {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, #ffb35c, #ff7a7a);
+    border-color: transparent;
+    color: #2a1200;
+    box-shadow: 0 0 30px rgba(255, 150, 90, 0.7);
+}
+html[data-lyric-style="fireworks"] .music-card .control-btn.active { color: #ffe9a8; box-shadow: inset 0 0 0 2px #ffe9a8; }
+html[data-lyric-style="fireworks"] .music-card .control-btn:focus-visible { outline-color: #ffe9a8; box-shadow: 0 0 0 4px rgba(255, 233, 168, 0.35); }
+
+/* ---- townscape 町景：夕景天色＋屋簷暗帶、招牌字、暖燈按鈕 ---- */
+html[data-lyric-style="townscape"] .music-card {
+    background:
+        radial-gradient(circle at 82% 12%, rgba(255, 214, 150, 0.95) 0 26px, rgba(255, 180, 100, 0.35) 52px, transparent 84px),
+        linear-gradient(180deg, #8a4a5e 0, #d97b4f 32%, #3a2733 33%, #241a22 100%);
+    color: #fff3da;
+    border: 1px solid rgba(255, 205, 140, 0.45);
+    border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(36, 20, 24, 0.55);
+    padding: 20px;
+}
+html[data-lyric-style="townscape"] .music-card .album-art {
+    border-radius: 10px;
+    border: 3px solid #2c2129;
+    box-shadow: 0 14px 32px rgba(20, 10, 14, 0.55);
+}
+html[data-lyric-style="townscape"] .music-card .track-info { text-align: left; }
+html[data-lyric-style="townscape"] .music-card .track-info h2 {
+    color: #ffe9a8;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-shadow: 0 0 14px rgba(255, 190, 100, 0.75);
+}
+html[data-lyric-style="townscape"] .music-card .track-info p { color: rgba(255, 235, 200, 0.84); letter-spacing: 0.1em; }
+html[data-lyric-style="townscape"] .music-card .player-controls,
+html[data-lyric-style="townscape"] .music-card .extra-controls { justify-content: flex-start; }
+html[data-lyric-style="townscape"] .music-card .control-btn {
+    background: rgba(20, 12, 16, 0.58);
+    border: 1px solid rgba(255, 205, 140, 0.58);
+    border-radius: 8px;
+    color: #fff3da;
+}
+html[data-lyric-style="townscape"] .music-card .control-btn.play-pause {
+    background: #ffcf87;
+    border-color: #ffcf87;
+    color: #3a1f0d;
+    box-shadow: 0 0 22px rgba(255, 190, 100, 0.65);
+}
+html[data-lyric-style="townscape"] .music-card .control-btn.active { color: #ffcf87; box-shadow: inset 0 0 0 2px #ffcf87; }
+html[data-lyric-style="townscape"] .music-card .control-btn:focus-visible { outline-color: #ffcf87; box-shadow: 0 0 0 4px rgba(255, 207, 135, 0.35); }
+
+/* ---- mist-note 霧箋：霧面淺紙、墨字大字距、柔霧陰影 ---- */
+html[data-lyric-style="mist-note"] .music-card {
+    background:
+        radial-gradient(ellipse 90% 55% at 50% 18%, rgba(255, 255, 255, 0.95), transparent 72%),
+        linear-gradient(170deg, #eef3f4, #d9e4e8);
+    color: #2e3a42;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 18px;
+    box-shadow: inset 0 0 26px rgba(255, 255, 255, 0.85), 0 16px 40px rgba(70, 90, 100, 0.3);
+    padding: 22px;
+}
+html[data-lyric-style="mist-note"] .music-card .album-art {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 18px 38px rgba(90, 115, 125, 0.38);
+}
+html[data-lyric-style="mist-note"] .music-card .album-art img { filter: saturate(0.82) brightness(1.04); }
+html[data-lyric-style="mist-note"] .music-card .track-info h2 {
+    color: #2e3a42;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+}
+html[data-lyric-style="mist-note"] .music-card .track-info p { color: #4d5f6a; letter-spacing: 0.24em; }
+html[data-lyric-style="mist-note"] .music-card .control-btn {
+    background: rgba(255, 255, 255, 0.58);
+    border: 1px solid rgba(90, 110, 120, 0.38);
+    border-radius: 50%;
+    color: #2e3a42;
+}
+html[data-lyric-style="mist-note"] .music-card .control-btn.play-pause {
+    background: #2e3a42;
+    border-color: #2e3a42;
+    color: #f4f8f9;
+}
+html[data-lyric-style="mist-note"] .music-card .control-btn.active { color: #1f4d66; box-shadow: inset 0 0 0 2px #1f4d66; }
+html[data-lyric-style="mist-note"] .music-card .control-btn:focus-visible { outline-color: #1f4d66; box-shadow: 0 0 0 4px rgba(31, 77, 102, 0.3); }
+
+/* ---- teleprompter 提示詞：終端機掃描線、等寬字、提示符曲名 ---- */
+html[data-lyric-style="teleprompter"] .music-card {
+    background:
+        repeating-linear-gradient(180deg, transparent 0 3px, rgba(120, 255, 170, 0.05) 3px 4px),
+        #0c1110;
+    color: #d7ffe2;
+    border: 1px solid rgba(90, 255, 160, 0.48);
+    border-radius: 6px;
+    box-shadow: inset 0 0 34px rgba(0, 0, 0, 0.65), 0 16px 40px rgba(0, 0, 0, 0.5);
+    padding: 20px;
+}
+html[data-lyric-style="teleprompter"] .music-card .album-art {
+    border-radius: 4px;
+    border: 1px solid rgba(90, 255, 160, 0.55);
+    box-shadow: 0 0 22px rgba(87, 255, 154, 0.22);
+}
+html[data-lyric-style="teleprompter"] .music-card .album-art img { filter: saturate(0.9) contrast(1.06); }
+html[data-lyric-style="teleprompter"] .music-card .track-info { text-align: left; }
+html[data-lyric-style="teleprompter"] .music-card .track-info h2 {
+    color: #d7ffe2;
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Noto Sans Mono CJK TC", monospace;
+    font-size: 1.25rem;
+    letter-spacing: 0;
+}
+html[data-lyric-style="teleprompter"] .music-card .track-info h2::before { content: "> "; color: #57ff9a; }
+html[data-lyric-style="teleprompter"] .music-card .track-info p {
+    color: rgba(180, 255, 200, 0.72);
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+html[data-lyric-style="teleprompter"] .music-card .player-controls,
+html[data-lyric-style="teleprompter"] .music-card .extra-controls { justify-content: flex-start; }
+html[data-lyric-style="teleprompter"] .music-card .control-btn {
+    background: transparent;
+    border: 1px solid rgba(90, 255, 160, 0.5);
+    border-radius: 4px;
+    color: #d7ffe2;
+}
+html[data-lyric-style="teleprompter"] .music-card .control-btn.play-pause {
+    background: #57ff9a;
+    border-color: #57ff9a;
+    color: #04150a;
+}
+html[data-lyric-style="teleprompter"] .music-card .control-btn.active { color: #57ff9a; box-shadow: inset 0 0 0 2px #57ff9a; }
+html[data-lyric-style="teleprompter"] .music-card .control-btn:focus-visible { outline-color: #57ff9a; box-shadow: 0 0 0 4px rgba(87, 255, 154, 0.32); }
+
+/* ---- kinetic-lab 動字實驗台：方格紙、傾斜封面與按鈕、斜體粗曲名 ---- */
+html[data-lyric-style="kinetic-lab"] .music-card {
+    background:
+        linear-gradient(color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px),
+        var(--surface);
+    background-size: 18px 18px, 18px 18px, auto;
+    color: var(--text);
+    border: 2px dashed color-mix(in srgb, var(--primary) 58%, transparent);
+    border-radius: 10px;
+    box-shadow: 0 16px 40px var(--shadow-color);
+    padding: 20px;
+}
+html[data-lyric-style="kinetic-lab"] .music-card .album-art {
+    border-radius: 8px;
+    border: 2px solid var(--text);
+    box-shadow: 6px 6px 0 var(--accent);
+    transform: rotate(1.6deg);
+}
+html[data-lyric-style="kinetic-lab"] .music-card .track-info { text-align: left; }
+html[data-lyric-style="kinetic-lab"] .music-card .track-info h2 {
+    color: var(--text);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.01em;
+    transform: skewX(-6deg);
+    transform-origin: left center;
+}
+html[data-lyric-style="kinetic-lab"] .music-card .track-info p {
+    color: var(--text-dim);
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+html[data-lyric-style="kinetic-lab"] .music-card .player-controls,
+html[data-lyric-style="kinetic-lab"] .music-card .extra-controls { justify-content: flex-start; }
+html[data-lyric-style="kinetic-lab"] .music-card .control-btn {
+    background: var(--surface);
+    border: 2px solid var(--text);
+    border-radius: 10px;
+    color: var(--text);
+}
+html[data-lyric-style="kinetic-lab"] .music-card .player-controls .control-btn:nth-child(odd) { transform: rotate(-3deg); }
+html[data-lyric-style="kinetic-lab"] .music-card .player-controls .control-btn:nth-child(even) { transform: rotate(3deg); }
+html[data-lyric-style="kinetic-lab"] .music-card .player-controls .control-btn:hover { transform: rotate(0deg) translateY(-1px); }
+html[data-lyric-style="kinetic-lab"] .music-card .control-btn.play-pause {
+    width: 54px;
+    height: 54px;
+    background: var(--primary);
+    border-radius: 12px;
+    color: var(--on-primary, #ffffff);
+}
+
+/* ---- floating-name 浮名：半透浮卡、封面漂浮微傾、寬字距名牌感 ---- */
+html[data-lyric-style="floating-name"] .music-card {
+    background:
+        radial-gradient(ellipse 75% 42% at 24% 12%, color-mix(in srgb, var(--primary) 26%, transparent), transparent 72%),
+        radial-gradient(ellipse 70% 40% at 84% 88%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%),
+        color-mix(in srgb, var(--surface) 52%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    color: var(--text);
+    border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+    border-radius: 30px;
+    box-shadow: 0 26px 56px var(--shadow-color);
+    padding: 24px;
+}
+html[data-lyric-style="floating-name"] .music-card .album-art {
+    width: 94%;
+    margin-inline: auto;
+    border-radius: 26px;
+    box-shadow: 0 24px 48px var(--shadow-color);
+    transform: rotate(-1.5deg);
+}
+html[data-lyric-style="floating-name"] .music-card .track-info h2 {
+    color: var(--text);
+    font-weight: 700;
+    letter-spacing: 0.22em;
+}
+html[data-lyric-style="floating-name"] .music-card .track-info p { color: var(--text-dim); letter-spacing: 0.3em; }
+html[data-lyric-style="floating-name"] .music-card .control-btn {
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+    border-radius: 999px;
+    color: var(--text);
+}
+html[data-lyric-style="floating-name"] .music-card .control-btn.play-pause {
+    width: 66px;
+    height: 48px;
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--surface);
+}
+
+/* ---- monet 莫奈：睡蓮池油彩色塊、柔焦封面、襯線斜體曲名 ---- */
+html[data-lyric-style="monet"] .music-card {
+    background:
+        radial-gradient(ellipse 58% 40% at 20% 14%, rgba(127, 176, 105, 0.5), transparent 72%),
+        radial-gradient(ellipse 55% 38% at 86% 18%, rgba(232, 162, 191, 0.48), transparent 72%),
+        radial-gradient(ellipse 62% 42% at 62% 92%, rgba(94, 96, 206, 0.5), transparent 74%),
+        linear-gradient(158deg, #1d3348, #22606b 55%, #322a6e);
+    color: #fffdf2;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 26px;
+    box-shadow: 0 20px 50px rgba(18, 28, 52, 0.55);
+    padding: 22px;
+}
+html[data-lyric-style="monet"] .music-card .album-art {
+    width: 90%;
+    margin-inline: auto;
+    border-radius: 42% 58% 60% 40% / 50% 44% 56% 50%;
+    border: 2px solid rgba(255, 255, 255, 0.38);
+    box-shadow: 0 18px 42px rgba(10, 20, 40, 0.5);
+}
+html[data-lyric-style="monet"] .music-card .album-art img { filter: saturate(1.12) contrast(0.97); }
+html[data-lyric-style="monet"] .music-card .track-info h2 {
+    color: #fffdf2;
+    font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
+    font-style: italic;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-shadow: 3px 3px 0 rgba(127, 176, 105, 0.45), -3px -2px 0 rgba(232, 162, 191, 0.4);
+}
+html[data-lyric-style="monet"] .music-card .track-info p { color: rgba(255, 253, 242, 0.84); letter-spacing: 0.14em; }
+html[data-lyric-style="monet"] .music-card .control-btn {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    border-radius: 50%;
+    color: #fffdf2;
+}
+html[data-lyric-style="monet"] .music-card .control-btn.play-pause {
+    background: #f6e7c8;
+    border-color: #f6e7c8;
+    color: #243447;
+}
+html[data-lyric-style="monet"] .music-card .control-btn.active { color: #ffd7e6; box-shadow: inset 0 0 0 2px #ffd7e6; }
+html[data-lyric-style="monet"] .music-card .control-btn:focus-visible { outline-color: #ffffff; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35); }
+
+/* ---- chorus 群唱：五線譜橫紋、封面聲部光圈、額外鈕分聲部染色 ---- */
+html[data-lyric-style="chorus"] .music-card {
+    background:
+        repeating-linear-gradient(180deg, transparent 0 27px, color-mix(in srgb, var(--text) 11%, transparent) 27px 28px),
+        radial-gradient(ellipse 78% 46% at 50% 30%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 74%),
+        var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    box-shadow: 0 18px 44px var(--shadow-color);
+    padding: 24px 22px;
+}
+html[data-lyric-style="chorus"] .music-card .album-art {
+    width: 76%;
+    margin-inline: auto;
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 26%, transparent),
+        0 0 0 13px color-mix(in srgb, var(--accent) 17%, transparent),
+        0 18px 40px var(--shadow-color);
+}
+html[data-lyric-style="chorus"] .music-card .track-info h2 {
+    color: var(--text);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+html[data-lyric-style="chorus"] .music-card .track-info p { color: var(--text-dim); letter-spacing: 0.34em; }
+html[data-lyric-style="chorus"] .music-card .control-btn {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    color: var(--text);
+}
+html[data-lyric-style="chorus"] .music-card .extra-controls .control-btn:nth-child(3n+1) {
+    background: color-mix(in srgb, var(--primary) 20%, var(--surface-elevated));
+}
+html[data-lyric-style="chorus"] .music-card .extra-controls .control-btn:nth-child(3n+2) {
+    background: color-mix(in srgb, var(--accent) 20%, var(--surface-elevated));
+}
+html[data-lyric-style="chorus"] .music-card .control-btn.play-pause {
+    width: 58px;
+    height: 58px;
+    background: var(--primary);
+    border-color: transparent;
+    color: var(--on-primary, #ffffff);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 28%, transparent),
+        0 12px 30px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+/* ---- confide 傾訴：暗角近距離、左靠封面與控制、襯線斜體私語 ---- */
+html[data-lyric-style="confide"] .music-card {
+    background:
+        radial-gradient(ellipse 92% 78% at 30% 34%, transparent 42%, rgba(0, 0, 0, 0.3) 100%),
+        color-mix(in srgb, var(--surface) 88%, #000000);
+    color: var(--text);
+    border: 1px solid color-mix(in srgb, var(--text) 15%, transparent);
+    border-radius: 24px;
+    box-shadow: 0 20px 48px var(--shadow-color);
+    padding: 22px;
+}
+html[data-lyric-style="confide"] .music-card .album-art {
+    width: 86%;
+    margin-right: auto;
+    border-radius: 18px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42);
+}
+html[data-lyric-style="confide"] .music-card .album-art img { filter: brightness(0.97) saturate(0.94); }
+html[data-lyric-style="confide"] .music-card .track-info { text-align: left; }
+html[data-lyric-style="confide"] .music-card .track-info h2 {
+    color: var(--text);
+    font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
+    font-style: italic;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+html[data-lyric-style="confide"] .music-card .track-info p { color: var(--text-dim); font-style: italic; }
+html[data-lyric-style="confide"] .music-card .player-controls,
+html[data-lyric-style="confide"] .music-card .extra-controls { justify-content: flex-start; }
+html[data-lyric-style="confide"] .music-card .control-btn {
+    background: var(--hover-bg);
+    border: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
+    border-radius: 50%;
+    color: var(--text);
+}
+html[data-lyric-style="confide"] .music-card .control-btn.play-pause {
+    width: 52px;
+    height: 52px;
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--surface);
+}
+
+/* ---- clockwork 時計：錶盤紙面、圓形封面如錶面、秒針紅播放鍵 ---- */
+html[data-lyric-style="clockwork"] .music-card {
+    background:
+        radial-gradient(circle at 50% 30%, #fffdf6 0 36%, transparent 37%),
+        #f6f1e6;
+    color: #2c2c34;
+    border: 2px solid #8a8378;
+    border-radius: 28px;
+    box-shadow: 0 16px 40px rgba(44, 44, 52, 0.32);
+    padding: 24px 22px;
+}
+html[data-lyric-style="clockwork"] .music-card .album-art {
+    width: 82%;
+    margin-inline: auto;
+    border-radius: 50%;
+    border: 6px solid #2c2c34;
+    outline: 2px solid #b7ab90;
+    outline-offset: 4px;
+    box-shadow: 0 16px 36px rgba(44, 44, 52, 0.36);
+}
+html[data-lyric-style="clockwork"] .music-card .track-info h2 {
+    color: #2c2c34;
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+html[data-lyric-style="clockwork"] .music-card .track-info p {
+    color: #5d5a52;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+}
+html[data-lyric-style="clockwork"] .music-card .control-btn {
+    background: #fffdf6;
+    border: 2px solid #8a8378;
+    border-radius: 50%;
+    color: #2c2c34;
+}
+html[data-lyric-style="clockwork"] .music-card .control-btn.play-pause {
+    width: 54px;
+    height: 54px;
+    background: #b3392e;
+    border-color: #b3392e;
+    color: #fff8ec;
+    box-shadow: 0 0 0 4px #f6f1e6, 0 0 0 6px #2c2c34;
+}
+html[data-lyric-style="clockwork"] .music-card .control-btn.active { color: #b3392e; box-shadow: inset 0 0 0 2px #b3392e; }
+html[data-lyric-style="clockwork"] .music-card .control-btn:focus-visible { outline-color: #b3392e; box-shadow: 0 0 0 4px rgba(179, 57, 46, 0.3); }
+
+/* ---- stillness 靜止：極簡透明卡、無陰影、寬字距細字、線框按鈕 ---- */
+html[data-lyric-style="stillness"] .music-card {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid color-mix(in srgb, var(--text) 17%, transparent);
+    border-radius: 18px;
+    box-shadow: none;
+    padding: 20px;
+}
+html[data-lyric-style="stillness"] .music-card .album-art {
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
+    box-shadow: none;
+}
+html[data-lyric-style="stillness"] .music-card .album-art img { filter: saturate(0.92); }
+html[data-lyric-style="stillness"] .music-card .track-info h2 {
+    color: var(--text);
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+}
+html[data-lyric-style="stillness"] .music-card .track-info p { color: var(--text-dim); letter-spacing: 0.2em; }
+html[data-lyric-style="stillness"] .music-card .control-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    color: var(--text-dim);
+}
+html[data-lyric-style="stillness"] .music-card .control-btn:hover { color: var(--text); }
+html[data-lyric-style="stillness"] .music-card .control-btn.play-pause {
+    width: 52px;
+    height: 52px;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--text) 48%, transparent);
+    color: var(--text);
+}
+
+/* ---- music-card 同步：手機不溢出（內距收斂、封面封頂、控制列換行） ---- */
+@media (max-width: 767px) {
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card {
+        padding: 14px;
+        max-width: 100%;
+    }
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .album-art {
+        width: min(100%, 52vw, 210px);
+        margin-inline: auto;
+        margin-bottom: 14px;
+    }
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .track-info {
+        margin-bottom: 12px;
+        padding-left: 0;
+    }
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .player-controls { margin-top: 8px; }
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .extra-controls { margin: 8px 0; }
+}
+@media (max-width: 480px) {
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card { padding: 12px; }
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .album-art {
+        width: min(100%, 48vw, 180px);
+    }
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .track-info h2 {
+        font-size: 1.3rem;
+        letter-spacing: 0.04em;
+    }
+}
+
+/* ---- music-card 同步：減少動態時停轉場/動畫/位移（靜態傾斜形狀保留） ---- */
+@media (prefers-reduced-motion: reduce) {
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card,
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .album-art,
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .album-art img,
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn {
+        animation: none !important;
+        transition: none !important;
+    }
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn:hover,
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .control-btn:active,
+    html[data-lyric-style]:not([data-lyric-style="classic"]) .music-card .album-art:hover img {
+        transform: none;
+    }
+}

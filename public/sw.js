@@ -1,8 +1,9 @@
 const CACHE_NAME = 'spotify-lyrics-player-v2';
-const STATIC_CACHE = 'static-v9';
+const STATIC_CACHE = 'static-v10';
 const DYNAMIC_CACHE = 'dynamic-v2';
 
-// 需要快取的靜態資源
+// 需要快取的靜態資源（每個路徑都必須在 public/ 實際存在，
+// test/sw-assets.test.js 會驗證；不存在的路徑會讓快取整批失敗）
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -33,31 +34,39 @@ const STATIC_ASSETS = [
   '/auto-error-logger.js',
   '/apple-music-enhancements.js',
   '/user-lyrics-manager.js',
+  '/music-downloader.js',
+  '/theme-importer.js',
   '/opencc.js',
   '/stats.js',
   '/manifest.json',
   '/font/SpotifyMix-Extrabold.woff2',
   '/font/SpotifyMix-Extrabold.woff',
   '/font/SpotifyMix-Extrabold.ttf',
-  '/css/styles.css',
-  '/js/script.js'
+  '/css/styles.css'
 ];
 
-// 安裝事件：快取靜態資源
+// 安裝事件：逐檔快取靜態資源。不要用 cache.addAll——它全有全無，
+// 任一檔案 404（例如舊清單裡不存在的 /js/script.js）就會讓整批快取失敗、
+// 新版 SW 永遠裝不完整，使用者拿到新舊混版檔案。
 self.addEventListener('install', (event) => {
   console.log('[SW] Installing service worker...');
   event.waitUntil(
     caches.open(STATIC_CACHE)
-      .then((cache) => {
-        console.log('[SW] Caching static assets');
-        return cache.addAll(STATIC_ASSETS);
+      .then(async (cache) => {
+        const results = await Promise.allSettled(
+          STATIC_ASSETS.map((asset) => cache.add(asset))
+        );
+        const failed = STATIC_ASSETS.filter((_, i) => results[i].status === 'rejected');
+        if (failed.length > 0) {
+          console.warn('[SW] Some static assets failed to cache (continuing):', failed);
+        } else {
+          console.log('[SW] Static assets cached');
+        }
       })
-      .then(() => {
-        console.log('[SW] Static assets cached');
-        return self.skipWaiting();
-      })
+      .then(() => self.skipWaiting())
       .catch((error) => {
         console.error('[SW] Failed to cache static assets:', error);
+        return self.skipWaiting();
       })
   );
 });
@@ -91,45 +100,54 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // 只處理同源請求
+  // 只處理同源請求（Spotify SDK / api.spotify.com 等跨源請求不攔截，
+  // 它們的錯誤與本 SW 無關）
   if (url.origin !== location.origin) {
     return;
   }
+  if (request.method !== 'GET') {
+    return;
+  }
 
-  // 對於 HTML 頁面：網路優先，失敗時使用快取
+  // 對於 HTML 頁面：網路優先，成功時更新快取，失敗時使用快取
   if (request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
       fetch(request)
-        .then((response) => response)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
         .catch(() => {
-          // 網路失敗，使用快取
           return caches.match(request)
-            .then((cachedResponse) => {
-              if (cachedResponse) {
-                return cachedResponse;
-              }
-              // 如果沒有快取，返回首頁
-              return caches.match('/index.html');
-            });
+            .then((cachedResponse) => cachedResponse || caches.match('/index.html'));
         })
     );
     return;
   }
 
-  // 對於靜態資源（CSS、JS、字體、圖片）：快取優先
-  if (request.destination === 'style' || 
-      request.destination === 'script' || 
-      request.destination === 'font' || 
+  // 對於靜態資源（CSS、JS、字體、圖片）：快取優先＋背景更新
+  // （stale-while-revalidate）。舊版只回快取、從不更新，檔案改版後
+  // 使用者會長期吃舊版 script.js/styles.css，與新版 HTML 混版。
+  if (request.destination === 'style' ||
+      request.destination === 'script' ||
+      request.destination === 'font' ||
       request.destination === 'image') {
     event.respondWith(
-      caches.match(request)
-        .then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          // 沒有快取，從網路獲取
-          return fetch(request);
-        })
+      caches.match(request).then((cachedResponse) => {
+        const networkFetch = fetch(request)
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => cachedResponse);
+        return cachedResponse || networkFetch;
+      })
     );
     return;
   }
@@ -138,9 +156,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => response)
-      .catch(() => {
-        return caches.match(request);
-      })
+      .catch(() => caches.match(request))
   );
 });
 

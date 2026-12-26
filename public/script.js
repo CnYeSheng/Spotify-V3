@@ -178,6 +178,7 @@ class SpotifyLyricsPlayer {
         this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null, clockKey: '' };
         this._stageLastTime = 0;
         this._stageReducedMotion = false;
+        this._stageClockTimer = null; // 舞台自驅時鐘（不依賴進度 rAF 迴圈）
         // 花火 Canvas 粒子引擎狀態（只在花火樣式啟用，其餘樣式完全不跑 rAF）
         this._stageFx = { canvas: null, ctx: null, rafId: 0, particles: [], lastTs: 0, width: 0, height: 0, dpr: 1 };
         this.fontSize = 'medium';
@@ -4871,7 +4872,12 @@ class SpotifyLyricsPlayer {
                 const progress = (elapsedTime / this.currentTrack.duration) * 100;
                 this.progressFill.style.width = `${Math.min(100, progress)}%`;
                 this.currentTime.textContent = this.formatTime(elapsedTime);
-                this.updateLyricsHighlight(elapsedTime + this.lyricsTimeOffset);
+                try {
+                    this.updateLyricsHighlight(elapsedTime + this.lyricsTimeOffset);
+                } catch (error) {
+                    // 歌詞更新例外不能殺死播放時鐘：下一幀仍要排程
+                    console.warn('[Player] 歌詞更新失敗（已隔離）:', error);
+                }
                 // 更新系統媒體傳輸控制進度（每秒更新一次）
                 const now2 = Date.now();
                 if (!this._lastMediaSessionPosUpdate || now2 - this._lastMediaSessionPosUpdate > 1000) {
@@ -5475,6 +5481,8 @@ class SpotifyLyricsPlayer {
     }
 
     updateLyricsHighlight(currentTime) {
+        // 舞台模組/DOM 若在 bindEvents 時尚未就緒，這裡補初始化（只成功一次）
+        if (!this._lyricStyleInitialized) this._initLyricStyles();
         if (!this.lyrics || this.lyrics.length === 0) return;
 
         if (this.lyricsContent?.matches('braccato-lyrics')) {
@@ -5484,8 +5492,12 @@ class SpotifyLyricsPlayer {
             this.lyricsContent.playing = Boolean(this.currentTrack?.isPlaying);
             // 舞台模式：braccato 列表被隱藏，改餵舞台層（索引自行以時間掃描）
             if (this._isLyricStageActive() && Number.isFinite(Number(currentTime))) {
-                this.currentLyricIndex = this._stageIndexForTime(Number(currentTime));
-                this._updateLyricStage(Number(currentTime));
+                try {
+                    this.currentLyricIndex = this._stageIndexForTime(Number(currentTime));
+                    this._updateLyricStage(Number(currentTime));
+                } catch (error) {
+                    console.warn('[LyricStage] 舞台更新失敗（已隔離）:', error);
+                }
             }
             return;
         }
@@ -5566,7 +5578,13 @@ class SpotifyLyricsPlayer {
         // 不做列表 DOM 更新；切回 classic 時會強制重套列表樣式。
         // classic 模式完全不進這裡，列表行為與先前版本一致。
         if (this._isLyricStageActive()) {
-            this._updateLyricStage(Number.isFinite(Number(currentTime)) ? Number(currentTime) : this._stageLastTime);
+            try {
+                this._updateLyricStage(Number.isFinite(Number(currentTime)) ? Number(currentTime) : this._stageLastTime);
+            } catch (error) {
+                // 例外隔離：舞台渲染出錯不能往上拋，否則 updateProgress 的
+                // rAF 迴圈在排下一幀前就中斷，進度與歌詞會一起凍結。
+                console.warn('[LyricStage] 舞台更新失敗（已隔離）:', error);
+            }
             return;
         }
 
@@ -5658,13 +5676,15 @@ class SpotifyLyricsPlayer {
 
     _initLyricStyles() {
         if (this._lyricStyleInitialized || !window.LyricStyles) return;
-        this._lyricStyleInitialized = true;
-        this._lyricStyleSettings = window.LyricStyles.loadSettings(window.localStorage);
         this._stageContainer = document.querySelector('.lyrics-container');
         this._stageEl = document.getElementById('lyric-stage');
         this._stagePanel = document.getElementById('lyric-style-panel');
         this._stageOpenBtn = document.getElementById('lyric-style-open-btn');
+        // 模組或 DOM 尚未就緒（例如快取混版）時不要標記已初始化，
+        // 之後 updateLyricsHighlight 會再嘗試，避免面板永遠沒反應。
         if (!this._stageEl || !this._stagePanel) return;
+        this._lyricStyleInitialized = true;
+        this._lyricStyleSettings = window.LyricStyles.loadSettings(window.localStorage);
         this._stageFx.canvas = this._stageEl.querySelector('.lyric-stage-canvas');
         this._stageFx.ctx = this._stageFx.canvas ? this._stageFx.canvas.getContext('2d') : null;
         // 花火粒子：頁面隱藏立即停 rAF；舞台尺寸變化只重設畫布不重播粒子
@@ -5787,6 +5807,9 @@ class SpotifyLyricsPlayer {
         this._stageContainer?.classList.toggle('lyric-stage-active', stageActive);
         this._stageEl.hidden = !stageActive;
         this._stageEl.dataset.style = settings.styleId;
+        // music-card 等全域元件依此同步換裝（CSS 見 styles.css 檔尾分節）
+        document.documentElement.dataset.lyricStyle = settings.styleId;
+        if (document.body) document.body.dataset.lyricStyle = settings.styleId;
         this._stageEl.dataset.intensity = settings.intensity;
         this._stageEl.classList.toggle('stage-transparent-backdrop', settings.transparentBackdrop);
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5805,6 +5828,7 @@ class SpotifyLyricsPlayer {
 
         // 切換即時生效：舞台強制重繪目前句；切回 classic 強制重套列表樣式
         this._stageState.key = '';
+        if (stageActive) this._startStageClock(); else this._stopStageClock();
         if (stageActive) {
             if (this.lyrics && this.lyrics.length > 0) {
                 this._updateLyricStage(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
@@ -5818,6 +5842,33 @@ class SpotifyLyricsPlayer {
         }
     }
 
+    // 舞台自驅時鐘：舞台模式啟用期間以 120ms 間隔自行餵入播放進度，
+    // 不依賴 updateProgress 的 rAF 迴圈。rAF 迴圈只在 isPlaying 時續跑、
+    // 且任一幀例外就會停擺；舞台若只等它餵入，畫面就會凍結在切換當下。
+    // 暫停時進度不變，_updateLyricStage 內部以 key/量化擋掉無謂 DOM 更新。
+    _startStageClock() {
+        if (this._stageClockTimer) return;
+        this._stageClockTimer = setInterval(() => {
+            if (!this._isLyricStageActive()) {
+                this._stopStageClock();
+                return;
+            }
+            if (document.hidden) return;
+            try {
+                this._updateLyricStage(this.getCurrentProgress() + (this.lyricsTimeOffset || 0));
+            } catch (error) {
+                console.warn('[LyricStage] 舞台更新失敗（已隔離，不影響播放時鐘）:', error);
+            }
+        }, 120);
+    }
+
+    _stopStageClock() {
+        if (this._stageClockTimer) {
+            clearInterval(this._stageClockTimer);
+            this._stageClockTimer = null;
+        }
+    }
+
     _onLyricsChangedForStage() {
         if (!window.LyricStyles) return;
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
@@ -5827,21 +5878,19 @@ class SpotifyLyricsPlayer {
         }
     }
 
-    // braccato 列表模式下舞台需要的索引掃描（與列表同步邏輯相同的 200ms 提前量）
+    // 舞台目前句索引：一律由時間推導（純函數在 lyric-styles.js，可測），
+    // 不信任外部維護的 currentLyricIndex——它若凍結，舞台不能跟著凍結。
+    // 推導不出來（無時間又無歌曲長度）才退回 currentLyricIndex。
     _stageIndexForTime(currentTime) {
         if (!this.lyrics || this.lyrics.length === 0) return -1;
-        if (this.lyricsType === 'synced') {
-            let index = -1;
-            for (let i = 0; i < this.lyrics.length; i++) {
-                if (Number.isFinite(Number(this.lyrics[i].time)) && Number(this.lyrics[i].time) <= currentTime + 200) {
-                    index = i;
-                }
-            }
-            return index;
-        }
-        if (this.currentTrack && this.currentTrack.duration > 0) {
-            const ratio = Math.max(0, (currentTime - 500) / this.currentTrack.duration);
-            return Math.min(this.lyrics.length - 1, Math.floor(ratio * this.lyrics.length));
+        if (window.LyricStyles && typeof window.LyricStyles.stageIndexForTime === 'function') {
+            const index = window.LyricStyles.stageIndexForTime(this.lyrics, currentTime, {
+                lyricsType: this.lyricsType,
+                durationMs: this.currentTrack ? Number(this.currentTrack.duration) : 0
+            });
+            if (index >= 0) return index;
+            // synced 且還沒到第一句：index=-1 是正確答案，不要退回舊索引
+            if (this.lyricsType === 'synced') return -1;
         }
         return this.currentLyricIndex;
     }
@@ -5899,7 +5948,10 @@ class SpotifyLyricsPlayer {
             return;
         }
 
-        const index = Math.max(-1, Math.min(this.lyrics.length - 1, this.currentLyricIndex ?? -1));
+        // 索引由時間推導並回寫 currentLyricIndex，讓切回 classic 時也對齊
+        const derivedIndex = this._stageIndexForTime(now);
+        if (Number.isFinite(derivedIndex)) this.currentLyricIndex = derivedIndex;
+        const index = Math.max(-1, Math.min(this.lyrics.length - 1, derivedIndex ?? -1));
         const line = index >= 0 ? this.lyrics[index] : null;
         const nextLine = this.lyrics[index + 1] || null;
         const isInterlude = !line || line.isInterlude === true ||

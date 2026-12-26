@@ -19,6 +19,7 @@ const {
   revealedCount,
   particleBudget,
   clockAngles,
+  stageIndexForTime,
   validateSettings,
   parseSettings,
   loadSettings,
@@ -270,4 +271,37 @@ test('時計指針角度：秒針本句跳格、分針全曲一圈、時針一�
   const odd = clockAngles({ nowMs: 60000, lineStartMs: 5000, lineEndMs: 5000, songDurationMs: 120000 });
   assert.equal(odd.secondDeg, 0);
   assert.equal(odd.minuteDeg, 180);
+});
+
+test('stageIndexForTime：連續時間餵入時舞台目前句持續推進（凍結回歸）', () => {
+  const lines = [
+    { time: 1000, text: '第一句', words: [{ time: 1000, duration: 500, text: '第' }, { time: 1500, duration: 500, text: '一' }] },
+    { time: 3000, text: '第二句' },
+    { time: 5500, text: '第三句' },
+    { time: 9000, text: '第四句' }
+  ];
+  // 模擬舞台自驅時鐘每 120ms 餵入：索引應單調推進、逐句經過，不停在切換當下
+  const seen = [];
+  for (let now = 0; now <= 10000; now += 120) {
+    const idx = stageIndexForTime(lines, now, { lyricsType: 'synced' });
+    if (seen[seen.length - 1] !== idx) seen.push(idx);
+  }
+  assert.deepEqual(seen, [-1, 0, 1, 2, 3], '索引應依序經過 -1→0→1→2→3');
+  // 200ms 提前量與列表一致：句前 200ms 內已切到該句
+  assert.equal(stageIndexForTime(lines, 2800, { lyricsType: 'synced' }), 1);
+  assert.equal(stageIndexForTime(lines, 2799, { lyricsType: 'synced' }), 0);
+  // seek 回跳：索引跟著時間回去，不被舊索引黏住
+  assert.equal(stageIndexForTime(lines, 1200, { lyricsType: 'synced' }), 0);
+  // 無時間行跳過、不丟例外
+  const messy = [{ text: '無時間' }, { time: 2000, text: '有時間' }, { time: 'x', text: '壞時間' }];
+  assert.equal(stageIndexForTime(messy, 5000, { lyricsType: 'synced' }), 1);
+  // plain 歌詞以歌曲長度估算推進
+  const plain = [{ text: 'a' }, { text: 'b' }, { text: 'c' }, { text: 'd' }];
+  assert.equal(stageIndexForTime(plain, 500, { lyricsType: 'plain', durationMs: 4000 }), 0);
+  assert.equal(stageIndexForTime(plain, 2500, { lyricsType: 'plain', durationMs: 4000 }), 2);
+  assert.equal(stageIndexForTime(plain, 99999, { lyricsType: 'plain', durationMs: 4000 }), 3);
+  // 無法推導回 -1（呼叫端退回既有索引），壞輸入不丟例外
+  assert.equal(stageIndexForTime(plain, 1000, { lyricsType: 'plain', durationMs: 0 }), -1);
+  assert.equal(stageIndexForTime([], 1000, {}), -1);
+  assert.equal(stageIndexForTime(null, NaN, null), -1);
 });

@@ -179,6 +179,41 @@
   }
 
   /**
+   * 舞台目前句索引：只由「現在時間」推導，不依賴外部維護的
+   * currentLyricIndex（該值若因播放時鐘停擺而凍結，舞台會跟著凍結）。
+   * lines: [{ time? }]（毫秒）；options: { lyricsType, durationMs, leadMs }
+   *  - synced：最後一行 time <= now + leadMs（預設 200，與列表一致）；
+   *    還沒到第一句回 -1。行時間非有限數的行跳過。
+   *  - 非 synced 且有 durationMs：以進度比例估算（扣 500ms 起始偏移，
+   *    與列表的普通歌詞估算一致）。
+   *  - 無法推導（無時間、無長度）回 -1，呼叫端再退回既有索引。
+   */
+  function stageIndexForTime(lines, currentTimeMs, options) {
+    if (!Array.isArray(lines) || lines.length === 0) return -1;
+    var now = Number(currentTimeMs);
+    if (!Number.isFinite(now)) return -1;
+    var opts = options && typeof options === 'object' ? options : {};
+    var leadMs = Number.isFinite(Number(opts.leadMs)) ? Number(opts.leadMs) : 200;
+    var hasTimes = lines.some(function (line) {
+      return line && Number.isFinite(Number(line.time));
+    });
+    if (opts.lyricsType === 'synced' || hasTimes) {
+      var index = -1;
+      for (var i = 0; i < lines.length; i++) {
+        var t = lines[i] ? Number(lines[i].time) : NaN;
+        if (Number.isFinite(t) && t <= now + leadMs) index = i;
+      }
+      return index;
+    }
+    var duration = Number(opts.durationMs);
+    if (Number.isFinite(duration) && duration > 0) {
+      var ratio = Math.max(0, (now - 500) / duration);
+      return Math.min(lines.length - 1, Math.floor(ratio * lines.length));
+    }
+    return -1;
+  }
+
+  /**
    * 換景布景輪換：段落序號 → 布景編號（0 橫線紙 / 1 線場 / 2 剪報拼貼）
    * 與轉場型式（偶數段斜切、奇數段淡入）。段落未知（-1）退回布景 0。
    */
@@ -352,6 +387,7 @@
     intensityParams: intensityParams,
     splitSections: splitSections,
     sectionIndexAt: sectionIndexAt,
+    stageIndexForTime: stageIndexForTime,
     backdropForSection: backdropForSection,
     seededScatter: seededScatter,
     quantizeProgress: quantizeProgress,
