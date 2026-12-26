@@ -5,10 +5,17 @@
  * 這個概念與樣式名稱；所有視覺、動畫、概念描述與程式碼皆為原創，
  * 未複製任何 Folia 的程式碼、CSS 或美術素材。
  *
- * 盤點口徑：使用者截圖顯示 Folia 樣式總數 44，其中 22 種名稱已確認
- * （換景…靜止）、22 種名稱待確認（不編造，註冊表以 unknown-* 佔位）。
- * 「經典列表」是本專案既有的列表樣式，不在 Folia 的 44 種之內，
- * 因此本模組的 ALL_STYLES 共 45 列 = 經典列表 + Folia 盤點 44 列。
+ * 盤點口徑（2026-12-26 查公開 README/更新記錄/Folium 模組市場）：
+ * Folia 內建樣式 19 種（v0.7.22 的 15 種 + 霧箋/町景/隱喻/調諧），
+ * 截圖的 44 是「內建 + 使用者已安裝模組」的個人清單，不是內建總數；
+ * 模組市場的歌詞動畫遠多於 44（光 LIZI 系列就數十種）。
+ * 本註冊表維持 44 列盤點口徑：原已知 22 種（內建 19 + 模組 3：
+ * 換景/提示詞/動字實驗台）+ 本次自模組市場公開清單補齊的 22 種
+ * 模組樣式名稱；市場其餘樣式未全數收錄（見 docs 分批計畫）。
+ * 「經典列表」是本專案既有樣式，不在 44 列之內，
+ * 因此 ALL_STYLES 共 45 列 = 經典列表 + 盤點 44 列。
+ * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
+ * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
  * 這裡只放與 DOM 無關的邏輯（註冊表、段落切分、強度參數、設定驗證），
  * 可直接用 node --test 驗證；script.js 負責 DOM 渲染與事件。
@@ -44,44 +51,60 @@
     origin: 'project'
   };
 
-  // Folia 盤點 44 列：22 種已知名稱（概念描述為原創）+ 22 列名稱待確認。
+  // 盤點 44 列：原已知 22 種（內建 19 + 模組 3）+ 市場補齊 22 種（見 MARKET_STYLES）。
   // status: implemented = 本批已實作；planned = 已盤點、尚未實作（面板顯示「即將推出」）。
   var STYLES = [
-    { id: 'backdrop', name: '換景', concept: '復古紙感舞台，段落切換時更換布景（橫線紙、線場、剪報拼貼輪換），大字逐字點亮。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-name' },
-    { id: 'lumen-flow', name: '流光', concept: '大字置中，逐字以流動光澤填色並帶光暈，整行緩慢呼吸浮動，背景有光帶掃過。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
-    { id: 'mindscape', name: '心象', concept: '單字錯落散布如思緒碎片，目前字放大發光，背景脈動光暈隨唱句起伏。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'cloud-steps', name: '雲階', concept: '詞塊沿階梯錯落下行，目前句登上亮階，前後句停在淡色階面上。', status: 'implemented', group: '3D透視系', origin: 'folia-name' },
-    { id: 'metaphor', name: '隱喻', concept: '雜誌拼貼式大字壓在色塊與半調網點上，硬切轉場，逐字反色標示進度。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-name' },
-    { id: 'tuning', name: '調諧', concept: '收音機調頻舞台：頻率刻度與波形線在背景掃描，目前句如鎖定電台般清晰，待唱字帶輕微雜訊。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
-    { id: 'sonnet', name: '商籟', concept: '十四行詩頁排版：襯線大字、段內行號與首字放大，逐字如墨跡在紙面落定。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'condensed-color', name: '凝彩', concept: '字詞由彩色光暈凝聚成形，目前字飽和發光，唱過的字留下主題色痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
-    { id: 'light-painting', name: '繪光', concept: '深色光繪舞台：逐字如光筆書寫，字後拖著光軌殘影，唱過處留柔光。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
-    { id: 'fireworks', name: '花火', concept: '夜空大字舞台：換句與目前字觸發煙火粒子綻放，粒子量依強度與裝置封頂。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
-    { id: 'townscape', name: '町景', concept: '暖色夕景與町屋屋簷剪影的場景舞台，歌詞如招牌字掛在窗光之間逐字亮燈。', status: 'implemented', group: '場景系', origin: 'folia-name' },
-    { id: 'mist-note', name: '霧箋', concept: '半透明霧面紙箋置中，字如墨在霧中逐漸清晰，待唱字霧化模糊、邊緣霧氣流動。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-name' },
-    { id: 'teleprompter', name: '提示詞', concept: '終端機提詞：等寬字逐字打字出現，提示符前綴與閃爍游標，前後句如指令紀錄。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'kinetic-lab', name: '動字實驗台', concept: '動態字體實驗台：字詞隨進度拉伸、傾斜、彈跳與錯位，強度決定變形幅度。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'floating-name', name: '浮名', concept: '歌詞如浮水印名牌漂浮：字詞緩慢漂移浮沉、半透明疊層，目前字浮出清晰。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'monet', name: '莫奈', concept: '印象派睡蓮池色塊筆觸緩慢漂移，字帶油彩柔焦，目前字清晰如畫面焦點。', status: 'implemented', group: '場景系', origin: 'folia-name' },
-    { id: 'chorus', name: '群唱', concept: '多行歌詞如聲部層疊同時在場，目前句主聲部突出，字詞波浪起伏如合唱呼吸。', status: 'implemented', group: '列表系', origin: 'folia-name' },
-    { id: 'confide', name: '傾訴', concept: '近距離私語：大字偏左下，逐字如耳語逐個浮現，輕微呼吸縮放與暗角。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'loop', name: '回環', concept: '歌詞沿環形軌道流動：字詞排成弧線繞環而行，目前字在環上高亮，前後句停在環的上下緣。', status: 'implemented', group: '3D透視系', origin: 'folia-name' },
-    { id: 'mirror-stage', name: '鏡台', concept: '鏡面檯面舞台：大字下方鏡像倒影漸隱，鏡面光澤掃過，逐字點亮同步映在鏡中。', status: 'implemented', group: '3D透視系', origin: 'folia-name' },
-    { id: 'clockwork', name: '時計', concept: '圓形錶盤刻度舞台，指針隨歌曲與本句進度轉動，歌詞置中、逐字如秒針跳格。', status: 'implemented', group: '場景系', origin: 'folia-name' },
-    { id: 'stillness', name: '靜止', concept: '極簡靜止舞台：置中大字幾乎不動，僅目前句淡入淡出，給想安靜讀詞的人。', status: 'implemented', group: '列表系', origin: 'folia-name' }
+    { id: 'backdrop', name: '換景', concept: '復古紙感舞台，段落切換時更換布景（橫線紙、線場、剪報拼貼輪換），大字逐字點亮。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'lumen-flow', name: '流光', concept: '大字置中，逐字以流動光澤填色並帶光暈，整行緩慢呼吸浮動，背景有光帶掃過。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'mindscape', name: '心象', concept: '單字錯落散布如思緒碎片，目前字放大發光，背景脈動光暈隨唱句起伏。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
+    { id: 'cloud-steps', name: '雲階', concept: '詞塊沿階梯錯落下行，目前句登上亮階，前後句停在淡色階面上。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
+    { id: 'metaphor', name: '隱喻', concept: '雜誌拼貼式大字壓在色塊與半調網點上，硬切轉場，逐字反色標示進度。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-builtin' },
+    { id: 'tuning', name: '調諧', concept: '收音機調頻舞台：頻率刻度與波形線在背景掃描，目前句如鎖定電台般清晰，待唱字帶輕微雜訊。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'sonnet', name: '商籟', concept: '十四行詩頁排版：襯線大字、段內行號與首字放大，逐字如墨跡在紙面落定。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
+    { id: 'condensed-color', name: '凝彩', concept: '字詞由彩色光暈凝聚成形，目前字飽和發光，唱過的字留下主題色痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'light-painting', name: '繪光', concept: '深色光繪舞台：逐字如光筆書寫，字後拖著光軌殘影，唱過處留柔光。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'fireworks', name: '花火', concept: '夜空大字舞台：換句與目前字觸發煙火粒子綻放，粒子量依強度與裝置封頂。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'townscape', name: '町景', concept: '暖色夕景與町屋屋簷剪影的場景舞台，歌詞如招牌字掛在窗光之間逐字亮燈。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
+    { id: 'mist-note', name: '霧箋', concept: '半透明霧面紙箋置中，字如墨在霧中逐漸清晰，待唱字霧化模糊、邊緣霧氣流動。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-builtin' },
+    { id: 'teleprompter', name: '提示詞', concept: '終端機提詞：等寬字逐字打字出現，提示符前綴與閃爍游標，前後句如指令紀錄。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'kinetic-lab', name: '動字實驗台', concept: '動態字體實驗台：字詞隨進度拉伸、傾斜、彈跳與錯位，強度決定變形幅度。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'floating-name', name: '浮名', concept: '歌詞如浮水印名牌漂浮：字詞緩慢漂移浮沉、半透明疊層，目前字浮出清晰。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
+    { id: 'monet', name: '莫奈', concept: '印象派睡蓮池色塊筆觸緩慢漂移，字帶油彩柔焦，目前字清晰如畫面焦點。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
+    { id: 'chorus', name: '群唱', concept: '多行歌詞如聲部層疊同時在場，目前句主聲部突出，字詞波浪起伏如合唱呼吸。', status: 'implemented', group: '列表系', origin: 'folia-builtin' },
+    { id: 'confide', name: '傾訴', concept: '近距離私語：大字偏左下，逐字如耳語逐個浮現，輕微呼吸縮放與暗角。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
+    { id: 'loop', name: '回環', concept: '歌詞沿環形軌道流動：字詞排成弧線繞環而行，目前字在環上高亮，前後句停在環的上下緣。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
+    { id: 'mirror-stage', name: '鏡台', concept: '鏡面檯面舞台：大字下方鏡像倒影漸隱，鏡面光澤掃過，逐字點亮同步映在鏡中。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
+    { id: 'clockwork', name: '時計', concept: '圓形錶盤刻度舞台，指針隨歌曲與本句進度轉動，歌詞置中、逐字如秒針跳格。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
+    { id: 'stillness', name: '靜止', concept: '極簡靜止舞台：置中大字幾乎不動，僅目前句淡入淡出，給想安靜讀詞的人。', status: 'implemented', group: '列表系', origin: 'folia-builtin' }
   ];
 
-  // 22 列名稱待確認：只佔位、不編造名稱與概念，等使用者截圖/清單確認後再填。
-  for (var i = 1; i <= 22; i++) {
-    STYLES.push({
-      id: 'unknown-' + (i < 10 ? '0' : '') + i,
-      name: '名稱待確認',
-      concept: '名稱待確認（截圖總數 44，扣除已確認 22 種後的佔位列）。',
-      status: 'planned',
-      group: null,
-      origin: 'folia-name'
-    });
-  }
+  // 本次盤點補齊的 22 種（Folium 模組市場公開清單名稱，概念原創）：
+  // 第六批實作 6 種（話語/黑膠唱片/巨幕/摘星/波光/活字），其餘 16 種 planned。
+  var MARKET_STYLES = [
+    { id: 'huayu', name: '話語', concept: '整首歌如一段聊天記錄：目前句是發出的訊息氣泡逐字點亮，前後句是上下訊息，底部有輸入框感的節奏。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'vinyl', name: '黑膠唱片', concept: '封面作碟心的黑膠舞台：唱片紋路環繞、唱臂斜落，歌詞沿碟面弧線逐字亮起。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'mega-screen', name: '巨幕', concept: 'LED 大屏舞台：點陣底紋與跑馬燈帶，巨字逐字點亮如戶外廣告屏。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'stargazing', name: '摘星', concept: '銀河星塵舞台：星點沿旋臂緩轉，目前字如星光聚攏發亮，唱過的字留下星軌。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'wave-glow', name: '波光', concept: '左右同心圓波紋隨封面主色呼吸擴散，歌詞與超大水印詞置中逐字泛光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'letterpress', name: '活字', concept: '鉛字字盤舞台：字詞如活字模逐個壓印上紙，帶墨色邊框與印刷錯位感。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'word-tide', name: '字潮', concept: '字詞如潮汐逐波湧入畫面，逐詞構圖隨句意起伏（待實作）。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'text-flash', name: '文閃', concept: '整句鏈式排版快速閃切，純色塊與鏤空字交替（待實作）。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'star-tide', name: '星潮·銀河', concept: '星海流星背景中，歌詞字在隨機位置放大浮現再淡出（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'moon-steps', name: '月落星階', concept: '沿螺旋階梯穿過月相與星海，歌詞沿弧逐字點亮（待實作）。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'glitter-flow', name: '流麻閃粉', concept: '流體顏料與閃粉微片漂浮，逐字入場帶景深（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'candy-flight', name: '糖果飛行', concept: '糖衣立體字在分層糖果場景中失重漫遊（待實作）。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'glitch-channel', name: '失真頻道', concept: '電視塔與故障切換的頻道舞台，歌詞分屏閃爍（待實作）。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'pixel-journey', name: '像素旅途', concept: '像素風景間穿行，踩著歌詞字前進的冒險舞台（待實作）。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'flowing-captions', name: '流動字幕', concept: '動態排版字幕：多種文字構圖與進場動畫逐詞跟拍（待實作）。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'clean-screen', name: '淨屏', concept: '不渲染歌詞、只留背景畫面的淨屏模式（待實作）。', status: 'planned', group: '列表系', origin: 'folia-mod' },
+    { id: 'code-rain', name: '代碼雨', concept: '字元如雨落下，歌詞在代碼瀑布中逐字浮現（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'quiet-snow', name: '靜雪', concept: '雪花靜落的透明舞台，歌詞在雪幕後逐字清晰（待實作）。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'embers', name: '餘燼', concept: '餘燼火星緩升，歌詞字帶燃燒邊緣逐字亮起（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'interstellar', name: '星際歌詞', concept: '星際空間中歌詞字漂浮遠近，逐字如訊號亮起（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'particle-lyrics', name: '粒子歌詞', concept: '歌詞由粒子聚散成形，唱到的字粒子綻放（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'spring-verse', name: '彈簧詩行', concept: '詩行如彈簧伸縮彈跳，字詞隨節奏回彈落定（待實作）。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' }
+  ];
+  STYLES = STYLES.concat(MARKET_STYLES);
 
   var ALL_STYLES = [CLASSIC_STYLE].concat(STYLES);
 

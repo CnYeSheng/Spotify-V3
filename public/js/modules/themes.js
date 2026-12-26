@@ -72,7 +72,29 @@
     theme('neon', '霓虹', '高對比霓虹光暈', 'dark',
       { background: '#050508', surface: '#0d0d16', surfaceElevated: '#171728', primary: '#00f5d4', accent: '#ff2ea6', secondary: '#5a5aff', text: '#f5f5ff', textDim: '#a0a0c8', lyricActive: '#00f5d4', lyricInactive: '#4c4c6e', border: '#23233d' },
       { type: 'gradient', value: 'linear-gradient(150deg, #050508 0%, #0d0a24 55%, #1c0530 100%)' },
-      { lyric: 'glow', intensity: 'chaotic' })
+      { lyric: 'glow', intensity: 'chaotic' }),
+    theme('sora-sky', '空・Sora', '星點夜空，封面模糊襯底（原創配色）', 'dark',
+      { background: '#070b1e', surface: '#101735', surfaceElevated: '#1a2350', primary: '#8fb7ff', accent: '#c9d9ff', secondary: '#4a5a94', text: '#eef2ff', textDim: '#a9b6dd', lyricActive: '#ffffff', lyricInactive: '#5f6f9e', border: '#232f5c' },
+      { type: 'cover-blur' }, { lyric: 'glow', intensity: 'calm' }),
+    theme('nomad-roam', '漫遊', '紙紋半調的漫遊暖調（原創配色）', 'light',
+      { background: '#f3ead9', surface: '#fbf5e8', surfaceElevated: '#eadfc6', primary: '#b3542e', accent: '#2e6f6a', secondary: '#9a8465', text: '#2f2a22', textDim: '#6f6350', lyricActive: '#241f18', lyricInactive: '#b3a488', border: '#ddd0b2' },
+      { type: 'gradient', value: 'linear-gradient(165deg, #f3ead9 0%, #ecdcc0 58%, #e2d0ac 100%)' },
+      { lyric: 'slide', intensity: 'normal' }),
+    theme('latent-shadow', '潛影 Latent', '深紫潛影與霓虹邊光（原創配色）', 'dark',
+      { background: '#0d0a18', surface: '#171126', surfaceElevated: '#221839', primary: '#7c5cff', accent: '#2ee6c8', secondary: '#574a7d', text: '#f1edff', textDim: '#b3a8d9', lyricActive: '#ffffff', lyricInactive: '#6c5f96', border: '#2c2149' },
+      { type: 'gradient', value: 'linear-gradient(155deg, #0d0a18 0%, #1c1038 55%, #0a2a2e 100%)' },
+      { lyric: 'glow', intensity: 'normal' }),
+    theme('monet-pond', '莫奈池', '睡蓮池的綠藍粉色塊（原創配色）', 'light',
+      { background: '#dcebe2', surface: '#f2f7ee', surfaceElevated: '#cfe2d4', primary: '#3f7d6b', accent: '#c97b9a', secondary: '#7fa393', text: '#1e2e33', textDim: '#55706a', lyricActive: '#173b31', lyricInactive: '#93aca2', border: '#bcd4c6' },
+      { type: 'gradient', value: 'linear-gradient(160deg, #dcebe2 0%, #c4dccf 52%, #d9d3e6 100%)' },
+      { lyric: 'scale', intensity: 'calm' }),
+    theme('rainy-town', '雨夜町', '雨夜街燈的暖橘與深藍（原創配色）', 'dark',
+      { background: '#131a26', surface: '#1d2738', surfaceElevated: '#29374f', primary: '#ffb35c', accent: '#7fd4ff', secondary: '#5a6d8a', text: '#fdf3e3', textDim: '#b9c4d6', lyricActive: '#ffffff', lyricInactive: '#6d7f9c', border: '#33445e' },
+      { type: 'gradient', value: 'linear-gradient(170deg, #131a26 0%, #22304a 58%, #3d2c33 100%)' },
+      { lyric: 'fade', intensity: 'calm' }),
+    theme('newsprint', '剪報紙感', '剪報拼貼的墨色與朱砂（原創配色）', 'light',
+      { background: '#efe6d4', surface: '#f8f1e0', surfaceElevated: '#e2d5ba', primary: '#963c28', accent: '#2a241c', secondary: '#8a7a5c', text: '#2a241c', textDim: '#6f6350', lyricActive: '#1d1811', lyricInactive: '#ab9c7d', border: '#d5c5a2' },
+      { type: 'solid' }, { lyric: 'slide', intensity: 'normal' })
   ];
 
   function isPlainObject(v) {
@@ -237,6 +259,128 @@
     return result.theme;
   }
 
+
+  // ---- 依封面取色自動主題（原創實作） ----
+  // 概念方向：無 AI 金鑰時以封面主色生成配色（Folia 亦有此方向，
+  // 本實作為自行設計的色相分桶 + HSL 生成，未複製任何程式碼）。
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var l = (max + min) / 2;
+    if (max === min) return { h: 0, s: 0, l: l };
+    var d = max - min;
+    var sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    var h;
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+    return { h: h, s: sat, l: l };
+  }
+
+  function hslToHex(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    s = Math.min(1, Math.max(0, s)); l = Math.min(1, Math.max(0, l));
+    var c = (1 - Math.abs(2 * l - 1)) * s;
+    var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    var m = l - c / 2;
+    var rgb = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x]
+      : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + rgb.map(function (v) {
+      return Math.round((v + m) * 255).toString(16).padStart(2, '0');
+    }).join('');
+  }
+
+  /**
+   * 從 RGBA 像素陣列（canvas getImageData().data 或等價陣列）取色：
+   * 以 24 個色相桶累計「飽和度加權面積」，主色取權重最大桶，
+   * 強調色取與主色相距 >=60 度且權重次高的桶（沒有就用互補色相）。
+   * 回傳 { primaryHue, accentHue, saturation, averageLightness, sampled }
+   * 或 null（無可用像素）。透明像素（alpha<128）跳過。
+   */
+  function paletteFromPixels(data) {
+    if (!data || typeof data.length !== 'number' || data.length < 4) return null;
+    var buckets = new Array(24).fill(0);
+    var bucketSat = new Array(24).fill(0);
+    var totalLight = 0, sampled = 0;
+    var step = Math.max(1, Math.floor(data.length / 4 / 4096)) * 4;
+    for (var i = 0; i + 3 < data.length; i += step) {
+      if (data[i + 3] < 128) continue;
+      var hsl = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+      totalLight += hsl.l; sampled++;
+      if (hsl.s < 0.12) continue; // 近灰階不參與主色競爭
+      var bucket = Math.floor(hsl.h / 15) % 24;
+      var weight = 0.25 + hsl.s;
+      buckets[bucket] += weight;
+      bucketSat[bucket] += hsl.s * weight;
+    }
+    if (!sampled) return null;
+    var primaryBucket = -1, best = 0;
+    buckets.forEach(function (w, idx) { if (w > best) { best = w; primaryBucket = idx; } });
+    var averageLightness = totalLight / sampled;
+    if (primaryBucket < 0) {
+      // 全灰階封面：退回中性藍灰，仍可生成可用主題
+      return { primaryHue: 220, accentHue: 40, saturation: 0.18,
+        averageLightness: averageLightness, sampled: sampled, grayscale: true };
+    }
+    var accentBucket = -1, accentBest = 0;
+    buckets.forEach(function (w, idx) {
+      var dist = Math.min(Math.abs(idx - primaryBucket), 24 - Math.abs(idx - primaryBucket));
+      if (dist >= 4 && w > accentBest) { accentBest = w; accentBucket = idx; }
+    });
+    var primaryHue = primaryBucket * 15 + 7.5;
+    return {
+      primaryHue: primaryHue,
+      accentHue: accentBucket >= 0 ? accentBucket * 15 + 7.5 : (primaryHue + 150) % 360,
+      saturation: Math.min(0.85, Math.max(0.35, bucketSat[primaryBucket] / best)),
+      averageLightness: averageLightness,
+      sampled: sampled,
+      grayscale: false
+    };
+  }
+
+  /** 由取色結果生成完整主題（深/淺依封面平均亮度決定），通過 validateTheme。 */
+  function coverThemeFromPixels(data, name) {
+    var palette = paletteFromPixels(data);
+    if (!palette) return null;
+    var dark = palette.averageLightness < 0.62;
+    var h = palette.primaryHue, a = palette.accentHue, s = palette.saturation;
+    var colors = dark ? {
+      background: hslToHex(h, Math.min(s, 0.45), 0.07),
+      surface: hslToHex(h, Math.min(s, 0.4), 0.12),
+      surfaceElevated: hslToHex(h, Math.min(s, 0.38), 0.18),
+      primary: hslToHex(h, s, 0.62),
+      accent: hslToHex(a, Math.min(0.85, s + 0.08), 0.66),
+      secondary: hslToHex(h, Math.min(s, 0.3), 0.45),
+      text: hslToHex(h, 0.25, 0.96),
+      textDim: hslToHex(h, 0.22, 0.74),
+      lyricActive: '#ffffff',
+      lyricInactive: hslToHex(h, 0.2, 0.52),
+      border: hslToHex(h, Math.min(s, 0.35), 0.24)
+    } : {
+      background: hslToHex(h, Math.min(s, 0.4), 0.93),
+      surface: hslToHex(h, Math.min(s, 0.3), 0.98),
+      surfaceElevated: hslToHex(h, Math.min(s, 0.35), 0.88),
+      primary: hslToHex(h, s, 0.42),
+      accent: hslToHex(a, Math.min(0.85, s + 0.08), 0.4),
+      secondary: hslToHex(h, Math.min(s, 0.3), 0.55),
+      text: hslToHex(h, 0.3, 0.12),
+      textDim: hslToHex(h, 0.22, 0.38),
+      lyricActive: hslToHex(h, Math.min(0.8, s + 0.1), 0.3),
+      lyricInactive: hslToHex(h, 0.18, 0.66),
+      border: hslToHex(h, Math.min(s, 0.3), 0.82)
+    };
+    var result = validateTheme({
+      id: 'cover-auto',
+      name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : '封面取色',
+      description: '依目前封面主色自動生成（canvas 取色）',
+      mode: dark ? 'dark' : 'light',
+      colors: colors,
+      background: { type: 'cover-blur' },
+      animation: { lyric: 'glow', intensity: 'normal' }
+    });
+    return result.valid ? result.theme : null;
+  }
+
   return {
     PRESET_THEMES: PRESET_THEMES,
     presets: PRESET_THEMES,
@@ -254,6 +398,10 @@
     getPresetTheme: getPresetTheme,
     exportTheme: exportTheme,
     importTheme: importTheme,
-    slugify: slugify
+    slugify: slugify,
+    rgbToHsl: rgbToHsl,
+    hslToHex: hslToHex,
+    paletteFromPixels: paletteFromPixels,
+    coverThemeFromPixels: coverThemeFromPixels
   };
 });

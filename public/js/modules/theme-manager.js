@@ -96,6 +96,9 @@
     themes: {}, // 相容舊 API：id -> 主題物件（init 時填入）
     state: null,
     _coverObserver: null,
+    _coverAutoObserver: null,
+    _coverAutoTheme: null, // 封面取色生成的暫存主題（不持久化顏色，只存開關）
+    _coverAutoSrc: '',
     _bound: false,
 
     _defaultState: function () {
@@ -104,7 +107,8 @@
         customThemes: [],
         colorOverrides: {},
         backgroundOverride: null, // {type, value?} | null（跟隨主題）
-        animationOverride: null   // {lyric?, intensity?} | null（跟隨主題）
+        animationOverride: null,  // {lyric?, intensity?} | null（跟隨主題）
+        coverAutoTheme: false     // 依封面取色自動主題開關
       };
     },
 
@@ -136,6 +140,7 @@
           if (Object.keys(anim).length) state.animationOverride = anim;
         }
       }
+      state.coverAutoTheme = saved && saved.coverAutoTheme === true;
       if (!this._findTheme(state.selectedId, state)) {
         state.selectedId = DEFAULT_THEME_ID;
         state.colorOverrides = {};
@@ -173,6 +178,14 @@
 
     /** 目前生效主題 = 選定主題 + 顏色/背景/動畫覆蓋 */
     getEffectiveTheme: function () {
+      if (this.state.coverAutoTheme && this._coverAutoTheme) {
+        var auto = clone(this._coverAutoTheme);
+        if (this.state.animationOverride) {
+          if (this.state.animationOverride.lyric) auto.animation.lyric = this.state.animationOverride.lyric;
+          if (this.state.animationOverride.intensity) auto.animation.intensity = this.state.animationOverride.intensity;
+        }
+        return auto;
+      }
       var base = this._findTheme(this.state.selectedId) || Themes.getPresetTheme(DEFAULT_THEME_ID);
       var effective = clone(base);
       Object.keys(this.state.colorOverrides).forEach(function (key) {
@@ -188,6 +201,8 @@
 
     init: function () {
       this._loadState();
+      this._observeCoverAuto();
+      if (this.state.coverAutoTheme) this._refreshCoverAutoTheme();
       this.applyTheme();
       this._bindUI();
       this._renderUI();
@@ -335,6 +350,7 @@
     // ---- 公開操作 API ----
     setTheme: function (id) {
       if (!this._findTheme(id)) return false;
+      this.state.coverAutoTheme = false;
       this.state.selectedId = id;
       this.state.colorOverrides = {};
       this.state.backgroundOverride = null;
@@ -368,6 +384,7 @@
 
     setColorOverride: function (key, value) {
       if (Themes.COLOR_KEYS.indexOf(key) === -1 || !Themes.isValidColor(value)) return false;
+      this.state.coverAutoTheme = false;
       this.state.colorOverrides[key] = value;
       this._persist();
       this.applyTheme();
@@ -479,6 +496,7 @@
 
     /** 重設為預設主題並清除覆蓋（保留已存的自定義主題清單） */
     reset: function () {
+      this.state.coverAutoTheme = false;
       this.state.selectedId = DEFAULT_THEME_ID;
       this.state.colorOverrides = {};
       this.state.backgroundOverride = null;
@@ -495,6 +513,75 @@
       this._persist();
       this.applyTheme();
       this._renderUI();
+    },
+
+
+    // ---- 依封面取色自動主題 ----
+    setCoverAutoTheme: function (enabled) {
+      this.state.coverAutoTheme = enabled === true;
+      this._persist();
+      this._observeCoverAuto();
+      if (this.state.coverAutoTheme) this._refreshCoverAutoTheme();
+      this.applyTheme();
+      this._renderUI();
+      return this.state.coverAutoTheme;
+    },
+
+    _observeCoverAuto: function () {
+      if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+      var img = document.getElementById('album-image');
+      if (!img || this._coverAutoObserver) return;
+      var self = this;
+      this._coverAutoObserver = new MutationObserver(function () {
+        if (self.state && self.state.coverAutoTheme) self._refreshCoverAutoTheme();
+      });
+      this._coverAutoObserver.observe(img, { attributes: true, attributeFilter: ['src'] });
+      img.addEventListener('load', function () {
+        if (self.state && self.state.coverAutoTheme) self._refreshCoverAutoTheme(true);
+      });
+    },
+
+    // canvas 取封面像素生成主題。跨域封面若伺服器未給 CORS，
+    // getImageData 會丟 SecurityError：改用 crossOrigin 重載一次，
+    // 仍失敗就保留目前主題並在面板提示（不假裝成功）。
+    _refreshCoverAutoTheme: function (force) {
+      if (typeof document === 'undefined') return false;
+      var img = document.getElementById('album-image');
+      var src = img && (img.currentSrc || img.src);
+      if (!src || src === global.location.href) return false;
+      if (!force && src === this._coverAutoSrc && this._coverAutoTheme) return true;
+      var self = this;
+      function extract(source) {
+        var canvas = document.createElement('canvas');
+        canvas.width = 48; canvas.height = 48;
+        var ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(source, 0, 0, 48, 48);
+        var data = ctx.getImageData(0, 0, 48, 48).data;
+        return Themes.coverThemeFromPixels(data);
+      }
+      function apply(theme) {
+        if (!theme) return false;
+        self._coverAutoTheme = theme;
+        self._coverAutoSrc = src;
+        self.applyTheme();
+        self._renderUI();
+        self._say('已依封面取色生成主題');
+        return true;
+      }
+      try {
+        if (img.complete && img.naturalWidth > 0) return apply(extract(img));
+      } catch (e) { /* 跨域污染畫布，改走 crossOrigin 重載 */ }
+      var probe = new Image();
+      probe.crossOrigin = 'anonymous';
+      probe.onload = function () {
+        try { apply(extract(probe)); }
+        catch (e) { self._say('封面取色失敗（圖片跨域限制），保留目前主題', true); }
+      };
+      probe.onerror = function () {
+        self._say('封面取色失敗（圖片跨域限制），保留目前主題', true);
+      };
+      probe.src = src;
+      return true;
     },
 
     // ---- UI ----
@@ -528,6 +615,11 @@
         if (e.key === 'Escape' && !panel.hidden) panel.hidden = true;
       });
 
+      var coverAutoToggle = this._el('theme-cover-auto-toggle');
+      if (coverAutoToggle) coverAutoToggle.addEventListener('change', function () {
+        self.setCoverAutoTheme(coverAutoToggle.checked);
+        self._say(coverAutoToggle.checked ? '已開啟依封面取色自動主題' : '已關閉依封面取色，回到所選主題');
+      });
       var bgSelect = this._el('theme-background-select');
       var bgValue = this._el('theme-background-value');
       function applyBackgroundFromUI() {
@@ -724,6 +816,8 @@
 
     _syncControls: function () {
       var effective = this.getEffectiveTheme();
+      var coverAutoToggle = this._el('theme-cover-auto-toggle');
+      if (coverAutoToggle) coverAutoToggle.checked = this.state.coverAutoTheme === true;
       var bgSelect = this._el('theme-background-select');
       var bgValue = this._el('theme-background-value');
       var bgValueWrap = this._el('theme-background-value-wrap');

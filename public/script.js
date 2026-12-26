@@ -6362,7 +6362,8 @@ class SpotifyLyricsPlayer {
             // 第三批光效系、第四批場景/群唱同樣拆字元揭示；靜止刻意整行呈現（幾乎無動畫）
             const charStyles = ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab',
                 'tuning', 'condensed-color', 'light-painting', 'fireworks',
-                'mist-note', 'townscape', 'monet', 'clockwork', 'chorus', 'loop', 'mirror-stage'];
+                'mist-note', 'townscape', 'monet', 'clockwork', 'chorus', 'loop', 'mirror-stage',
+                'huayu', 'vinyl', 'mega-screen', 'stargazing', 'wave-glow', 'letterpress'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';

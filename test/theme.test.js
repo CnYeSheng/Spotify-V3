@@ -126,3 +126,40 @@ test('importTheme 對不合法 JSON 拋出錯誤', () => {
   assert.throws(() => importTheme('{broken'), /匯入失敗|解析失敗/);
   assert.throws(() => importTheme('{"name":"x"}'), /匯入失敗/);
 });
+
+test('Folia 風格預設批次：16 組預設含空/漫遊/潛影/莫奈池/雨夜町/剪報', () => {
+  assert.equal(PRESET_THEMES.length, 16);
+  for (const id of ['sora-sky', 'nomad-roam', 'latent-shadow', 'monet-pond', 'rainy-town', 'newsprint']) {
+    const t = Themes.getPresetTheme(id);
+    assert.ok(t, `${id} 應存在`);
+    assert.equal(validateTheme(t).valid, true, `${id} 應通過驗證`);
+  }
+});
+
+test('封面取色：主色/強調色分桶、灰階退回、深淺生成皆合法', () => {
+  const px = [];
+  for (let i = 0; i < 2000; i++) px.push(200, 40, 40, 255);
+  for (let i = 0; i < 800; i++) px.push(30, 80, 220, 255);
+  const palette = Themes.paletteFromPixels(px);
+  assert.ok(palette.primaryHue < 30, `主色應偏紅，得到 ${palette.primaryHue}`);
+  assert.ok(palette.accentHue > 180 && palette.accentHue < 260, `強調色應偏藍，得到 ${palette.accentHue}`);
+  const dark = Themes.coverThemeFromPixels(px);
+  assert.equal(dark.mode, 'dark');
+  assert.equal(validateTheme(dark).valid, true);
+  assert.equal(dark.background.type, 'cover-blur');
+
+  const light = [];
+  for (let i = 0; i < 1000; i++) light.push(240, 230, 210, 255);
+  const lightTheme = Themes.coverThemeFromPixels(light);
+  assert.equal(lightTheme.mode, 'light');
+  assert.equal(validateTheme(lightTheme).valid, true);
+
+  const gray = [];
+  for (let i = 0; i < 500; i++) gray.push(128, 128, 128, 255);
+  assert.equal(Themes.paletteFromPixels(gray).grayscale, true);
+  assert.equal(validateTheme(Themes.coverThemeFromPixels(gray)).valid, true);
+
+  assert.equal(Themes.paletteFromPixels([]), null);
+  assert.equal(Themes.coverThemeFromPixels([0, 0, 0, 0]), null, '全透明無可用像素');
+  assert.equal(Themes.hslToHex(0, 1, 0.5), '#ff0000');
+});
