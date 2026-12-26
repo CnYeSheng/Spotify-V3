@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十三批歌詞樣式（雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
-// 波普網點，累計 68 implemented；planned 44）：五種純 CSS、
+// 波普網點，累計 74 implemented；planned 38）：五種純 CSS、
 // 無新增 Canvas/rAF（預算歸零），雷暴閃電長週期單次短暫亮起
 // 不頻閃（光敏安全），CSS/JS 審計（舞台/嵌入列表/music-card/
 // 面板預覽全套、動畫只用 transform/opacity）。
@@ -30,7 +30,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十三批註冊表：五種 implemented（origin folia-mod）、累計 68 implemented、planned 44 即將推出', () => {
+test('第十三批註冊表：五種 implemented（origin folia-mod）、累計 74 implemented、planned 38 即將推出', () => {
   for (const id of BATCH13) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -43,10 +43,10 @@ test('第十三批註冊表：五種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 68,
-    '68 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 74,
+    '74 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 44, 'planned 44 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 38, 'planned 38 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -67,7 +67,7 @@ test('第十三批純 CSS：ambientParticleBudget 五種歸零、Canvas 清單�
       `${id} 純 CSS 不應啟用 Canvas`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
+    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
     ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow']);
 });
@@ -144,7 +144,7 @@ test('雷暴閃電光敏安全：長週期單次短暫亮起、強度控制頻�
 });
 
 test('第十三批渲染接線：五種拆字揭示（上限 240 沿用）', () => {
-  assert.ok(script.includes("'thunder-anvil', 'misty-jiangnan', 'cassette-98', 'sunset-highway', 'pop-halftone']"),
+  assert.ok(script.includes("'thunder-anvil', 'misty-jiangnan', 'cassette-98', 'sunset-highway', 'pop-halftone'"),
     '五種都在拆字揭示清單');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
 });

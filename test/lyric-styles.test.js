@@ -35,7 +35,7 @@ const {
   STORAGE_KEY
 } = LyricStyles;
 
-test('註冊表完整性：盤點 111 列 + 經典列表 = 112 列，68 implemented / 44 planned，id 唯一', () => {
+test('註冊表完整性：盤點 111 列 + 經典列表 = 112 列，74 implemented / 38 planned，id 唯一', () => {
   assert.equal(STYLES.length, 111, 'Folia 盤點應為 111 列（原 44 + 擴充 67）');
   assert.equal(ALL_STYLES.length, 112, '加上本專案經典列表共 112 列');
 
@@ -43,14 +43,14 @@ test('註冊表完整性：盤點 111 列 + 經典列表 = 112 列，68 implemen
   assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
 
   const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
-  assert.equal(implemented.length, 68, '共 68 implemented（經典列表 + 第一至四批各 5 + 第五批 2 + 第六批 6 + 第七批 5 + 第八批 6 + 第九批 5 + 第十批 6 + 第十一批 6 + 第十二批 6 + 第十三批 5）');
+  assert.equal(implemented.length, 74, '共 74 implemented（經典列表 + 第一至四批各 5 + 第五批 2 + 第六批 6 + 第七批 5 + 第八批 6 + 第九批 5 + 第十批 6 + 第十一批 6 + 第十二批 6 + 第十三批 5 + 第十四批 6）');
   assert.deepEqual(
     implemented.map(s => s.id).sort(),
-    ['aurora', 'ayu', 'backdrop', 'bioluminescence', 'block-wall', 'candy-flight', 'cassette-98', 'chorus', 'classic', 'clean-screen', 'clockwork', 'cloud-steps', 'cobalt-grid', 'code-rain', 'condensed-color',
-     'confide', 'css-cube', 'dopamine', 'electro-etch', 'embers', 'fireworks', 'floating-name', 'flowing-captions', 'frost-crystal', 'glaze-realm', 'glitch-channel', 'glitter-flow', 'heavy-word', 'huajian', 'huayu', 'hz52', 'interstellar', 'iron-time', 'jizura-pv',
+    ['aurora', 'ayu', 'backdrop', 'bioluminescence', 'block-wall', 'blood-moon-crows', 'candy-flight', 'cassette-98', 'chainsaw-sparks', 'chorus', 'classic', 'clean-screen', 'clockwork', 'cloud-steps', 'cobalt-grid', 'code-rain', 'condensed-color',
+     'confide', 'css-cube', 'darkroom', 'dopamine', 'electro-etch', 'embers', 'fireworks', 'floating-name', 'flowing-captions', 'frost-crystal', 'glaze-realm', 'glitch-channel', 'glitter-flow', 'heavy-word', 'huajian', 'huayu', 'hz52', 'interstellar', 'iron-time', 'jizura-pv',
      'kinetic-lab', 'letterpress', 'light-painting', 'loop', 'lumen-flow', 'mega-screen', 'metaphor', 'mindscape', 'mirror-stage', 'miside-drop', 'mist-note', 'misty-jiangnan', 'monet', 'moon-steps',
-     'particle-lyrics', 'pixel-journey', 'pop-halftone', 'quiet-snow', 'sent', 'sent-ios26', 'sonnet', 'spring-verse', 'star-tide', 'stargazing', 'stillness', 'sunset-highway', 'teleprompter', 'text-flash', 'thunder-anvil', 'townscape', 'tuning',
-     'vinyl', 'wave-glow', 'word-tide']
+     'particle-lyrics', 'pixel-journey', 'pop-halftone', 'quiet-snow', 'sent', 'sent-ios26', 'sonnet', 'spatial-glass', 'spring-verse', 'star-tide', 'stargazing', 'stillness', 'sunset-highway', 'teleprompter', 'text-flash', 'thunder-anvil', 'townscape', 'tuning', 'tunnel-headlight',
+     'vinyl', 'voxel-arcade', 'wave-glow', 'word-tide']
   );
 
   assert.ok(STYLES.every(s => s.name !== '名稱待確認'), '111 列名稱已全數盤點補齊');
@@ -59,7 +59,7 @@ test('註冊表完整性：盤點 111 列 + 經典列表 = 112 列，68 implemen
   assert.equal(builtin.length, 19, 'Folia 內建 19 種（v0.7.22 的 15 + 霧箋/町景/隱喻/調諧）');
   assert.equal(mod.length, 92, '模組樣式 92 種（原已知 3 + 市場補齊 22 + 擴充盤點 67）');
   const planned = STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 44, '擴充盤點 planned 44 種（67 - 第十批 6 - 第十一批 6 - 第十二批 6 - 第十三批 5）');
+  assert.equal(planned.length, 38, '擴充盤點 planned 38 種（67 - 第十批 6 - 第十一批 6 - 第十二批 6 - 第十三批 5 - 第十四批 6）');
   for (const style of planned) {
     assert.equal(style.origin, 'folia-mod', `${style.id} 擴充盤點來源應為 folia-mod`);
     assert.ok(style.concept.startsWith('推想：'), `${style.id} 概念應標明推想`);
@@ -425,7 +425,7 @@ test('全螢幕舞台啟用判斷：開關開＋舞台樣式才啟用，classic/
   assert.equal(isFullscreenStageActive({ styleId: 'not-a-style' }), false, '未知樣式退回 classic 不啟用');
   assert.equal(isFullscreenStageActive(null), false);
   assert.equal(isFullscreenStageActive(undefined), false);
-  // 67 種舞台樣式全數可在全螢幕啟用
+  // 73 種舞台樣式全數可在全螢幕啟用
   for (const style of ALL_STYLES.filter(s => s.status === 'implemented' && s.id !== 'classic')) {
     assert.equal(isFullscreenStageActive({ styleId: style.id }), true, `${style.id} 應可全螢幕`);
   }

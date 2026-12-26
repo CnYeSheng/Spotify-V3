@@ -13,15 +13,16 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十至十三批已實作其中 23 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至十四批已實作其中 29 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
  * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
  * 重字/琉璃幻境/雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
- * 波普網點），其餘 44 種 planned（面板顯示「即將推出」、
+ * 波普網點/體素街機/暗房顯影/重工電鋸火花/血月鴉群/
+ * 空間玻璃視窗/隧道遠光），其餘 38 種 planned（面板顯示「即將推出」、
  * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 68 / planned 44）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 74 / planned 38）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -125,7 +126,9 @@
   // 第十一批再實作 6 種（JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
   // CSS 立方體/電蝕刻痕）、第十二批再實作 6 種（霜花結晶/生物螢光/
   // 鈷藍網格/積木字牆/重字/琉璃幻境）、第十三批再實作 5 種
-  // （雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/波普網點），其餘 44 種 planned：面板顯示「即將推出」、不可選入設定
+  // （雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/波普網點）、第十四批
+  // 再實作 6 種（體素街機/暗房顯影/重工電鋸火花/血月鴉群/
+  // 空間玻璃視窗/隧道遠光），其餘 38 種 planned：面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
   // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
@@ -153,12 +156,12 @@
     { id: 'cassette-98', name: '98 磁帶記憶', concept: '九八年卡帶舞台：米色卡帶殼與雙轉輪緩轉、復古色帶標籤，字詞帶類比噪點逐字被螢光筆標亮。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'sunset-highway', name: '落日公路', concept: '落日公路舞台：夕陽沉向地平線、透視路面與中央虛線向觀眾延伸，字詞如路牌字逐字駛向落日。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'pop-halftone', name: '波普網點', concept: '波普漫畫舞台：半調網點與放射爆框鋪底，字詞以高對比色塊與硬陰影逐字跳出，目前字是黃色爆炸標籤。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'voxel-arcade', name: '體素街機', concept: '推想：體素方塊街機場景，字詞由小方塊拼成逐字堆疊。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'darkroom', name: '暗房顯影', concept: '推想：暗房紅光下相紙顯影，字詞如影像逐漸浮現定影。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'chainsaw-sparks', name: '重工電鋸火花', concept: '推想：重工電鋸切割金屬，火花飛濺中字詞逐字刻出。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'blood-moon-crows', name: '血月鴉群', concept: '推想：血月高懸、鴉群掠過，字詞在暗紅月光下逐字浮現。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'spatial-glass', name: '空間玻璃視窗', concept: '推想：懸浮玻璃視窗層疊，字詞在透明面板間折射逐字亮起。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'tunnel-headlight', name: '隧道遠光', concept: '推想：隧道縱深與遠處車燈光暈，字詞沿隧道壁逐字迎面而來。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'voxel-arcade', name: '體素街機', concept: '體素街機舞台：等角方塊地形與浮空方塊群之間，等寬字詞如方塊逐字堆疊落定，目前字是亮綠方塊。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'darkroom', name: '暗房顯影', concept: '暗房舞台：紅色安全燈下中央相紙緩慢搖曳，字詞如影像在紙面逐字顯影定影，目前字泛琥珀光。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'chainsaw-sparks', name: '重工電鋸火花', concept: '重工舞台：鋼板與警示條紋前圓鋸緩轉，Canvas 火花自目前字向下扇形飛濺，字詞逐字刻出熔光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'blood-moon-crows', name: '血月鴉群', concept: '血月舞台：暗紅滿月高懸、枯枝與鴉群剪影緩漂，字詞在月光下逐字浮現，目前字染血月紅。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'spatial-glass', name: '空間玻璃視窗', concept: '空間玻璃舞台：懸浮磨砂玻璃面板層疊漂移，字詞在透明視窗間逐字折射亮起，目前字是霧面玻璃膠囊。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'tunnel-headlight', name: '隧道遠光', concept: '隧道舞台：同心拱圈向遠處收束、雙遠光燈暈緩慢逼近（不頻閃），字詞迎面逐字被車燈照亮。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'blueprint', name: '建築工程藍圖', concept: '推想：藍圖格紙與工程標註線，字詞如圖面標籤逐字繪出。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'film-noir', name: '黑色電影', concept: '推想：黑白電影光影與百葉窗條紋，字詞如字幕逐字顯影。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'non-euclidean-portal', name: '非歐傳送門', concept: '推想：不可能幾何傳送門扭曲空間，字詞穿越門框逐字翻轉。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
@@ -410,18 +413,19 @@
     };
   }
 
-  // 第八/九/十/十一/十二批 Canvas 樣式（與花火共用同一張畫布、同一條
-  // rAF，同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/流麻閃粉/
-  // 生物螢光是常駐環境粒子，粒子歌詞/IronTime/電蝕刻痕是目前字觸發的綻放
-  // （IronTime 另帶衝擊波、電蝕刻痕另帶電弧折線）。其餘樣式純
+  // 第八/九/十/十一/十二/十四批 Canvas 樣式（與花火共用同一張畫布、
+  // 同一條 rAF，同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/流麻閃粉/
+  // 生物螢光是常駐環境粒子，粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花
+  // 是目前字觸發的綻放（IronTime 另帶衝擊波、電蝕刻痕另帶電弧折線、
+  // 電鋸火花向下扇形噴濺）。其餘樣式純
   // CSS，不在此列、預算歸零，保證不會無謂啟動 Canvas 迴圈。
   var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence'];
-  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence'];
+  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks'];
 
   /**
-   * 環境粒子預算（第八/九/十/十一/十二批 Canvas 用，比照花火 particleBudget 模式）：
+   * 環境粒子預算（第八/九/十/十一/十二/十四批 Canvas 用，比照花火 particleBudget 模式）：
    * 常駐型（代碼雨字元柱/靜雪雪花/餘燼火星/流麻閃粉微片/生物螢光浮游光點）整場都在跑，上限比
-   * 花火的一次性綻放更低；粒子歌詞是綻放型，另給 burstParticles。
+   * 花火的一次性綻放更低；粒子歌詞/重工電鋸火花是綻放型，另給 burstParticles。
    * 窄螢幕（<768px）降載至 55%，DPR 上限 calm 1.5 / 其餘 2，
    * reduced-motion 或非 Canvas 樣式直接歸零（不啟動 rAF）。
    * 未知強度退回 normal、寬度未知不降載，與 particleBudget 一致。
@@ -467,6 +471,11 @@
         calm: { maxParticles: 32, burstParticles: 0 },
         normal: { maxParticles: 56, burstParticles: 0 },
         chaotic: { maxParticles: 88, burstParticles: 0 }
+      },
+      'chainsaw-sparks': {
+        calm: { maxParticles: 66, burstParticles: 15 },
+        normal: { maxParticles: 114, burstParticles: 26 },
+        chaotic: { maxParticles: 180, burstParticles: 42 }
       }
     };
     var table = tables[styleId];

@@ -6404,7 +6404,9 @@ class SpotifyLyricsPlayer {
                 // 第十二批：霜花結晶/生物螢光/鈷藍網格/積木字牆/重字/琉璃幻境同樣拆字元揭示
                 'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm',
                 // 第十三批：雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/波普網點同樣拆字元揭示
-                'thunder-anvil', 'misty-jiangnan', 'cassette-98', 'sunset-highway', 'pop-halftone'];
+                'thunder-anvil', 'misty-jiangnan', 'cassette-98', 'sunset-highway', 'pop-halftone',
+                // 第十四批：體素街機/暗房顯影/重工電鋸火花/血月鴉群/空間玻璃視窗/隧道遠光同樣拆字元揭示
+                'voxel-arcade', 'darkroom', 'chainsaw-sparks', 'blood-moon-crows', 'spatial-glass', 'tunnel-headlight'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6462,11 +6464,12 @@ class SpotifyLyricsPlayer {
         current.classList.remove('stage-enter');
         void current.offsetWidth;
         current.classList.add('stage-enter');
-        // 花火/粒子歌詞/IronTime/電蝕刻痕：換句時在舞台中央偏上綻放一發（間奏不放，留給呼吸點）
+        // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花：換句時在舞台中央偏上綻放一發（間奏不放，留給呼吸點）
         if (styleId === 'fireworks' && !isInterlude && text) this._burstStageFireworks(null, 1);
         if (styleId === 'particle-lyrics' && !isInterlude && text) this._burstStageParticles(null, 1);
         if (styleId === 'iron-time' && !isInterlude && text) this._burstStageParticles(null, 1);
         if (styleId === 'electro-etch' && !isInterlude && text) this._burstStageParticles(null, 1);
+        if (styleId === 'chainsaw-sparks' && !isInterlude && text) this._burstStageParticles(null, 1);
     }
 
     _stageWordState(span, words, i) {
@@ -6606,7 +6609,7 @@ class SpotifyLyricsPlayer {
                 word.el.classList.remove('waiting', 'active', 'passed');
                 word.el.classList.add(state);
                 word.el.style.setProperty('--word-fill', `${bucket * 5}%`);
-                // 花火/粒子歌詞/IronTime/電蝕刻痕：目前字切換時在該字位置小綻放
+                // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花：目前字切換時在該字位置小綻放
                 if (becameActive && this._lyricStyleSettings.styleId === 'fireworks') {
                     this._burstStageFireworks(word.el, 0.55);
                 }
@@ -6619,6 +6622,9 @@ class SpotifyLyricsPlayer {
                 if (becameActive && this._lyricStyleSettings.styleId === 'electro-etch') {
                     this._burstStageParticles(word.el, 0.55);
                 }
+                if (becameActive && this._lyricStyleSettings.styleId === 'chainsaw-sparks') {
+                    this._burstStageParticles(word.el, 0.55);
+                }
             });
             // MiSide 掉落有逐字資料時也要追整行進度（唱完墜落）
             this._updateMisideDrop(now, line, index);
@@ -6628,7 +6634,7 @@ class SpotifyLyricsPlayer {
         const bucket = this._stageLineProgressBucket(now, line, index);
         if (bucket === this._stageState.lineBucket) return;
         this._stageState.lineBucket = bucket;
-        // 花火/粒子歌詞/IronTime/電蝕刻痕整行退化（無逐字也無字元拆分時）：每 25% 進度一發
+        // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花整行退化（無逐字也無字元拆分時）：每 25% 進度一發
         if (this._lyricStyleSettings.styleId === 'fireworks' &&
             this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
             this._burstStageFireworks(null, 0.7);
@@ -6642,6 +6648,10 @@ class SpotifyLyricsPlayer {
             this._burstStageParticles(null, 0.7);
         }
         if (this._lyricStyleSettings.styleId === 'electro-etch' &&
+            this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
+            this._burstStageParticles(null, 0.7);
+        }
+        if (this._lyricStyleSettings.styleId === 'chainsaw-sparks' &&
             this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
             this._burstStageParticles(null, 0.7);
         }
@@ -6663,7 +6673,7 @@ class SpotifyLyricsPlayer {
                     chars[i].classList.add(i < revealed - 1 ? 'passed' : i === revealed - 1 ? 'active' : 'waiting');
                 }
                 this._stageState.charRevealed = revealed;
-                // 花火/粒子歌詞/IronTime/電蝕刻痕拆字揭示：新揭示字元位置小綻放
+                // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花拆字揭示：新揭示字元位置小綻放
                 if (this._lyricStyleSettings.styleId === 'fireworks' && revealed > 0) {
                     this._burstStageFireworks(chars[revealed - 1], 0.45);
                 }
@@ -6674,6 +6684,9 @@ class SpotifyLyricsPlayer {
                     this._burstStageParticles(chars[revealed - 1], 0.45);
                 }
                 if (this._lyricStyleSettings.styleId === 'electro-etch' && revealed > 0) {
+                    this._burstStageParticles(chars[revealed - 1], 0.45);
+                }
+                if (this._lyricStyleSettings.styleId === 'chainsaw-sparks' && revealed > 0) {
                     this._burstStageParticles(chars[revealed - 1], 0.45);
                 }
             }
@@ -6709,18 +6722,19 @@ class SpotifyLyricsPlayer {
         this._stageEl.style.setProperty('--clock-hour-deg', `${angles.hourDeg.toFixed(2)}deg`);
     }
 
-    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九/十/十一/十二批粒子）----
-    // 花火/粒子歌詞/IronTime/電蝕刻痕是綻放型（換句/目前字觸發、消散後
-    // 停迴圈；IronTime 火花偏水平濺射＋衝擊波、電蝕刻痕電火花＋電弧折線）；
+    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九/十/十一/十二/十四批粒子）----
+    // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花是綻放型（換句/目前字
+    // 觸發、消散後停迴圈；IronTime 火花偏水平濺射＋衝擊波、電蝕刻痕
+    // 電火花＋電弧折線、電鋸火花向下扇形噴濺）；
     // 代碼雨/靜雪/餘燼/流麻閃粉/生物螢光是常駐型（整場緩落/緩升/漂浮、粒子回收重用不增生）。
-    // 九種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
+    // 十種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
     // 只在全螢幕、頁面可見、非 reduced-motion、非暫停時跑，
     // 切走樣式/切回 classic/離開全螢幕/暫停/頁面隱藏都停 rAF 並清畫布。
     // 粒子上限/DPR/手機降載走 lyric-styles.js 的預算純函數
     // （particleBudget / ambientParticleBudget，Node 可測）。
     _isStageCanvasStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.STAGE_CANVAS_STYLE_IDS) ||
-            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence'];
+            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks'];
         return ids.includes(styleId);
     }
 
@@ -6744,7 +6758,7 @@ class SpotifyLyricsPlayer {
         return this._stageCanvasAllowed('fireworks');
     }
 
-    // 目前樣式的粒子預算：花火走 particleBudget，第八/九/十/十一/十二批走
+    // 目前樣式的粒子預算：花火走 particleBudget，第八/九/十/十一/十二/十四批走
     // ambientParticleBudget（同一形狀：maxParticles/burstParticles/dprCap）
     _stageParticleBudget() {
         const settings = this._lyricStyleSettings || {};
@@ -6807,27 +6821,35 @@ class SpotifyLyricsPlayer {
         if (!colors.length) colors.push('#ffd166', '#ff7b9c', '#8ecae6');
         // 粒子歌詞綻放比花火收斂（速度/壽命/尺寸較小，像字周圍聚散的星塵）；
         // IronTime 是鍛打火花：固定熔橙色盤、偏水平濺射、壽命短，並帶衝擊波環；
-        // 電蝕刻痕是電火花：固定電青色盤、高速短壽命，並帶電弧折線（見下）
+        // 電蝕刻痕是電火花：固定電青色盤、高速短壽命，並帶電弧折線（見下）；
+        // 重工電鋸火花：固定熔白色盤、自切口向下扇形噴濺（角度限下半平面，
+        // 不往上飛擋字）、重力最強快速墜落，光敏安全不頻閃
         const gentle = styleId === 'particle-lyrics';
         const forge = styleId === 'iron-time';
         const etch = styleId === 'electro-etch';
-        const palette = forge ? ['#ffd166', '#ff9e3d', '#ff6b1a', '#fff3d6']
+        const saw = styleId === 'chainsaw-sparks';
+        const palette = forge || saw ? ['#ffd166', '#ff9e3d', '#ff6b1a', '#fff3d6']
             : etch ? ['#bffbff', '#54e0ff', '#8f7bff', '#ffffff'] : colors;
         const count = Math.max(6, Math.round(budget.burstParticles * (scale || 1)));
         for (let i = 0; i < count; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = etch ? 130 + Math.random() * 300
+            const angle = saw ? Math.PI * (0.12 + Math.random() * 0.76)
+                : Math.random() * Math.PI * 2;
+            const speed = saw ? 140 + Math.random() * 320
+                : etch ? 130 + Math.random() * 300
                 : forge ? 90 + Math.random() * 260
                 : gentle ? 28 + Math.random() * 105 : 55 + Math.random() * 215;
-            const life = etch ? 0.22 + Math.random() * 0.38
+            const life = saw ? 0.3 + Math.random() * 0.45
+                : etch ? 0.22 + Math.random() * 0.38
                 : forge ? 0.35 + Math.random() * 0.5
                 : gentle ? 0.5 + Math.random() * 0.65 : 0.7 + Math.random() * 0.85;
             fx.particles.push({
                 x: cx, y: cy, px: cx, py: cy,
                 vx: Math.cos(angle) * speed * (forge ? 1.25 : 1),
-                vy: Math.sin(angle) * speed * (forge ? 0.55 : 1) - (gentle ? 18 : forge ? 30 : etch ? 8 : 42),
+                vy: saw ? Math.sin(angle) * speed * 0.85 + 40
+                    : Math.sin(angle) * speed * (forge ? 0.55 : 1) - (gentle ? 18 : forge ? 30 : etch ? 8 : 42),
                 life, maxLife: life,
-                size: etch ? 0.7 + Math.random() * 1.1
+                size: saw ? 0.7 + Math.random() * 1.4
+                    : etch ? 0.7 + Math.random() * 1.1
                     : forge ? 0.8 + Math.random() * 1.5
                     : gentle ? 0.9 + Math.random() * 1.7 : 1.1 + Math.random() * 2.1,
                 color: palette[Math.floor(Math.random() * palette.length)]
@@ -6999,10 +7021,11 @@ class SpotifyLyricsPlayer {
             fx.rafId = requestAnimationFrame(next => this._tickStageCanvas(next));
             return;
         }
-        // 綻放型（花火/粒子歌詞/IronTime/電蝕刻痕）：重力＋阻力、拖尾線段、消散後停迴圈
+        // 綻放型（花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花）：重力＋阻力、拖尾線段、消散後停迴圈
         const gentle = styleId === 'particle-lyrics';
         const forge = styleId === 'iron-time';
         const etch = styleId === 'electro-etch';
+        const saw = styleId === 'chainsaw-sparks';
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         fx.particles = fx.particles.filter(p => {
@@ -7038,7 +7061,7 @@ class SpotifyLyricsPlayer {
             }
             p.px = p.x;
             p.py = p.y;
-            p.vy += (gentle ? 120 : forge ? 420 : etch ? 70 : 255) * dt; // 重力（粒子歌詞較輕、鍛打火花墜得快、電火花近乎失重）
+            p.vy += (gentle ? 120 : saw ? 520 : forge ? 420 : etch ? 70 : 255) * dt; // 重力（粒子歌詞較輕、電鋸火花墜最快、鍛打火花次之、電火花近乎失重）
             p.vx *= (1 - 0.55 * dt); // 空氣阻力
             p.vy *= (1 - 0.22 * dt);
             p.x += p.vx * dt;

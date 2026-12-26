@@ -1,7 +1,7 @@
 'use strict';
 
 // 第九批歌詞樣式（月落星階/流麻閃粉/糖果飛行/失真頻道/像素旅途，
-// 累計 68 implemented；擴充盤點後 planned 44）：流麻閃粉環境粒子預算純函數＋ CSS/JS 審計
+// 累計 74 implemented；擴充盤點後 planned 38）：流麻閃粉環境粒子預算純函數＋ CSS/JS 審計
 // （舞台/嵌入列表/music-card/面板預覽全套、Canvas 生命週期封頂、
 // 動畫只用 transform/opacity、失真錯位低頻不頻閃）。
 
@@ -29,7 +29,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第九批註冊表：五種 implemented、累計 68 implemented、planned 44 即將推出', () => {
+test('第九批註冊表：五種 implemented、累計 74 implemented、planned 38 即將推出', () => {
   for (const id of BATCH9) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -37,10 +37,10 @@ test('第九批註冊表：五種 implemented、累計 68 implemented、planned 
     assert.ok(!LyricStyles.getStyle(id).concept.includes('待實作'), `${id} 概念不應再標待實作`);
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 68,
-    '68 implemented');
-  assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 44,
-    '擴充盤點 planned 44 種，面板顯示「即將推出」不可選');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 74,
+    '74 implemented');
+  assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 38,
+    '擴充盤點 planned 38 種，面板顯示「即將推出」不可選');
 });
 
 test('ambientParticleBudget 流麻閃粉：強度上限、手機降載 55%、DPR 封頂、reduced 歸零', () => {
@@ -66,7 +66,7 @@ test('ambientParticleBudget 流麻閃粉：強度上限、手機降載 55%、DPR
       { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${id} 純 CSS 歸零`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
+    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
     ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow']);
 });
