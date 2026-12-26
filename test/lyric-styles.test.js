@@ -16,6 +16,7 @@ const {
   backdropForSection,
   seededScatter,
   quantizeProgress,
+  revealedCount,
   validateSettings,
   parseSettings,
   loadSettings,
@@ -23,7 +24,7 @@ const {
   STORAGE_KEY
 } = LyricStyles;
 
-test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，6 種 implemented，id 唯一', () => {
+test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，11 種 implemented，id 唯一', () => {
   assert.equal(STYLES.length, 44, 'Folia 盤點應為 44 列');
   assert.equal(ALL_STYLES.length, 45, '加上本專案經典列表共 45 列');
 
@@ -31,10 +32,11 @@ test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，6 種 i
   assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
 
   const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
-  assert.equal(implemented.length, 6, '第一批共 6 種可選（經典列表 + 5 種舞台）');
+  assert.equal(implemented.length, 11, '共 11/45 implemented（經典列表 + 第一批 5 種 + 第二批 5 種）');
   assert.deepEqual(
     implemented.map(s => s.id).sort(),
-    ['backdrop', 'classic', 'cloud-steps', 'lumen-flow', 'metaphor', 'mindscape']
+    ['backdrop', 'classic', 'cloud-steps', 'confide', 'floating-name', 'kinetic-lab',
+     'lumen-flow', 'metaphor', 'mindscape', 'sonnet', 'teleprompter']
   );
 
   const known = STYLES.filter(s => s.name !== '名稱待確認');
@@ -54,7 +56,11 @@ test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，6 種 i
   assert.equal(getStyle('backdrop').name, '換景');
   assert.equal(getStyle('nope'), null);
   assert.ok(isImplemented('lumen-flow'));
+  for (const id of ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab']) {
+    assert.ok(isImplemented(id), `第二批 ${id} 應可選`);
+  }
   assert.ok(!isImplemented('fireworks'), 'planned 不可選');
+  assert.ok(!isImplemented('stillness'), '尚未實作的已知名稱仍不可選');
   assert.ok(!isImplemented('unknown-01'));
 });
 
@@ -123,6 +129,9 @@ test('設定驗證：預設 classic、planned/未知樣式退回、強度與透�
     validateSettings({ styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true }),
     { styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true }
   );
+  for (const id of ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab']) {
+    assert.equal(validateSettings({ styleId: id, intensity: 'chaotic' }).styleId, id, `第二批 ${id} 可選入設定`);
+  }
   assert.equal(validateSettings({ styleId: 'fireworks' }).styleId, 'classic', 'planned 不可被選入設定');
   assert.equal(validateSettings({ styleId: 'unknown-01' }).styleId, 'classic');
   assert.equal(validateSettings({ styleId: 'nope' }).styleId, 'classic');
@@ -174,4 +183,24 @@ test('散布穩定且有界、進度量化夾住範圍', () => {
   assert.equal(quantizeProgress(1.4, 20), 1);
   assert.equal(quantizeProgress(-0.2, 20), 0);
   assert.equal(quantizeProgress(NaN, 20), 0);
+});
+
+test('無逐字退化揭示數：進度量化換算字元數、夾住範圍、空行安全', () => {
+  assert.equal(revealedCount(0, 10), 0);
+  assert.equal(revealedCount(0.5, 10), 5);
+  assert.equal(revealedCount(1, 10), 10);
+  assert.equal(revealedCount(1.4, 10), 10, '進度超過 1 夾住');
+  assert.equal(revealedCount(-0.3, 10), 0, '進度為負夾住');
+  assert.equal(revealedCount(NaN, 10), 0);
+  assert.equal(revealedCount(0.5, 0), 0, '無字元不揭示');
+  assert.equal(revealedCount(0.5, -3), 0);
+  // 量化到 5% 格：0.512 與 0.5 同格，揭示數相同（DOM 不無謂更新）
+  assert.equal(revealedCount(0.512, 40), revealedCount(0.5, 40));
+  // 單調不減：進度增加揭示數不倒退
+  let prev = 0;
+  for (let p = 0; p <= 1.0001; p += 0.05) {
+    const n = revealedCount(p, 37);
+    assert.ok(n >= prev && n <= 37);
+    prev = n;
+  }
 });

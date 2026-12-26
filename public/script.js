@@ -175,7 +175,7 @@ class SpotifyLyricsPlayer {
         this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop}
         this._lyricStyleInitialized = false;
         this._stageSections = [];
-        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], lineBucket: -1, interlude: null };
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null };
         this._stageLastTime = 0;
         this.fontSize = 'medium';
         this.updateInterval = null;
@@ -5642,7 +5642,7 @@ class SpotifyLyricsPlayer {
     // 數學在 public/js/modules/lyric-animation.js（純函數、可單元測試），
     // 這裡只負責快取、事件與把數值套到 DOM。
 
-    // ---- 舞台歌詞樣式（換景/流光/心象/雲階/隱喻 + 經典列表）----
+    // ---- 舞台歌詞樣式（第一批換景/流光/心象/雲階/隱喻、第二批浮名/傾訴/商籟/提示詞/動字實驗台 + 經典列表）----
     // 純邏輯（註冊表/段落切分/強度/設定驗證）在 js/modules/lyric-styles.js，
     // 這裡只負責面板 UI、舞台 DOM 渲染與把播放狀態餵進舞台。
     // 視覺與動畫皆為原創，只參考樣式名稱與「多種舞台樣式」的概念。
@@ -5796,7 +5796,7 @@ class SpotifyLyricsPlayer {
     _onLyricsChangedForStage() {
         if (!window.LyricStyles) return;
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
-        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], lineBucket: -1, interlude: null };
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null };
         if (this._isLyricStageActive()) {
             this._updateLyricStage(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
         }
@@ -5846,13 +5846,15 @@ class SpotifyLyricsPlayer {
         const next = this._stageEl.querySelector('.lyric-stage-next');
         const translation = this._stageEl.querySelector('.lyric-stage-translation');
         const interlude = this._stageEl.querySelector('.lyric-stage-interlude');
-        if (current) current.textContent = text || '';
+        if (current) { current.textContent = text || ''; delete current.dataset.lineNo; }
         if (prev) prev.textContent = '';
         if (next) next.textContent = '';
         if (translation) translation.textContent = '';
         if (interlude) interlude.hidden = true;
         this._stageState.key = 'placeholder';
         this._stageState.words = [];
+        this._stageState.chars = [];
+        this._stageState.charRevealed = -1;
     }
 
     // 舞台每幀入口：只在句/段落/間奏狀態變化時重建 DOM，
@@ -5920,6 +5922,12 @@ class SpotifyLyricsPlayer {
         const backdrop = window.LyricStyles.backdropForSection(sectionIndex);
         stage.dataset.backdrop = String(backdrop.backdrop);
         stage.dataset.transition = backdrop.transition;
+        // 商籟行號：段內序號（1 起算、補零兩位），間奏/無段落時退回全曲序號
+        const sectionLines = (this._stageSections[sectionIndex] || {}).lineIndexes || [];
+        const posInSection = sectionLines.indexOf(index);
+        const lineNo = String((posInSection >= 0 ? posInSection : Math.max(0, index)) + 1).padStart(2, '0');
+        stage.dataset.lineNo = lineNo;
+        current.dataset.lineNo = lineNo;
         stage.classList.toggle('stage-is-interlude', Boolean(isInterlude));
         if (interludeEl) interludeEl.hidden = !isInterlude;
 
@@ -5939,23 +5947,42 @@ class SpotifyLyricsPlayer {
 
         current.innerHTML = '';
         this._stageState.words = [];
+        this._stageState.chars = [];
+        this._stageState.charRevealed = -1;
         if (text) {
             const words = Array.isArray(line.words)
                 ? line.words.filter(w => w && String(w.text || '').trim() !== '' || (w && w.text))
                 : [];
             const hasWords = words.length > 0 && words.some(w => Number.isFinite(Number(w.time)));
+            // 第二批大字系：無逐字資料時拆字元逐個揭示（見 _renderStageChars）
+            const charStyles = ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab'];
             if (styleId === 'cloud-steps') {
                 this._renderStageSteps(current, text, hasWords ? words : null);
             } else if (styleId === 'mindscape') {
                 this._renderStageScatter(current, text, hasWords ? words : null, index);
             } else if (hasWords) {
+                let dropcapDone = false;
                 words.forEach((word, i) => {
                     const span = document.createElement('span');
                     span.className = 'stage-word waiting';
-                    span.textContent = this._stageWordText(word.text);
+                    span.style.setProperty('--wi', String(i));
+                    const wordText = this._stageWordText(word.text);
+                    // 商籟首字放大：第一個非空白字的首字元獨立成 span
+                    if (styleId === 'sonnet' && !dropcapDone && wordText.trim() !== '') {
+                        const chars = Array.from(wordText);
+                        const cap = document.createElement('span');
+                        cap.className = 'stage-dropcap';
+                        cap.textContent = chars[0];
+                        span.append(cap, document.createTextNode(chars.slice(1).join('')));
+                        dropcapDone = true;
+                    } else {
+                        span.textContent = wordText;
+                    }
                     current.appendChild(span);
                     this._stageState.words.push(this._stageWordState(span, words, i));
                 });
+            } else if (charStyles.includes(styleId) && Array.from(text).length <= 240) {
+                this._renderStageChars(current, text, styleId);
             } else {
                 // 無逐字資料：退化整行，以 --stage-line-progress 表現整行進度
                 const span = document.createElement('span');
@@ -6037,6 +6064,25 @@ class SpotifyLyricsPlayer {
         });
     }
 
+    // 第二批大字系的無逐字退化：整行拆成字元 span，
+    // 由 _updateStageProgress 依整行進度逐個揭示（量化到 5% 格才動 DOM）。
+    _renderStageChars(current, text, styleId) {
+        let dropcapDone = false;
+        Array.from(text).forEach((ch, i) => {
+            const span = document.createElement('span');
+            span.className = 'stage-word stage-char waiting';
+            span.style.setProperty('--wi', String(i));
+            if (styleId === 'sonnet' && !dropcapDone && ch.trim() !== '') {
+                span.classList.add('stage-dropcap');
+                dropcapDone = true;
+            }
+            // 空格用不換行空格，避免 inline-block 字元寬度塌陷
+            span.textContent = ch === ' ' ? '\u00A0' : ch;
+            current.appendChild(span);
+            this._stageState.chars.push(span);
+        });
+    }
+
     _updateStageProgress(now, line, index) {
         const words = this._stageState.words;
         if (words.length > 0) {
@@ -6067,6 +6113,21 @@ class SpotifyLyricsPlayer {
         if (bucket === this._stageState.lineBucket) return;
         this._stageState.lineBucket = bucket;
         this._stageEl.style.setProperty('--stage-line-progress', String(bucket / 20));
+        // 字元揭示（第二批無逐字退化）：只更新變化區間的字元狀態，
+        // 最後一個已揭示字元標 active（打字游標/目前字），其餘 passed。
+        const chars = this._stageState.chars;
+        if (chars.length > 0) {
+            const revealed = window.LyricStyles.revealedCount(bucket / 20, chars.length, 20);
+            if (revealed !== this._stageState.charRevealed) {
+                const from = Math.max(0, Math.min(revealed, this._stageState.charRevealed) - 1);
+                const to = Math.max(revealed, this._stageState.charRevealed);
+                for (let i = from; i < to && i < chars.length; i++) {
+                    chars[i].classList.remove('waiting', 'active', 'passed');
+                    chars[i].classList.add(i < revealed - 1 ? 'passed' : i === revealed - 1 ? 'active' : 'waiting');
+                }
+                this._stageState.charRevealed = revealed;
+            }
+        }
     }
 
     _initLyricAnimation() {

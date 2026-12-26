@@ -50,18 +50,18 @@
     { id: 'cloud-steps', name: '雲階', concept: '詞塊沿階梯錯落下行，目前句登上亮階，前後句停在淡色階面上。', status: 'implemented', group: '3D透視系', origin: 'folia-name' },
     { id: 'metaphor', name: '隱喻', concept: '雜誌拼貼式大字壓在色塊與半調網點上，硬切轉場，逐字反色標示進度。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-name' },
     { id: 'tuning', name: '調諧', concept: '把唱句想成調音：字列隨音高感上下微調，波形刻度在背景對齊。', status: 'planned', group: '粒子光效系', origin: 'folia-name' },
-    { id: 'sonnet', name: '商籟', concept: '十四行詩的紙面排版，句末留白與編號，逐字如墨跡逐漸落定。', status: 'planned', group: '紙感拼貼系', origin: 'folia-name' },
+    { id: 'sonnet', name: '商籟', concept: '十四行詩頁排版：襯線大字、段內行號與首字放大，逐字如墨跡在紙面落定。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
     { id: 'condensed-color', name: '凝彩', concept: '色彩由霧面凝聚成字，唱過的字留下飽和色痕，未唱處仍是淡霧。', status: 'planned', group: '粒子光效系', origin: 'folia-name' },
     { id: 'light-painting', name: '繪光', concept: '逐字如光筆劃過夜空，筆觸拖尾在句末緩緩散去。', status: 'planned', group: '粒子光效系', origin: 'folia-name' },
     { id: 'fireworks', name: '花火', concept: '句首字點火、句末字綻放，火花粒子隨節奏在字後散開。', status: 'planned', group: '粒子光效系', origin: 'folia-name' },
     { id: 'townscape', name: '町景', concept: '街道小景的場景舞台，歌詞掛在招牌與窗光之間逐句亮起。', status: 'planned', group: '場景系', origin: 'folia-name' },
     { id: 'mist-note', name: '霧箋', concept: '霧面信箋上的手寫感排版，字跡由淡轉濃，邊緣帶水氣暈染。', status: 'planned', group: '紙感拼貼系', origin: 'folia-name' },
-    { id: 'teleprompter', name: '提示詞', concept: '提詞機式超大字，只留目前句與下一句，逐字以底線推進。', status: 'planned', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'kinetic-lab', name: '動字實驗台', concept: '動態字體實驗場：拉伸、彈跳、旋轉等字效依句輪番上場。', status: 'planned', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'floating-name', name: '浮名', concept: '字如名牌在水面浮沉，目前字浮上水面放大，其餘半沉待唱。', status: 'planned', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'teleprompter', name: '提示詞', concept: '終端機提詞：等寬字逐字打字出現，提示符前綴與閃爍游標，前後句如指令紀錄。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'kinetic-lab', name: '動字實驗台', concept: '動態字體實驗台：字詞隨進度拉伸、傾斜、彈跳與錯位，強度決定變形幅度。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'floating-name', name: '浮名', concept: '歌詞如浮水印名牌漂浮：字詞緩慢漂移浮沉、半透明疊層，目前字浮出清晰。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
     { id: 'monet', name: '莫奈', concept: '印象派色面場景，歌詞浮在點描色塊之上，逐字點亮如光斑。', status: 'planned', group: '場景系', origin: 'folia-name' },
     { id: 'chorus', name: '群唱', concept: '多聲部列表並排，各聲部目前句同時高亮，合唱句整排齊亮。', status: 'planned', group: '列表系', origin: 'folia-name' },
-    { id: 'confide', name: '傾訴', concept: '近距離獨白式大字，字距收緊、呼吸感強，像貼耳輕聲說話。', status: 'planned', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'confide', name: '傾訴', concept: '近距離私語：大字偏左下，逐字如耳語逐個浮現，輕微呼吸縮放與暗角。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
     { id: 'loop', name: '回環', concept: '歌詞沿環形軌道排列，目前句轉到正前方，唱過的繞到環後。', status: 'planned', group: '3D透視系', origin: 'folia-name' },
     { id: 'mirror-stage', name: '鏡台', concept: '舞台如鏡面檯面，大字下方有倒影，逐字點亮同步映在鏡中。', status: 'planned', group: '3D透視系', origin: 'folia-name' },
     { id: 'clockwork', name: '時計', concept: '時鐘場景舞台，秒針掃過字列，整點句以鐘面刻度標示。', status: 'planned', group: '場景系', origin: 'folia-name' },
@@ -221,6 +221,18 @@
   }
 
   /**
+   * 無逐字資料時的逐字元揭示數：整行進度（0..1）→ 已揭示字元數。
+   * 第二批舞台樣式（浮名/傾訴/商籟/提示詞/動字實驗台）把整行拆成
+   * 字元 span，依此逐個點亮，退化效果仍接近逐字進度。
+   * progress 先量化（預設 20 格）再換算，DOM 只在格子變化時更新。
+   */
+  function revealedCount(progress, total, steps) {
+    var n = Math.floor(Number(total) || 0);
+    if (n <= 0) return 0;
+    return Math.min(n, Math.max(0, Math.round(quantizeProgress(progress, steps) * n)));
+  }
+
+  /**
    * 設定驗證：任何輸入都正規化成可用設定。
    * styleId 必須是已實作樣式（planned/未知一律退回 classic，避免選到做不出來的樣式）；
    * intensity 必須是三種強度之一；transparentBackdrop 只接受布林 true。
@@ -281,6 +293,7 @@
     backdropForSection: backdropForSection,
     seededScatter: seededScatter,
     quantizeProgress: quantizeProgress,
+    revealedCount: revealedCount,
     validateSettings: validateSettings,
     parseSettings: parseSettings,
     loadSettings: loadSettings,

@@ -1,5 +1,5 @@
 const CACHE_NAME = 'spotify-lyrics-player-v2';
-const STATIC_CACHE = 'static-v6';
+const STATIC_CACHE = 'static-v7';
 const DYNAMIC_CACHE = 'dynamic-v2';
 
 // 需要快取的靜態資源
