@@ -6402,7 +6402,9 @@ class SpotifyLyricsPlayer {
                 // 第十一批：JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/CSS 立方體/電蝕刻痕同樣拆字元揭示
                 'jizura-pv', 'ayu', 'sent', 'sent-ios26', 'css-cube', 'electro-etch',
                 // 第十二批：霜花結晶/生物螢光/鈷藍網格/積木字牆/重字/琉璃幻境同樣拆字元揭示
-                'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm'];
+                'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm',
+                // 第十三批：雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/波普網點同樣拆字元揭示
+                'thunder-anvil', 'misty-jiangnan', 'cassette-98', 'sunset-highway', 'pop-halftone'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';

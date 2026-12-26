@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十二批歌詞樣式（霜花結晶/生物螢光/鈷藍網格/積木字牆/重字/
-// 琉璃幻境，累計 63 implemented；planned 49）：生物螢光常駐粒子
+// 琉璃幻境，累計 68 implemented；planned 44）：生物螢光常駐粒子
 // 預算純函數＋CSS/JS 審計（舞台/嵌入列表/music-card/面板預覽
 // 全套、Canvas 生命週期封頂、動畫只用 transform/opacity）。
 
@@ -30,7 +30,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十二批註冊表：六種 implemented（origin folia-mod）、累計 63 implemented、planned 49 即將推出', () => {
+test('第十二批註冊表：六種 implemented（origin folia-mod）、累計 68 implemented、planned 44 即將推出', () => {
   for (const id of BATCH12) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -43,10 +43,10 @@ test('第十二批註冊表：六種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 63,
-    '63 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 68,
+    '68 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 49, 'planned 49 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 44, 'planned 44 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -134,7 +134,7 @@ test('第十二批渲染接線：六種拆字揭示、生物螢光常駐粒子�
   for (const id of BATCH12) {
     assert.ok(script.includes(`'${id}'`), `script.js 應接線 ${id}（拆字揭示清單）`);
   }
-  assert.ok(script.includes("'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm']"),
+  assert.ok(script.includes("'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm',"),
     '六種都在拆字揭示清單（上限 240 沿用既有判斷）');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
   // 生物螢光：常駐工廠＋繪製分支，回收重用不增生

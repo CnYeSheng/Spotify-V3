@@ -13,14 +13,15 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十至十二批已實作其中 18 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至十三批已實作其中 23 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
  * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
- * 重字/琉璃幻境），其餘 49 種 planned（面板顯示「即將推出」、
+ * 重字/琉璃幻境/雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
+ * 波普網點），其餘 44 種 planned（面板顯示「即將推出」、
  * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 63 / planned 49）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 68 / planned 44）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -123,7 +124,8 @@
   // 第十批實作前 6 種（52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime）、
   // 第十一批再實作 6 種（JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
   // CSS 立方體/電蝕刻痕）、第十二批再實作 6 種（霜花結晶/生物螢光/
-  // 鈷藍網格/積木字牆/重字/琉璃幻境），其餘 49 種 planned：面板顯示「即將推出」、不可選入設定
+  // 鈷藍網格/積木字牆/重字/琉璃幻境）、第十三批再實作 5 種
+  // （雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/波普網點），其餘 44 種 planned：面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
   // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
@@ -146,11 +148,11 @@
     { id: 'block-wall', name: '積木字牆', concept: '字詞如彩色積木磚塊堆成牆面，逐字落磚砌齊整句、目前磚彈跳落定。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'heavy-word', name: '重字', concept: '巨重字體壓場，逐字落下帶重量感，地面泛起緩慢震波環。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'glaze-realm', name: '琉璃幻境', concept: '琉璃釉彩流光折射，字詞透著彩色玻璃的通透光暈逐字流彩。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'thunder-anvil', name: '雷暴雲砧', concept: '推想：雷暴雲砧壓頂、閃電劃過，字詞在雲層下逐字被電光照亮。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'misty-jiangnan', name: '煙雨江南', concept: '推想：煙雨水鄉場景，字詞如墨跡在雨幕與水面倒影間浮現。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'cassette-98', name: '98 磁帶記憶', concept: '推想：九八年卡帶機介面，磁帶轉輪轉動、字詞帶類比噪點。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'sunset-highway', name: '落日公路', concept: '推想：落日公路場景，字詞沿路牌與地平線逐字駛向夕陽。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'pop-halftone', name: '波普網點', concept: '推想：波普漫畫網點與爆炸框，字詞以高對比色塊逐字跳出。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'thunder-anvil', name: '雷暴雲砧', concept: '雷暴雲砧壓頂的風暴舞台：雲層緩漂、雨絲斜落，閃電長週期單次短暫照亮（不頻閃），字詞在雲下逐字被電光點亮。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'misty-jiangnan', name: '煙雨江南', concept: '煙雨水鄉舞台：墨色屋簷與拱橋剪影、霧帶緩漂，襯線字如墨跡在雨幕間逐字落定，目前字帶朱砂印記。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'cassette-98', name: '98 磁帶記憶', concept: '九八年卡帶舞台：米色卡帶殼與雙轉輪緩轉、復古色帶標籤，字詞帶類比噪點逐字被螢光筆標亮。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'sunset-highway', name: '落日公路', concept: '落日公路舞台：夕陽沉向地平線、透視路面與中央虛線向觀眾延伸，字詞如路牌字逐字駛向落日。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'pop-halftone', name: '波普網點', concept: '波普漫畫舞台：半調網點與放射爆框鋪底，字詞以高對比色塊與硬陰影逐字跳出，目前字是黃色爆炸標籤。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'voxel-arcade', name: '體素街機', concept: '推想：體素方塊街機場景，字詞由小方塊拼成逐字堆疊。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
     { id: 'darkroom', name: '暗房顯影', concept: '推想：暗房紅光下相紙顯影，字詞如影像逐漸浮現定影。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'chainsaw-sparks', name: '重工電鋸火花', concept: '推想：重工電鋸切割金屬，火花飛濺中字詞逐字刻出。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
