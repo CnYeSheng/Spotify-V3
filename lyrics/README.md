@@ -64,13 +64,19 @@ YouTubeMusic）也立即回傳；高品質逐行/純文字結果則先等一小�
 ## 授權注意
 
 本專案為 AGPL-3.0。歌詞匹配/解析邏輯已移植 Folia
-（chthollyphile/folia-major，AGPL-3.0，commit 770fe5c）的部分
-實作（版本標記、歌手名鍵、貪婪翻譯配對、awlrc/VTT/TTML 處理、
-NetEase ytlrc、QQ lite 搜尋 fallback、AMLL 結構化搜尋等），
-各段落帶來源標頭，對照表見 `docs/lyrics-folia-port.md`，
-授權清單見根目錄 `NOTICE`。LDDC（GPL）、Mineradio（GPL-3.0）
-僅參考其公開描述的方法與格式，未複製程式碼。AMLL 資料為
-CC0 社群資料庫，預設關閉、由部署者自行決定是否啟用。
+（chthollyphile/folia-major，AGPL-3.0，commit 770fe5c，波 1）的
+部分實作（版本標記、歌手名鍵、貪婪翻譯配對、awlrc/VTT/TTML
+處理、NetEase ytlrc、QQ lite 搜尋 fallback、AMLL 結構化搜尋等）
+與 LDDC（chenmozhijin/LDDC，GPL-3.0-only，commit 84631e8，
+波 2）的部分實作（交錯多軌 LRC 拆分、enhanced LRC 自動偵測、
+KRC language 對齊、等行數/參考軌翻譯配對、標題標籤統一、
+title-only 重搜、QQ 參數 fallback、酷狗 contenttype 2 等；
+GPL-3.0 第 13 條允許與 AGPL-3.0 合併，移植段落維持
+GPL-3.0-only），各段落帶來源標頭，對照表見
+`docs/lyrics-folia-port.md` 與 `docs/lyrics-lddc-port.md`，
+授權清單見根目錄 `NOTICE`。Mineradio（GPL-3.0）僅參考其公開
+描述的方法與格式，未複製程式碼。AMLL 資料為 CC0 社群資料庫，
+預設關閉、由部署者自行決定是否啟用。
 
 ## 測試
 

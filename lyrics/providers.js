@@ -31,6 +31,7 @@ const {
     parseTtml,
     plainToLines,
     mergeTracks,
+    mergeTracksByReference,
     decryptKrc,
     decryptQrc
 } = require('./parsers');
@@ -93,7 +94,13 @@ function rankedCandidates(query, candidates) {
     return (candidates || [])
         .map(c => ({ ...c, _matchScore: scoreMatch(query, c) }))
         .filter(c => c._matchScore >= 35)
-        .sort((a, b) => b._matchScore - a._matchScore)
+        .sort((a, b) => {
+            const diff = b._matchScore - a._matchScore;
+            if (diff) {return diff;}
+            // Kugou's own candidate score (LDDC LyricInfo.score) only
+            // breaks exact ties; it never outweighs title/artist fit.
+            return (Number(b.serverScore) || 0) - (Number(a.serverScore) || 0);
+        })
         .slice(0, 5);
 }
 
@@ -176,7 +183,17 @@ async function fetchLrclib(query) {
     }
     const candidates = await lrclibSearch(query, timeoutMs);
     const usable = candidates.filter(c => c.syncedLyrics || c.plainLyrics);
-    const best = pickBest(query, usable);
+    let best = pickBest(query, usable);
+    if (!best && query.artist && query.title) {
+        // LDDC auto_fetch: an artist-title keyword that finds nothing
+        // plausible is retried with the title alone (candidates are
+        // still ranked against the full query).
+        const titleOnly = await lrclibSearch({ ...query, artist: '' }, timeoutMs);
+        best = pickBest(
+            query,
+            titleOnly.filter(c => c.syncedLyrics || c.plainLyrics)
+        );
+    }
     if (!best) {throw new Error('Lrclib: no matching track');}
     return lrclibToResult(best, query);
 }
@@ -217,14 +234,21 @@ async function qqSearch(query, timeoutMs) {
     const list = res.data && res.data.data && res.data.data.song && res.data.data.song.list;
     const primary = Array.isArray(list)
         ? list
-            .map(s => ({
-                id: s.songmid,
-                songId: s.songid,
-                title: stripHtml(s.songname),
-                artist: (s.singer || []).map(x => stripHtml(x.name)).join(', '),
-                album: stripHtml(s.albumname),
-                durationSec: s.interval || undefined
-            }))
+            .map(s => {
+                const song = {
+                    id: s.songmid,
+                    songId: s.songid,
+                    title: stripHtml(s.songname),
+                    artist: (s.singer || []).map(x => stripHtml(x.name)).join(', '),
+                    album: stripHtml(s.albumname),
+                    durationSec: s.interval || undefined
+                };
+                // LDDC SongInfo.subtitle / language (9 = instrumental).
+                const subtitle = stripHtml(s.subtitle || '');
+                if (subtitle) {song.aliases = [subtitle];}
+                if (s.language === 9) {song.instrumental = true;}
+                return song;
+            })
             .filter(c => c.id)
         : [];
     if (primary.length) {return primary;}
@@ -253,6 +277,9 @@ function normalizeQqLiteSong(item) {
         album: stripHtml(album.name || album.title || item.albumname || ''),
         durationSec: item.interval || item.duration || undefined
     };
+    const subtitle = stripHtml(item.subtitle || '');
+    if (subtitle) {song.aliases = [subtitle];}
+    if (item.language === 9) {song.instrumental = true;}
     return song.id && song.title ? song : null;
 }
 
@@ -302,9 +329,29 @@ async function qqLiteSearch(query, timeoutMs) {
     return items.map(normalizeQqLiteSong).filter(Boolean);
 }
 
-/** Word-by-word QRC via the musicu gateway; returns unified lines or null. */
+/**
+ * Word-by-word QRC via the musicu gateway; returns unified lines or null.
+ * First the proven songMID/songID parameter shape; when that yields
+ * no lyric, the LDDC qm.py GetPlayLyricInfo shape (base64
+ * song/singer/album names + interval, ct 19 / cv 2111) as fallback.
+ * A field whose *_t timestamp is "0" is empty even when the field
+ * itself is non-empty (LDDC get_lyrics).
+ */
 async function qqQrcLines(song, timeoutMs) {
-    const body = {
+    const request = async body => {
+        const res = await httpRequest({
+            method: 'POST',
+            url: 'https://u.y.qq.com/cgi-bin/musicu.fcg',
+            data: body,
+            headers: { ...QQ_HEADERS, 'Content-Type': 'application/json' },
+            timeoutMs
+        });
+        const data = res.data &&
+            ((res.data.req_1 && res.data.req_1.data) ||
+                (res.data.request && res.data.request.data));
+        return data && data.lyric ? data : null;
+    };
+    let data = await request({
         comm: { ct: 24, cv: 0 },
         req_1: {
             module: 'music.musichallSong.PlayLyricInfo',
@@ -318,18 +365,48 @@ async function qqQrcLines(song, timeoutMs) {
                 crypt: 1
             }
         }
-    };
-    const res = await httpRequest({
-        method: 'POST',
-        url: 'https://u.y.qq.com/cgi-bin/musicu.fcg',
-        data: body,
-        headers: { ...QQ_HEADERS, 'Content-Type': 'application/json' },
-        timeoutMs
     });
-    const data = res.data && res.data.req_1 && res.data.req_1.data;
-    if (!data || !data.lyric) {return null;}
-    const decodeField = v => {
+    if (!data && song.title) {
+        const b64 = v => Buffer.from(String(v || ''), 'utf8').toString('base64');
+        data = await request({
+            comm: {
+                ct: 11,
+                cv: '1003006',
+                v: '1003006',
+                os_ver: '15',
+                tmeAppID: 'qqmusiclight',
+                nettype: 'NETWORK_WIFI',
+                udid: '0',
+                uid: '0'
+            },
+            request: {
+                module: 'music.musichallSong.PlayLyricInfo',
+                method: 'GetPlayLyricInfo',
+                param: {
+                    albumName: b64(song.album),
+                    crypt: 1,
+                    ct: 19,
+                    cv: 2111,
+                    interval: Math.round(song.durationSec || 0),
+                    lrc_t: 0,
+                    qrc: 1,
+                    qrc_t: 0,
+                    roma: 1,
+                    roma_t: 0,
+                    singerName: b64(song.artist),
+                    songID: Number(song.songId) || 0,
+                    songName: b64(song.title),
+                    trans: 1,
+                    trans_t: 0,
+                    type: 0
+                }
+            }
+        });
+    }
+    if (!data) {return null;}
+    const decodeField = (v, t) => {
         if (!v || typeof v !== 'string') {return null;}
+        if (t !== undefined && t !== null && String(t) === '0') {return null;}
         if (v.trim().startsWith('[') || v.trim().startsWith('<')) {return v;}
         try {
             return decryptQrc(v);
@@ -337,12 +414,15 @@ async function qqQrcLines(song, timeoutMs) {
             return null;
         }
     };
-    const lyricText = decodeField(data.lyric);
+    const lyricT = data.qrc_t !== undefined && String(data.qrc_t) !== '0'
+        ? data.qrc_t
+        : data.lrc_t;
+    const lyricText = decodeField(data.lyric, lyricT);
     if (!lyricText) {return null;}
     const lines = parseQrc(lyricText);
     if (!lines.length) {return null;}
-    const transText = decodeField(data.trans);
-    const romaText = decodeField(data.roma);
+    const transText = decodeField(data.trans, data.trans_t);
+    const romaText = decodeField(data.roma, data.roma_t);
     if (transText) {mergeTracks(lines, parseQrc(transText), null);}
     if (romaText) {mergeTracks(lines, null, parseQrc(romaText));}
     return lines;
@@ -385,12 +465,17 @@ async function qqLyricsForSong(song, query) {
         try {
             const lrc = await qqLrcLines(song, query.timeoutMs);
             if (lrc && lrc.length && (!lines || !lines.length)) {lines = lrc;}
-            else if (lrc && lines && !lines.some(l => l.translation))
-            {mergeTracks(
-                lines,
-                lrc.map(l => ({ time: l.time, text: l.translation || '' })),
-                null
-            );}
+            else if (lrc && lines && !lines.some(l => l.translation)) {
+                // LRC translation is timed to the LRC original track;
+                // align through it by text (LDDC find_closest_match
+                // reference path) before falling back to raw times.
+                mergeTracksByReference(
+                    lines,
+                    lrc.map(l => ({ time: l.time, text: l.translation || '' })),
+                    null,
+                    lrc
+                );
+            }
         } catch (_) {
             /* keep QRC result if any */
         }
@@ -401,6 +486,16 @@ async function qqLyricsForSong(song, query) {
 
 async function fetchQQMusic(query) {
     const candidates = await qqSearch(query, query.timeoutMs);
+    if (rankedCandidates(query, candidates).length) {
+        return tryCandidates(query, candidates, qqLyricsForSong, 'QQMusic');
+    }
+    // LDDC auto_fetch title-only retry (ranked against full query).
+    if (query.artist && query.title) {
+        const titleOnly = await qqSearch({ ...query, artist: '' }, query.timeoutMs);
+        if (rankedCandidates(query, titleOnly).length) {
+            return tryCandidates(query, titleOnly, qqLyricsForSong, 'QQMusic');
+        }
+    }
     return tryCandidates(query, candidates, qqLyricsForSong, 'QQMusic');
 }
 
@@ -423,13 +518,21 @@ async function kugouSearch(query, timeoutMs) {
     const list = res.data && res.data.candidates;
     if (!Array.isArray(list)) {return [];}
     return list
-        .map(c => ({
-            id: c.id,
-            accesskey: c.accesskey,
-            title: c.song || '',
-            artist: c.singer || '',
-            durationSec: c.duration ? c.duration / 1000 : undefined
-        }))
+        .map(c => {
+            const cand = {
+                id: c.id,
+                accesskey: c.accesskey,
+                title: c.song || '',
+                artist: c.singer || '',
+                durationSec: c.duration ? c.duration / 1000 : undefined
+            };
+            // LDDC LyricInfo.score / LANGUAGE_MAPPING (伴奏/纯音乐).
+            if (typeof c.score === 'number') {cand.serverScore = c.score;}
+            if (c.language === '伴奏' || c.language === '纯音乐') {
+                cand.instrumental = true;
+            }
+            return cand;
+        })
         .filter(c => c.id && c.accesskey);
 }
 
@@ -447,25 +550,33 @@ async function kugouLyricsForCandidate(cand, query) {
             },
             timeoutMs: query.timeoutMs
         });
-        return res.data && res.data.content;
+        return res.data || {};
+    };
+    // contenttype 2 is base64 plain text, not encrypted KRC
+    // (LDDC kg.py get_lyrics); it may still be timed LRC.
+    const plainLines = content => {
+        const text = Buffer.from(content, 'base64').toString('utf8');
+        const timed = parseLrc(text);
+        return timed.length ? timed : plainToLines(text);
     };
     let lines = null;
     if (query.wbw !== false) {
-        const content = await download('krc');
-        if (content) {
-            try {
-                lines = parseKrc(decryptKrc(content));
-            } catch (_) {
-                lines = null;
+        const data = await download('krc');
+        if (data.content) {
+            if (data.contenttype === 2) {
+                lines = plainLines(data.content);
+            } else {
+                try {
+                    lines = parseKrc(decryptKrc(data.content));
+                } catch (_) {
+                    lines = null;
+                }
             }
         }
     }
     if (!lines || !lines.length) {
-        const content = await download('lrc');
-        if (content) {
-            const text = Buffer.from(content, 'base64').toString('utf8');
-            lines = parseLrc(text);
-        }
+        const data = await download('lrc');
+        if (data.content) {lines = plainLines(data.content);}
     }
     if (!lines || !lines.length) {throw new Error('Kugou: no lyrics for matched candidate');}
     return makeResult('Kugou', lines, cand, query);
@@ -519,13 +630,20 @@ async function neteaseSearch(query, timeoutMs) {
         }
         const songs = res && res.body && res.body.result && res.body.result.songs;
         if (Array.isArray(songs)) {
-            return songs.map(s => ({
-                id: s.id,
-                title: s.name || '',
-                artist: (s.ar || []).map(a => a.name).join(', '),
-                album: (s.al && s.al.name) || '',
-                durationSec: s.dt ? s.dt / 1000 : undefined
-            }));
+            return songs.map(s => {
+                const song = {
+                    id: s.id,
+                    title: s.name || '',
+                    artist: (s.ar || []).map(a => a.name).join(', '),
+                    album: (s.al && s.al.name) || '',
+                    durationSec: s.dt ? s.dt / 1000 : undefined
+                };
+                // LDDC SongInfo.subtitle from alia[0]; all aliases
+                // are kept for exact-title matching.
+                const aliases = (s.alia || []).filter(Boolean);
+                if (aliases.length) {song.aliases = aliases;}
+                return song;
+            });
         }
     }
     // Direct fallback (public web endpoints) when the package is absent.
@@ -537,13 +655,18 @@ async function neteaseSearch(query, timeoutMs) {
     });
     const songs = res.data && res.data.result && res.data.result.songs;
     if (!Array.isArray(songs)) {return [];}
-    return songs.map(s => ({
-        id: s.id,
-        title: s.name || '',
-        artist: (s.artists || []).map(a => a.name).join(', '),
-        album: (s.album && s.album.name) || '',
-        durationSec: s.duration ? s.duration / 1000 : undefined
-    }));
+    return songs.map(s => {
+        const song = {
+            id: s.id,
+            title: s.name || '',
+            artist: (s.artists || []).map(a => a.name).join(', '),
+            album: (s.album && s.album.name) || '',
+            durationSec: s.duration ? s.duration / 1000 : undefined
+        };
+        const aliases = (s.alias || s.alia || []).filter(Boolean);
+        if (aliases.length) {song.aliases = aliases;}
+        return song;
+    });
 }
 
 async function neteaseLyricBody(id, timeoutMs) {
@@ -612,17 +735,38 @@ async function neteaseLyricsForSong(song, query) {
         throw new Error('NetEase: pure music (instrumental, no lyrics)');
     }
     let lines = [];
-    if (query.wbw !== false && payload.yrcLrc) {lines = parseYrc(payload.yrcLrc);}
+    let usedYrc = false;
+    if (query.wbw !== false && payload.yrcLrc) {
+        lines = parseYrc(payload.yrcLrc);
+        usedYrc = lines.length > 0;
+    }
     if (!lines.length && payload.mainLrc) {lines = parseLrc(payload.mainLrc);}
     if (!lines.length) {throw new Error('NetEase: no lyrics for matched song');}
     const trans = payload.transLrc ? parseLrc(payload.transLrc) : null;
     const roma = payload.romanizationLrc ? parseLrc(payload.romanizationLrc) : null;
-    mergeTracks(lines, trans, roma);
+    if (usedYrc && payload.mainLrc) {
+        // Translation/romanization are timed to the line track
+        // (orig_lrc); align through it by text first (LDDC
+        // find_closest_match data3 path), then by raw time.
+        mergeTracksByReference(lines, trans, roma, parseLrc(payload.mainLrc));
+    } else {
+        mergeTracks(lines, trans, roma);
+    }
     return makeResult('NetEase', lines, song, query);
 }
 
 async function fetchNetEase(query) {
     const candidates = await neteaseSearch(query, query.timeoutMs);
+    if (rankedCandidates(query, candidates).length) {
+        return tryCandidates(query, candidates, neteaseLyricsForSong, 'NetEase');
+    }
+    // LDDC auto_fetch title-only retry (ranked against full query).
+    if (query.artist && query.title) {
+        const titleOnly = await neteaseSearch({ ...query, artist: '' }, query.timeoutMs);
+        if (rankedCandidates(query, titleOnly).length) {
+            return tryCandidates(query, titleOnly, neteaseLyricsForSong, 'NetEase');
+        }
+    }
     return tryCandidates(query, candidates, neteaseLyricsForSong, 'NetEase');
 }
 
@@ -1310,5 +1454,6 @@ module.exports = {
     dedupeAmllItems,
     normalizeAmllItem,
     amllLyricsFitDuration,
-    searchKeyword
+    searchKeyword,
+    rankedCandidates
 };

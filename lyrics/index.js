@@ -8,6 +8,11 @@
  *     durationSec?, score }
  * Failures resolve { success:false, error, provider? } instead of throwing
  * (only invalid parameters throw TypeError).
+ *
+ * Wave 1 ported Folia (AGPL-3.0) matching/parsing; wave 2 ported
+ * LDDC (GPL-3.0-only sections) multi-track LRC, alternate-track
+ * alignment, title-tag/artist handling and provider fallbacks.
+ * See docs/lyrics-folia-port.md, docs/lyrics-lddc-port.md, NOTICE.
  */
 const parsers = require('./parsers');
 const providers = require('./providers');
@@ -661,6 +666,9 @@ module.exports = {
     extractAwlrcContainer: parsers.extractAwlrcContainer,
     plainToLines: parsers.plainToLines,
     mergeTracks: parsers.mergeTracks,
+    mergeTracksByReference: parsers.mergeTracksByReference,
+    isSameLineText: parsers.isSameLineText,
+    judgeLyricsType: parsers.judgeLyricsType,
     decryptKrc: parsers.decryptKrc,
     decryptQrc: parsers.decryptQrc,
     encryptQrcHex: parsers.encryptQrcHex,

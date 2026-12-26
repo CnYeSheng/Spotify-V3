@@ -89,8 +89,45 @@ Folia (chthollyphile/folia-major)
   Folia assets (fonts, images, emoji/avatar packs, pixel-font files)
   are NOT included; visuals are re-created with CSS/Canvas.
 
+LDDC (chenmozhijin/LDDC)
+  https://github.com/chenmozhijin/LDDC
+  Copyright (C) 2024-2025 沉默の金 <cmzj@cmzj.org>
+  Licensed under the GNU General Public License, version 3 only
+  (SPDX-License-Identifier: GPL-3.0-only).
+
+  Lyrics search/matching material was ported with the project
+  owner's approval (2026-12-27, wave 2). Section 13 of GPL-3.0
+  permits combining a GPL-3.0 covered work with a work licensed
+  under AGPL-3.0 into a single combined work: the GPL-3.0 terms
+  continue to apply to the ported parts, and the AGPL-3.0
+  section 13 network-interaction requirements apply to the
+  combination as such. Each ported section carries its own header
+  noting the LDDC origin file and the GPL-3.0-only license.
+
+  Ported files (LDDC lyrics search/matching, wave 2 — interleaved
+  multi-track LRC splitting, enhanced-LRC auto-detection,
+  judge_lyrics_type, YRC/KRC word content with bracket characters,
+  QRC XML-wrapper robustness, KRC language-track file-order
+  alignment with romanization empty-line offset, equal-count and
+  reference-track alternate-track pairing, title-tag unification
+  (anime/TV-size, mixed/edited, solo/full-size), artist separators
+  and single-character spaced names, subtitle/alia exact aliases,
+  instrumental language flags, title-only search retry, QQ
+  GetPlayLyricInfo base64-parameter fallback with *_t checks,
+  Kugou contenttype-2 plaintext and server-score tie-breaking;
+  adapted from LDDC/core/parser/{lrc,qrc,krc,yrc,utils}.py,
+  LDDC/core/algorithm.py, LDDC/core/auto_fetch.py and
+  LDDC/core/api/lyrics/{qm,kg,ne,lrclib}.py at LDDC commit 84631e8):
+  - lyrics/parsers.js, lyrics/util.js, lyrics/providers.js,
+    lyrics/index.js — each ported section carries its own header
+  - docs/lyrics-lddc-port.md — comparison table and limitations
+  LDDC's signed Kugou complexsearch/device registration, NetEase
+  eapi anonymous login (including its device-id list), QQ session
+  init, local-file parsers/converters (ASS/SRT/CUE/JSON), machine
+  translation and desktop GUI are NOT included. LDDC assets and
+  dependencies (PySide6, httpx, etc.) are NOT included.
+
 Other references (concepts/methods only, no code copied):
-  - LDDC (chenmozhijin/LDDC), GPL-3.0 — lyrics provider methods.
   - Mineradio (XxHuberrr/Mineradio), GPL-3.0 — visual stage concepts.
   Folium market modules and visual presets by their respective authors
   (e.g. Ajin, CmzYa) are NOT included and remain under their own terms.

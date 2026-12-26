@@ -12,6 +12,20 @@
  * wanakana romaji steps are NOT ported (no such dependency here);
  * the existing T2S table below plus a small shinjitai table stand in.
  * See docs/lyrics-folia-port.md and NOTICE.
+ *
+ * LDDC port (GPL-3.0-only sections, wave 2): title-tag normalization
+ * (mixed/edited, anime/TV-size equivalence, solo/full-size cuts),
+ * artist separator and single-character spaced-name handling, and
+ * source-subtitle alias / instrumental-flag scoring are
+ * ported/adapted from LDDC (chenmozhijin/LDDC, commit 84631e8,
+ * Copyright (C) 2024-2025 沉默の金 <cmzj@cmzj.org>,
+ * SPDX-License-Identifier: GPL-3.0-only) LDDC/core/algorithm.py
+ * (TITLE_TAG_PATTERN / calculate_title_score tag unification,
+ * artist_str2list) and LDDC/core/api/lyrics/{qm,kg,ne}.py
+ * (subtitle / language fields), reworked for this project's score
+ * scales. GPL-3.0 section 13 permits combining GPL-3.0 code with
+ * an AGPL-3.0 work; the ported sections remain GPL-3.0-only.
+ * See docs/lyrics-lddc-port.md and NOTICE.
  */
 
 const BROWSER_UA =
@@ -346,7 +360,14 @@ function similarity(a, b) {
 function artistNameKey(name) {
     // Spaces are kept (Folia's key keeps them) so containsWhole can
     // tell "beatles" in "the beatles" from "love" in "lovely".
-    return String(name || '')
+    // Exception (LDDC artist_str2list): a name written as single
+    // characters separated by spaces ("周 杰 伦") is one name.
+    const raw = String(name || '').trim();
+    const spaced = raw.split(/\s+/).filter(Boolean);
+    const joined = spaced.length > 1 && spaced.every(t => [...t].length === 1)
+        ? spaced.join('')
+        : raw;
+    return joined
         .normalize('NFKC')
         .replace(/\p{Script=Latin}/gu, ch =>
             ch.normalize('NFKD').replace(/\p{M}+/gu, ''))
@@ -359,7 +380,9 @@ function artistNameKey(name) {
         .replace(/([aeiou])\1+/g, '$1');
 }
 
-const ARTIST_SEPARATOR = /[,、/&＆;；，／]|\b(?:feat|ft)\b\.?|\bfeaturing\b|(?:\s+and\s+)|(?:\s+x\s+)/i;
+// LDDC artist_str2list also splits on '・' and '\\' (character /
+// singer lists in anime credits).
+const ARTIST_SEPARATOR = /[,、/&＆;；，／・\\]|\b(?:feat|ft)\b\.?|\bfeaturing\b|(?:\s+and\s+)|(?:\s+x\s+)/i;
 
 function splitArtists(text) {
     return String(text || '')
@@ -437,20 +460,26 @@ function artistSimilarity(a, b) {
  * ------------------------------------------------------------------ */
 
 const TITLE_VERSION_MARKERS = [
-    ['tv', /\btv\b|テレビサイズ/u],
+    // LDDC calculate_title_score unifies tv/anime size/edit/ver
+    // tags into one 'tv size' tag; same equivalence here.
+    ['tv', /\btv\b|テレビサイズ|アニメ(?:サイズ|版)|anime\s*(?:size|ver\.?|version|edit)/u],
     ['short', /\bshort\b|ショート/u],
     ['instrumental', /instrumental|\binst\b|off\s*vocal|karaoke|伴奏|カラオケ|インスト|music\s*box|オルゴール|八音盒|純音樂|纯音乐/u],
     ['acoustic', /acoustic|アコースティック|不插电|不插電/u],
     ['piano', /piano|ピアノ|钢琴|鋼琴/u],
     ['live', /\blive\b|ライブ|现场|現場/u],
-    ['remix', /remix|\bmix\b|リミックス/u],
+    ['remix', /remix|\bmix(?:ed)?\b|リミックス/u],
     ['cover', /\bcover\b|カバー|翻唱/u],
     ['remaster', /remaster/u],
-    ['edit', /\bedit\b/u],
+    ['edit', /\bedit(?:ed)?\b/u],
     ['arrange', /arrange|アレンジ/u],
     ['orchestra', /orchestra|symphonic|オーケストラ|管弦/u],
     ['tempo', /sped\s*up|speed\s*up|slowed|nightcore/u],
-    ['demo', /\bdemo\b/u]
+    ['demo', /\bdemo\b/u],
+    // LDDC TITLE_TAG_PATTERN solo/size tags: a solo or full-size
+    // cut is a different take from the plain song (and from TV size).
+    ['solo', /\bsolo\b|ソロ/u],
+    ['fullsize', /\bfull\s*size\b|フルサイズ/u]
 ];
 const GENERIC_VERSION_WORDS = /\bver\b\.?|\bversion\b|バージョン|版/gu;
 const LANGUAGE_NAMES = [
@@ -697,6 +726,16 @@ function titleSimilarityForMatch(query, candidateTitle, candidate) {
     let best = similarity(q.title, candidateTitle);
     const read = normalizeTitleForSearch(q.title, q.artist);
     if (read !== q.title) {best = Math.max(best, similarity(read, candidateTitle));}
+    // Source-listed alternate title (NetEase alia / QQ subtitle,
+    // LDDC SongInfo.subtitle): an exact whole-title match counts,
+    // partial similarity does not (subtitles are often descriptive,
+    // e.g. a drama-theme note, not a title).
+    if (best < 1 && candidate && Array.isArray(candidate.aliases)) {
+        const key = normalizeText(read);
+        if (key && candidate.aliases.some(a => a && normalizeText(a) === key)) {
+            best = 1;
+        }
+    }
     if (best < 1 && q.artist) {
         const durKnown = q.durationSec && candidate && candidate.durationSec;
         const durOk = !durKnown ||
@@ -753,6 +792,12 @@ function scoreMatch(query, candidate) {
         score -= 35;
     } else if (!isSameTitleVersion(q.title, c.title)) {
         score -= 18;
+    }
+    // Source language flag says instrumental (QQ language 9, Kugou
+    // 伴奏/纯音乐, LRCLIB instrumental; LDDC LANGUAGE_MAPPING) but
+    // the query names a sung cut: its words are not the song's.
+    if (c.instrumental && !wordsVersionMarkers(q.title).has('instrumental')) {
+        score -= 35;
     }
     return Math.round(score * 10) / 10;
 }

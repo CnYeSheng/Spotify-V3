@@ -20,6 +20,21 @@
  * for line-only lyrics and background-vocal folding are NOT ported
  * (they would change the API shape / invent timings).
  * See docs/lyrics-folia-port.md and NOTICE.
+ *
+ * LDDC port (GPL-3.0-only sections, wave 2): interleaved multi-track
+ * LRC splitting, enhanced-LRC auto-detection, YRC/KRC word content
+ * containing bracket characters, QRC XML-wrapper robustness, KRC
+ * language-track alignment in file order (romanization empty-line
+ * offset) and alternate-track pairing by equal count / reference
+ * track are ported/adapted from LDDC (chenmozhijin/LDDC, commit
+ * 84631e8, Copyright (C) 2024-2025 沉默の金 <cmzj@cmzj.org>,
+ * SPDX-License-Identifier: GPL-3.0-only) LDDC/core/parser/{lrc,qrc,
+ * krc,yrc,utils}.py and LDDC/core/algorithm.py (find_closest_match /
+ * is_same_line), reworked to this project's unified line shape.
+ * GPL-3.0 section 13 permits combining GPL-3.0 code with an
+ * AGPL-3.0 work; the ported sections remain GPL-3.0-only and the
+ * AGPL network-interaction terms apply to the combination.
+ * See docs/lyrics-lddc-port.md and NOTICE.
  */
 const zlib = require('node:zlib');
 
@@ -114,22 +129,43 @@ function plainToLines(text) {
 
 const LRC_TAG = /\[(\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?)\]/g;
 
-/** Standard LRC. Word tags, if present, are stripped from the text. */
-function parseLrc(text) {
-    if (!text) {return [];}
-    // LX/KuGou exports append an [awlrc:...] container whose tracks are
-    // authoritative; the body is a degraded view (Folia awlrcContainer).
-    const container = extractAwlrcContainer(text);
-    if (container && (container.awlrc || container.lrc)) {
-        const lines = container.awlrc
-            ? parseAwlrc(container.awlrc)
-            : parseLrc(container.lrc);
-        if (lines.length) {
-            if (container.tlrc) {mergeTracks(lines, parseLrc(container.tlrc), null);}
-            if (container.rlrc) {mergeTracks(lines, null, parseLrc(container.rlrc));}
-            return lines;
+/**
+ * Lyrics type of a parsed track (LDDC parser/utils.py
+ * judge_lyrics_type, GPL-3.0-only, adapted): 'verbatim' when some
+ * line carries more than one timed word, 'line' when lines are
+ * timed, else 'plain'. A track whose lines each hold a single word
+ * tag is line-timed, not word-by-word.
+ */
+function judgeLyricsType(lines) {
+    let type = 'plain';
+    for (const line of lines || []) {
+        if (line && Array.isArray(line.words) && line.words.length > 1) {
+            return 'verbatim';
+        }
+        if (line && typeof line.time === 'number') {type = 'line';}
+    }
+    return type;
+}
+
+/** Whether LRC text carries enhanced (word-level) tags. */
+function hasEnhancedWordTags(text) {
+    for (const raw of String(text || '').split(/\r?\n/)) {
+        const head = raw.match(/^\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\](.*)$/);
+        if (!head) {continue;}
+        const rest = head[1];
+        // <mm:ss.xx>word tags, or text followed by an inline [mm:ss.xx]
+        // word tag. Adjacent heads ([t1][t2]chorus) are a repeated
+        // line, not word tags, and stay on the plain path.
+        if (/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/.test(rest)) {return true;}
+        if (/^[^[]*?\S[^[]*?\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]/.test(rest)) {
+            return true;
         }
     }
+    return false;
+}
+
+/** Plain LRC lines in file order (no sorting / dedupe yet). */
+function parseLrcLinesRaw(text) {
     const src = String(text)
         .replace(/^\uFEFF/, '')
         // Double-bracket line heads [[mm:ss.xx]] and fraction-less heads
@@ -150,23 +186,108 @@ function parseLrc(text) {
             .trim();
         for (const t of tags) {
             const ms = clockToMs(t[1]);
-            if ((ms !== null && ms !== undefined)) {lines.push({ time: Math.max(0, ms + offset), text: body });}
+            if ((ms !== null && ms !== undefined)) {
+                lines.push({ time: Math.max(0, ms + offset), text: body });
+            }
         }
     }
-    return sortLines(lines);
+    return lines;
 }
 
 /**
- * Enhanced LRC: [mm:ss.xx]<mm:ss.xx>word<mm:ss.xx>word
- * and the inline-bracket variant [mm:ss.xx]word[mm:ss.xx]word.
+ * Split interleaved multi-track LRC (original / translation /
+ * romanization lines alternating at the same timestamps, common in
+ * LRCLIB and NetEase exports) into one track with alternate fields.
+ * LDDC parser/lrc.py _lrc2list_data + lrc2mdata (GPL-3.0-only,
+ * adapted): a line joins the first track that has no line at its
+ * timestamp; two tracks are orig+translation, or romanization+orig
+ * when both are verbatim; three are romanization+orig+translation.
+ * Guard added here: an alternate track must cover at least 60% of
+ * the first track (and 3 lines), so occasional duet lines sharing a
+ * timestamp are not mistaken for a translation track.
  */
-function parseEnhancedLrc(text) {
+function splitInterleavedTracks(lines) {
+    if (!Array.isArray(lines) || lines.length < 6) {return lines;}
+    if (lines.some(l => !l || typeof l.time !== 'number')) {return lines;}
+    const tracks = [];
+    const trackTimes = [];
+    for (const line of lines) {
+        let idx = trackTimes.findIndex(times => !times.has(line.time));
+        if (idx === -1) {
+            if (!line.text || !line.text.trim()) {continue;}
+            tracks.push([]);
+            trackTimes.push(new Set());
+            idx = tracks.length - 1;
+        }
+        tracks[idx].push(line);
+        trackTimes[idx].add(line.time);
+    }
+    if (tracks.length < 2 || tracks.length > 3) {return lines;}
+    const first = tracks[0];
+    const rest = tracks.slice(1);
+    if (rest.some(t => t.length < 3 || t.length < first.length * 0.6)) {
+        return lines;
+    }
+    let orig;
+    let translation = null;
+    let romanized = null;
+    if (tracks.length === 2) {
+        if (judgeLyricsType(first) === 'verbatim' &&
+            judgeLyricsType(rest[0]) === 'verbatim') {
+            romanized = first;
+            orig = rest[0];
+        } else {
+            orig = first;
+            translation = rest[0];
+        }
+    } else {
+        romanized = tracks[0];
+        orig = tracks[1];
+        translation = tracks[2];
+    }
+    const out = orig.map(l => ({ ...l }));
+    mergeTracks(out, translation, romanized);
+    return out;
+}
+
+/**
+ * Standard LRC. Enhanced (word-tagged) LRC is detected and parsed
+ * word-by-word instead of stripping the tags (LDDC parser/lrc.py
+ * parses both in one pass); interleaved translation/romanization
+ * tracks are split and merged (see splitInterleavedTracks).
+ */
+function parseLrc(text) {
     if (!text) {return [];}
+    // LX/KuGou exports append an [awlrc:...] container whose tracks are
+    // authoritative; the body is a degraded view (Folia awlrcContainer).
+    const container = extractAwlrcContainer(text);
+    if (container && (container.awlrc || container.lrc)) {
+        const lines = container.awlrc
+            ? parseAwlrc(container.awlrc)
+            : parseLrc(container.lrc);
+        if (lines.length) {
+            if (container.tlrc) {mergeTracks(lines, parseLrc(container.tlrc), null);}
+            if (container.rlrc) {mergeTracks(lines, null, parseLrc(container.rlrc));}
+            return lines;
+        }
+    }
+    const raw = hasEnhancedWordTags(text)
+        ? parseEnhancedLrcRaw(text)
+        : parseLrcLinesRaw(text);
+    return finalizeWords(splitInterleavedTracks(raw));
+}
+
+/** Enhanced LRC lines in file order (no sorting / dedupe yet). */
+function parseEnhancedLrcRaw(text) {
+    const src = String(text || '');
+    let offset = 0;
+    const off = src.match(/\[offset:\s*([+-]?\d+)\s*\]/i);
+    if (off) {offset = Number(off[1]) || 0;}
     const lines = [];
-    for (const raw of String(text).split(/\r?\n/)) {
+    for (const raw of src.split(/\r?\n/)) {
         const head = raw.match(/^\s*\[(\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?)\](.*)$/);
         if (!head) {continue;}
-        const lineTime = clockToMs(head[1]);
+        const lineTime = clockToMs(head[1]) + offset;
         const rest = head[2];
         const words = [];
         const wordRe = /<(\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?)>([^<]*)/g;
@@ -174,8 +295,15 @@ function parseEnhancedLrc(text) {
         let sawAngle = false;
         while ((m = wordRe.exec(rest))) {
             sawAngle = true;
-            const t = clockToMs(m[1]);
-            if ((t !== null && t !== undefined) && m[2] !== '') {words.push({ time: t, text: m[2] });}
+            const t = clockToMs(m[1]) + offset;
+            if (m[2] !== '') {
+                words.push({ time: t, text: m[2] });
+            } else if (words.length && wordRe.lastIndex >= rest.length) {
+                // Trailing <mm:ss.xx> is the last word's end time
+                // (LDDC parser/lrc.py enhanced word pattern).
+                const last = words[words.length - 1];
+                last.duration = Math.max(0, t - last.time);
+            }
         }
         if (!sawAngle) {
             // Inline bracket word tags after the first line tag.
@@ -183,9 +311,13 @@ function parseEnhancedLrc(text) {
             if (parts.length > 1) {
                 if (parts[0]) {words.push({ time: lineTime, text: parts[0] });}
                 for (let i = 1; i + 1 < parts.length; i += 2) {
-                    const t = clockToMs(parts[i]);
-                    if ((t !== null && t !== undefined) && parts[i + 1] !== '')
-                    {words.push({ time: t, text: parts[i + 1] });}
+                    const t = clockToMs(parts[i]) + offset;
+                    if (parts[i + 1] !== '') {
+                        words.push({ time: t, text: parts[i + 1] });
+                    } else if (words.length && i + 2 >= parts.length) {
+                        const last = words[words.length - 1];
+                        last.duration = Math.max(0, t - last.time);
+                    }
                 }
             }
         }
@@ -197,11 +329,24 @@ function parseEnhancedLrc(text) {
         ).trim();
         const line = { time: lineTime, text: lineText };
         if (cleanWords.length) {
-            line.words = cleanWords.map(w => ({ time: w.time, text: w.text }));
+            line.words = cleanWords.map(w => {
+                const word = { time: w.time, text: w.text };
+                if (w.duration !== undefined) {word.duration = w.duration;}
+                return word;
+            });
         }
         lines.push(line);
     }
-    return finalizeWords(lines);
+    return lines;
+}
+
+/**
+ * Enhanced LRC: [mm:ss.xx]<mm:ss.xx>word<mm:ss.xx>word
+ * and the inline-bracket variant [mm:ss.xx]word[mm:ss.xx]word.
+ */
+function parseEnhancedLrc(text) {
+    if (!text) {return [];}
+    return finalizeWords(splitInterleavedTracks(parseEnhancedLrcRaw(text)));
 }
 
 /** NetEase YRC: [startMs,durMs](startMs,durMs,flag)word... plus JSON credit rows. */
@@ -224,11 +369,13 @@ function parseYrc(text) {
             }
             continue;
         }
-        const head = s.match(/^\[(\d+),(\d+)\](.*)$/);
+        const head = s.match(/^\[(\d+),(\d+)\]([\s\S]*)$/);
         if (!head) {continue;}
         const lineTime = Number(head[1]);
         const words = [];
-        const re = /\((\d+),(\d+),\d+\)([^(]*)/g;
+        // Word content may itself contain '(' (e.g. "(Yeah)"); only
+        // a (start,dur,flag) triple ends it (LDDC parser/yrc.py).
+        const re = /\((\d+),(\d+),\d+\)((?:(?!\(\d+,\d+,\d+\)).)*)/g;
         let m;
         while ((m = re.exec(head[3]))) {
             if (m[3] !== '') {words.push({ time: Number(m[1]), text: m[3], duration: Number(m[2]) });}
@@ -254,7 +401,10 @@ function parseYrc(text) {
 function parseQrc(text) {
     if (!text) {return [];}
     let src = String(text);
-    const attr = src.match(/LyricContent="([^"]*)"/);
+    // LDDC parser/qrc.py anchors on the closing '"/>' so a raw quote
+    // inside LyricContent does not truncate the track.
+    const attr = src.match(/<Lyric_1[^>]*LyricContent="([\s\S]*?)"\s*\/>/) ||
+        src.match(/LyricContent="([^"]*)"/);
     if (attr) {src = decodeEntities(attr[1]);}
     if (!/\[\d+,\d+\]/.test(src)) {
         // Some payloads decrypt to plain LRC instead.
@@ -262,7 +412,7 @@ function parseQrc(text) {
     }
     const lines = [];
     for (const raw of src.split(/\r?\n/)) {
-        const head = raw.trim().match(/^\[(\d+),(\d+)\](.*)$/);
+        const head = raw.trim().match(/^\[(\d+),(\d+)\]([\s\S]*)$/);
         if (!head) {continue;}
         // Folia parseQRC: some payloads put the tag before its text
         // ((start,dur)word) instead of after it (word(start,dur)).
@@ -299,7 +449,9 @@ function parseQrc(text) {
             else if (after.trim() && !before.trim()) {text = after;}
             else if (before.trim() && !after.trim()) {text = before;}
             else {text = after.length >= before.length ? after : before;}
-            if (text !== '') {words.push({ time: tag.time, text, duration: tag.duration });}
+            if (text !== '' && text !== '\r') {
+                words.push({ time: tag.time, text, duration: tag.duration });
+            }
         });
         const line = {
             time: Number(head[1]),
@@ -338,11 +490,13 @@ function parseKrc(text) {
     }
     const lines = [];
     for (const raw of src.split(/\r?\n/)) {
-        const head = raw.trim().match(/^\[(\d+),(\d+)\](.*)$/);
+        const head = raw.trim().match(/^\[(\d+),(\d+)\]([\s\S]*)$/);
         if (!head) {continue;}
         const lineTime = Number(head[1]);
         const words = [];
-        const re = /<(\d+),(\d+)(?:,\d+)?>([^<]*)/g;
+        // Word content may itself contain '<' (e.g. "<3"); only a
+        // <offset,dur[,flag]> triple ends it (LDDC parser/krc.py).
+        const re = /<(\d+),(\d+)(?:,\d+)?>((?:(?!<\d+,\d+(?:,\d+)?>).)*)/g;
         let m;
         while ((m = re.exec(head[3]))) {
             if (m[3] !== '') {
@@ -360,19 +514,29 @@ function parseKrc(text) {
         if (words.length) {line.words = words;}
         lines.push(line);
     }
-    const sorted = finalizeWords(lines);
+    // Language tracks align by index in file order, before sorting
+    // (LDDC parser/krc.py krc2mdata): romanization rows skip lines
+    // with no word text (they have no row), translation rows do not.
+    // Rows past the end of either side are ignored, never thrown.
     for (const track of langTracks) {
         const rows = track && track.lyricContent;
         if (!Array.isArray(rows)) {continue;}
         const field = track.type === 1 ? 'translation' : track.type === 0 ? 'romanized' : null;
         if (!field) {continue;}
-        rows.forEach((row, i) => {
-            if (!sorted[i]) {return;}
+        let offset = 0;
+        lines.forEach((line, i) => {
+            if (field === 'romanized' &&
+                !(line.words || []).some(w => w.text && w.text.trim())) {
+                offset += 1;
+                return;
+            }
+            const row = rows[i - offset];
+            if (row === undefined) {return;}
             const joined = (Array.isArray(row) ? row.join('') : String(row || '')).trim();
-            if (joined && joined !== '//') {sorted[i][field] = joined;}
+            if (joined && joined !== '//') {line[field] = joined;}
         });
     }
-    return sorted;
+    return finalizeWords(lines);
 }
 
 /** Musixmatch richsync body: JSON [{ts, te, l:[{c, o}]}] (seconds). */
@@ -706,6 +870,21 @@ function parseVtt(text) {
 }
 
 /**
+ * Whether two lyric lines carry the same words, ignoring
+ * parenthesized asides and whitespace (LDDC algorithm.py
+ * is_same_line, GPL-3.0-only, adapted to unified lines).
+ */
+function isSameLineText(a, b) {
+    const textOf = l => (typeof l === 'string' ? l : (l && l.text) || '');
+    const x = textOf(a);
+    const y = textOf(b);
+    if (x && x === y) {return true;}
+    const clean = t => t.replace(/[(（][^）)]*[）)]|\s+/g, '');
+    const cx = clean(x);
+    return cx !== '' && cx === clean(y);
+}
+
+/**
  * Merge translation / romanization tracks into main lines.
  * Folia parserCore findTranslationsForSortedStartTimes, adapted:
  * every line and every entry is used at most once and the closest
@@ -713,20 +892,46 @@ function parseVtt(text) {
  * line/entry), so one entry no longer serves every line within the
  * window and a duet's two lines do not share one translation.
  * Default window is Folia's +/-1s.
+ *
+ * LDDC algorithm.py find_closest_match (GPL-3.0-only, adapted)
+ * additions: when the alternate track has exactly as many entries
+ * as eligible main lines, pairing is by index -- this covers
+ * untimed alternate tracks (plain-text translation from QQ) and
+ * tracks whose timestamps are systematically shifted (a shifted
+ * track can alias onto neighbouring lines inside the window, so
+ * time pairing alone cannot be trusted there). When some lines
+ * already carry the field (e.g. TTML key-matched lines), an equal
+ * count may be coincidence, so index pairing then only takes over
+ * when timed greedy pairing matched under half the entries. LDDC's
+ * unbounded nearest-neighbour pairing is NOT ported: a far-away
+ * entry is more likely another cut's line than this line's
+ * translation.
  */
 function mergeTracks(lines, translationLines, romanizedLines, toleranceMs) {
     const tol = (toleranceMs === null || toleranceMs === undefined) ? 1000 : toleranceMs;
     const attach = (track, field) => {
         if (!Array.isArray(track) || !track.length) {return;}
         const entries = track
-            .filter(t => t && (t.time !== null && t.time !== undefined) &&
-                t.text && t.text.trim() && t.text.trim() !== '//')
+            .filter(t => t && t.text && t.text.trim() && t.text.trim() !== '//')
             .slice()
-            .sort((a, b) => a.time - b.time);
-        const candidates = [];
+            .sort((a, b) => {
+                const ta = typeof a.time === 'number' ? a.time : Infinity;
+                const tb = typeof b.time === 'number' ? b.time : Infinity;
+                return ta - tb;
+            });
+        if (!entries.length) {return;}
+        const eligible = [];
         lines.forEach((line, li) => {
-            if ((line.time === null || line.time === undefined) || line[field]) {return;}
-            entries.forEach((entry, ei) => {
+            if (line && !line[field] && line.text && line.text.trim()) {
+                eligible.push(li);
+            }
+        });
+        const timedEntries = entries.filter(t => typeof t.time === 'number');
+        const candidates = [];
+        eligible.forEach(li => {
+            const line = lines[li];
+            if (typeof line.time !== 'number') {return;}
+            timedEntries.forEach((entry, ei) => {
                 const diff = Math.abs(entry.time - line.time);
                 if (diff <= tol && entry.text.trim() !== line.text.trim()) {
                     candidates.push({ li, ei, diff });
@@ -736,12 +941,67 @@ function mergeTracks(lines, translationLines, romanizedLines, toleranceMs) {
         candidates.sort((a, b) => a.diff - b.diff || a.li - b.li || a.ei - b.ei);
         const lineTaken = new Set();
         const entryTaken = new Set();
+        const pairs = [];
         for (const c of candidates) {
             if (lineTaken.has(c.li) || entryTaken.has(c.ei)) {continue;}
             lineTaken.add(c.li);
             entryTaken.add(c.ei);
-            lines[c.li][field] = entries[c.ei].text.trim();
+            pairs.push([c.li, timedEntries[c.ei]]);
         }
+        const equalCount = entries.length === eligible.length && entries.length > 0;
+        const prefilled = lines.some(l => l && l[field]);
+        if (equalCount && (!prefilled || pairs.length < entries.length / 2)) {
+            // Index pairing (LDDC equal-count rule): entries are in
+            // track order, eligible lines in line order.
+            eligible.forEach((li, i) => {
+                const entry = entries[i];
+                if (entry && entry.text.trim() !== lines[li].text.trim()) {
+                    lines[li][field] = entry.text.trim();
+                }
+            });
+            return;
+        }
+        for (const [li, entry] of pairs) {
+            lines[li][field] = entry.text.trim();
+        }
+    };
+    attach(translationLines, 'translation');
+    attach(romanizedLines, 'romanized');
+    return lines;
+}
+
+/**
+ * Merge alternate tracks through a reference track of the original
+ * lyrics (LDDC algorithm.py find_closest_match with data3, the
+ * NetEase orig_lrc path, GPL-3.0-only, adapted): the alternate
+ * track aligns to the reference by time, the reference aligns to
+ * the main (word-timed) lines by identical text, so a translation
+ * timed to the line track still lands on the right YRC/QRC line
+ * even when word-track line starts drift past the merge window.
+ * Lines the reference path cannot place fall back to mergeTracks.
+ */
+function mergeTracksByReference(lines, translationLines, romanizedLines, referenceLines) {
+    if (!Array.isArray(referenceLines) || !referenceLines.length) {
+        return mergeTracks(lines, translationLines, romanizedLines);
+    }
+    const attach = (track, field) => {
+        if (!Array.isArray(track) || !track.length) {return;}
+        const ref = referenceLines.map(l => ({ ...l }));
+        mergeTracks(ref, field === 'translation' ? track : null,
+            field === 'romanized' ? track : null);
+        const usedMain = new Set();
+        for (const refLine of ref) {
+            if (!refLine[field]) {continue;}
+            const idx = lines.findIndex((line, i) =>
+                !usedMain.has(i) && !line[field] &&
+                isSameLineText(line, refLine));
+            if (idx === -1) {continue;}
+            usedMain.add(idx);
+            lines[idx][field] = refLine[field];
+        }
+        // Whatever the reference could not place, try by time.
+        mergeTracks(lines, field === 'translation' ? track : null,
+            field === 'romanized' ? track : null);
     };
     attach(translationLines, 'translation');
     attach(romanizedLines, 'romanized');
@@ -923,6 +1183,10 @@ module.exports = {
     parseVtt,
     extractAwlrcContainer,
     mergeTracks,
+    mergeTracksByReference,
+    isSameLineText,
+    judgeLyricsType,
+    hasEnhancedWordTags,
     decryptKrc,
     decryptQrc,
     encryptQrcHex,
