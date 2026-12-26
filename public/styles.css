@@ -6179,3 +6179,115 @@ html[data-theme-mode="light"] .quick-tag {
 .mode-toggle-btn.active {
     color: var(--on-accent, #ffffff);
 }
+
+/* ============================================================
+   Folia 式完整歌詞動畫：逐字填色＋彈簧滾動＋遠近模糊
+   數值由 script.js 依 lyric-animation.js 的純函數計算後寫入
+   CSS 變數（--line-* / --word-*）；主題模式與強度只改變參數，
+   這裡負責把變數組合成最終樣式。顏色一律吃主題變數，
+   淺色主題不出現寫死的白字。
+   ============================================================ */
+
+/* 彈簧滾動由 JS 逐幀寫 scrollTop，原生 smooth 會跟它打架，必須關掉；
+   上下留白讓第一/最後一行也能停到錨點高度（JS 依容器高度設定變數） */
+.lyrics-content {
+    scroll-behavior: auto;
+    padding-top: var(--lyrics-anchor-pad, 16px);
+    padding-bottom: var(--lyrics-anchor-pad, 16px);
+}
+
+/* 遠近樣式：JS 只對目前句附近的行寫 --line-* 變數。
+   transition 需 !important 才能蓋過舊的 .lyrics-line { transition: none !important }，
+   且清單不含 font-size，字體大小切換仍是即時的。 */
+/* 第二個選擇器提高權重，確保距離 transform/opacity 蓋過主題模式的舊 transform 規則
+   （slide/scale 的位移與放大已編進 JS 參數，不會遺失模式效果） */
+.lyrics-content[data-lyric-fx="on"] .lyrics-line,
+html[data-lyric-animation] .lyrics-content[data-lyric-fx="on"] .lyrics-line {
+    opacity: var(--line-opacity, 1);
+    transform: translateX(var(--line-shift-x, 0px)) scale(var(--line-scale, 1));
+    filter: var(--line-filter, none);
+    transform-origin: left center;
+    transition:
+        opacity var(--lyric-transition-ms, 480ms) ease,
+        filter var(--lyric-transition-ms, 480ms) ease,
+        transform var(--lyric-transition-ms, 480ms) cubic-bezier(0.22, 1, 0.36, 1),
+        color var(--lyric-transition-ms, 480ms) ease !important;
+}
+@media (max-width: 767px) {
+    /* 手機歌詞置中，縮放原點也要置中才不會往左偏 */
+    .lyrics-content[data-lyric-fx="on"] .lyrics-line {
+        transform-origin: center center;
+    }
+}
+
+/* 目前句底色吃主題 hover 色（舊樣式寫死半透明白，淺色主題下幾乎看不見） */
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.current,
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.active {
+    background: var(--hover-bg, rgba(128, 128, 128, 0.08));
+    color: var(--lyric-active);
+    will-change: transform, filter;
+}
+
+/* 逐字三態：等待＝未唱色、進行中＝軟邊漸層填色、完成＝已唱色。
+   填色邊界由 --word-fill/--word-fade 兩停點控制，中間平滑過渡；
+   進行中的字輕微上浮放大，長音字另有 --word-glow 呼吸光暈。 */
+.lyrics-content[data-lyric-fx="on"] .lyrics-line .lyric-word {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.active .lyric-word.waiting,
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.current .lyric-word.waiting {
+    color: var(--lyric-inactive);
+    -webkit-text-fill-color: var(--lyric-inactive);
+    background-image: none;
+    opacity: 0.85;
+    transform: none;
+}
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.active .lyric-word.active,
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.current .lyric-word.active {
+    background-image: linear-gradient(90deg,
+        var(--lyric-active) var(--word-fill, 0%),
+        var(--lyric-inactive) var(--word-fade, 0%));
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    opacity: 1;
+    font-weight: 700;
+    transform: translateY(calc(var(--word-lift, 2px) * -1)) scale(var(--word-scale, 1.06));
+    text-shadow: 0 0 calc(var(--word-glow, 0) * 20px) var(--primary, transparent);
+}
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.active .lyric-word.passed,
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.current .lyric-word.passed {
+    color: var(--lyric-active);
+    -webkit-text-fill-color: var(--lyric-active);
+    background-image: none;
+    opacity: 0.95;
+    transform: none;
+    text-shadow: none;
+}
+
+/* 間奏行：目前句時點點呼吸（只動透明度與字距，不干擾距離 transform） */
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.interlude {
+    color: var(--lyric-inactive);
+    background: none;
+}
+.lyrics-content[data-lyric-fx="on"] .lyrics-line.interlude.active {
+    animation: lyricInterludeBreathe 1.8s ease-in-out infinite;
+}
+@keyframes lyricInterludeBreathe {
+    0%, 100% { opacity: 0.35; letter-spacing: 6px; }
+    50% { opacity: 0.85; letter-spacing: 11px; }
+}
+
+/* 減少動態：距離樣式直接到位、間奏不呼吸；滾動跳轉由 JS 處理 */
+@media (prefers-reduced-motion: reduce) {
+    .lyrics-content[data-lyric-fx="on"] .lyrics-line,
+    .lyrics-content[data-lyric-fx="on"] .lyrics-line .lyric-word {
+        transition: none !important;
+    }
+    .lyrics-content[data-lyric-fx="on"] .lyrics-line.interlude.active {
+        animation: none;
+    }
+}

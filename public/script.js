@@ -161,6 +161,16 @@ class SpotifyLyricsPlayer {
         this._lastScrolledIndex = -1; // 追蹤上次滾動的歌詞索引，防止重複滾動
         this._scrollTimeout = null; // 滾動防抖定時器
         this.autoScroll = true;
+        // 歌詞動畫（逐字填色＋彈簧滾動＋遠近模糊）狀態
+        this._lyricLineCache = null; // [{el, words:[{el,time,duration,state,bucket}]}]
+        this._highlightedIndex = -999; // 上次實際套用樣式的行索引
+        this._appliedStyleRange = null; // 已套距離樣式的行範圍 {from,to}
+        this._lyricAnimParams = null;
+        this._lyricAnimParamsKey = '';
+        this._springScroll = null; // {container, x, v, target, rafId, lastTs}
+        this._manualScrollUntil = 0; // 手動滾動後暫停自動滾動的截止時間
+        this._expectedScrollTop = null; // 程式自己設定的 scrollTop，用來分辨手動滾動
+        this._lyricFxInitialized = false;
         this.fontSize = 'medium';
         this.updateInterval = null;
         this.lyricsUpdateTimeout = null;
@@ -2019,7 +2029,11 @@ class SpotifyLyricsPlayer {
         this.autoScrollBtn?.addEventListener('click', () => {
             this.autoScroll = !this.autoScroll;
             this.autoScrollBtn.classList.toggle('active', this.autoScroll);
+            if (!this.autoScroll) this._cancelSpringScroll();
         });
+
+        // 歌詞動畫：手動滾動偵測與尺寸變化失效處理
+        this._initLyricAnimation();
 
         // 字體大小按鈕
         this.fontSizeBtn?.addEventListener('click', () => {
@@ -4240,7 +4254,12 @@ class SpotifyLyricsPlayer {
             line.classList.remove('current', 'upcoming', 'past');
         });
 
-        // 平滑滾動到頂部        this.lyricsContent.scrollTo({ top: 0, behavior: 'smooth' });
+        // 回到頂部：停掉彈簧並清手動暫停，避免被誤判為手動滾動而擋住下一句自動滾動
+        this._cancelSpringScroll();
+        this._manualScrollUntil = 0;
+        this._highlightedIndex = -999;
+        this.lyricsContent.scrollTop = 0;
+        this._expectedScrollTop = 0;
 
         // updateLyrics 將在下一個動畫幀中處理正確的高亮
     }
@@ -5312,6 +5331,11 @@ class SpotifyLyricsPlayer {
     }
 
     showLyricsPlaceholder(text) {
+        this._cancelSpringScroll();
+        this._lyricLineCache = null;
+        this._highlightedIndex = -999;
+        this._appliedStyleRange = null;
+        if (this.lyricsContent) delete this.lyricsContent.dataset.lyricFx;
         this.lyricsContent.innerHTML = `
             <div class="lyrics-placeholder">
                 <p style="white-space: pre-line;">${text}</p>
@@ -5352,6 +5376,10 @@ class SpotifyLyricsPlayer {
                 };
             });
 
+            this._cancelSpringScroll();
+            this._lyricLineCache = null;
+            this._highlightedIndex = -999;
+            this._appliedStyleRange = null;
             this.lyricsContent.lyricsOptions = { songKey: this.currentTrack?.id || 'current-track' };
             this.lyricsContent.lyrics = braccatoLyrics;
             this.lyricsContent.currentTime = Math.max(0, this.getCurrentProgress() / 1000);
@@ -5419,6 +5447,14 @@ class SpotifyLyricsPlayer {
             indicator.innerHTML = '🎵 同步歌詞';
             this.lyricsContent.insertBefore(indicator, this.lyricsContent.firstChild);
         }
+
+        // 新歌詞：重建行/字快取，停掉舊彈簧，下一幀高亮會重新套距離樣式並滾動
+        this._cancelSpringScroll();
+        this._buildLyricLineCache();
+        this._highlightedIndex = -999;
+        this._appliedStyleRange = null;
+        this._expectedScrollTop = this.lyricsContent.scrollTop;
+        this._syncLyricScrollPad();
     }
 
     updateLyricsHighlight(currentTime) {
@@ -5504,89 +5540,366 @@ class SpotifyLyricsPlayer {
             }
         }
 
-        // 移除所有状态类 (三态模型: waiting/active/passed)
-        const lyricsLines = this.lyricsContent.querySelectorAll('.lyrics-line');
-        lyricsLines.forEach(line => {
-            line.classList.remove('current', 'upcoming', 'past', 'waiting', 'active', 'passed', 'interlude');
-        });
+        // 以下只做有變化的 DOM 更新：行元素與逐字 span 都走快取，
+        // 每幀不再 querySelectorAll 全行（舊版每幀掃全部行移除 class）。
+        if (!this._ensureLyricLineCache()) return;
+        const params = this._getLyricAnimParams();
+        const indexChanged = this.currentLyricIndex !== this._highlightedIndex;
+        const prevIndex = this._highlightedIndex;
 
-        // 应用三态模型 (inspired by folia-major)
-        if (this.currentLyricIndex >= 0 && this.currentLyricIndex < this.lyrics.length) {
-            const currentLine = this.lyricsContent.querySelector(`[data-index="${this.currentLyricIndex}"]`);
+        if (indexChanged) {
+            this._highlightedIndex = this.currentLyricIndex;
+
+            // 上一行收尾：移除目前句 class；逐字依方向定格（往前=已唱、往回=未唱）
+            // prevIndex 無效（重置/換參數後）時掃一次全行清 class，這是低頻路徑
+            if (prevIndex < 0 || prevIndex >= this._lyricLineCache.length) {
+                this._lyricLineCache.forEach(line => {
+                    line.el.classList.remove('current', 'active', 'interlude');
+                });
+            }
+            const prevLine = this._lyricLineCache[prevIndex];
+            if (prevLine) {
+                prevLine.el.classList.remove('current', 'active', 'interlude');
+                const movingForward = this.currentLyricIndex > prevIndex;
+                prevLine.words.forEach(word => {
+                    this._setWordState(word, movingForward ? 'passed' : 'waiting', movingForward ? 1 : 0, params, 0);
+                });
+            }
+
+            const currentLine = this._lyricLineCache[this.currentLyricIndex];
             if (currentLine) {
-                // 检查是否为间奏行
                 const lineData = this.lyrics[this.currentLyricIndex];
                 if (lineData && lineData.isInterlude) {
-                    currentLine.classList.add('interlude', 'active');
+                    currentLine.el.classList.add('interlude', 'active');
                 } else {
-                    currentLine.classList.add('current', 'active');
-                }
-
-                // 逐字歌词高亮与填充逻辑 (三态模型)
-                const words = currentLine.querySelectorAll('.lyric-word');
-                if (words.length > 0) {
-                    words.forEach((word, wordIndex) => {
-                        const wordTime = parseInt(word.dataset.time);
-                        const duration = parseInt(word.dataset.duration) || 0;
-                        const wordEndTime = wordTime + duration;
-
-                        // 三态判定: waiting / active / passed
-                        if (currentTime >= wordEndTime && duration > 0) {
-                            // 已播放完成
-                            word.classList.remove('waiting', 'active');
-                            word.classList.add('passed', 'finished');
-                            word.style.setProperty('--word-progress', '100%');
-                        } else if (currentTime >= wordTime) {
-                            // 当前激活
-                            word.classList.remove('waiting', 'passed', 'finished');
-                            word.classList.add('active');
-
-                            // 计算填充百分比
-                            if (duration > 0) {
-                                const elapsed = currentTime - wordTime;
-                                const percentage = Math.min(100, Math.max(0, (elapsed / duration) * 100));
-                                word.style.setProperty('--word-progress', `${percentage}%`);
-                            } else {
-                                word.style.setProperty('--word-progress', '100%');
-                            }
-                        } else {
-                            // 未播放
-                            word.classList.remove('active', 'passed', 'finished');
-                            word.classList.add('waiting');
-                            word.style.setProperty('--word-progress', '0%');
-                        }
-                    });
-                }
-
-                // 不对非当前行添加 waiting/passed 类，保持原有样式
-                // 三态模型仅应用于当前行的逐字歌词
-
-                if (this.autoScroll && this.currentLyricIndex !== this._lastScrolledIndex) {
-                    // 只有當歌詞行真正改變時才滾動，避免重複滾動導致跳動
-                    this._lastScrolledIndex = this.currentLyricIndex;
-
-                    // 清除之前的滾動定時器
-                    if (this._scrollTimeout) {
-                        clearTimeout(this._scrollTimeout);
-                    }
-
-                    // 使用防抖延遲滾動，避免頻繁滾動導致的抖動
-                    this._scrollTimeout = setTimeout(() => {
-                        try {
-                            if (currentLine && this.lyricsContent.contains(currentLine)) {
-                                currentLine.scrollIntoView({
-                                    behavior: 'smooth',
-                                    block: 'center',
-                                    inline: 'nearest'
-                                });
-                            }
-                        } catch (e) {
-                            // 忽略滾動錯誤
-                        }
-                        this._scrollTimeout = null;
-                    }, 50); // 50ms 防抖延遲
+                    currentLine.el.classList.add('current', 'active');
                 }
             }
+
+            // 遠近模糊/透明度/縮放：只在換行（或參數改變）時重算
+            this._applyDistanceStyles(this.currentLyricIndex, params);
+
+            // 彈簧滾動到目前句；手動滾動後的暫停期間不搶回，
+            // 等下一行且暫停結束才恢復。autoScroll 關閉時完全不滾。
+            if (this.autoScroll && currentLine && Date.now() >= this._manualScrollUntil) {
+                this._lastScrolledIndex = this.currentLyricIndex;
+                this._springScrollToLine(this.currentLyricIndex, params);
+            }
+        }
+
+        // 逐字填色：每幀只更新目前句的字，且只寫有變化的值
+        const currentLine = this._lyricLineCache[this.currentLyricIndex];
+        if (currentLine && currentLine.words.length > 0 && Number.isFinite(currentTime)) {
+            currentLine.words.forEach(word => {
+                const progress = window.LyricAnimation
+                    ? window.LyricAnimation.wordProgress(currentTime, word.time, word.duration)
+                    : (currentTime >= word.time + word.duration && word.duration > 0 ? 1
+                        : currentTime >= word.time ? 0.5 : 0);
+                let state;
+                if (currentTime >= word.time + word.duration && word.duration > 0) {
+                    state = 'passed';
+                } else if (currentTime >= word.time) {
+                    state = 'active';
+                } else {
+                    state = 'waiting';
+                }
+                const glow = state === 'active' && window.LyricAnimation
+                    ? window.LyricAnimation.longNoteGlow(word.duration, currentTime - word.time)
+                    : 0;
+                this._setWordState(word, state, progress, params, glow);
+            });
+        }
+    }
+
+    // ---- 歌詞動畫（逐字填色＋彈簧滾動＋遠近模糊）----
+    // 數學在 public/js/modules/lyric-animation.js（純函數、可單元測試），
+    // 這裡只負責快取、事件與把數值套到 DOM。
+
+    _initLyricAnimation() {
+        if (this._lyricFxInitialized || !this.lyricsContent) return;
+        this._lyricFxInitialized = true;
+
+        const noteManual = () => this._noteManualLyricScroll();
+        // 滾輪/觸控滑動是明確的手動滾動；passive 不擋原生滾動
+        this.lyricsContent.addEventListener('wheel', noteManual, { passive: true });
+        this.lyricsContent.addEventListener('touchmove', noteManual, { passive: true });
+        // 拖捲軸等沒有 wheel/touch 的情況：scrollTop 與程式設定值明顯不符即視為手動
+        this.lyricsContent.addEventListener('scroll', () => {
+            if (this._expectedScrollTop === null) return;
+            if (Math.abs(this.lyricsContent.scrollTop - this._expectedScrollTop) > 3) {
+                this._noteManualLyricScroll();
+            }
+        }, { passive: true });
+
+        let resizeQueued = false;
+        const onResize = () => {
+            if (resizeQueued) return;
+            resizeQueued = true;
+            requestAnimationFrame(() => {
+                resizeQueued = false;
+                this._syncLyricScrollPad();
+                // 尺寸變了：距離樣式參數不變，但目前句錨點要重新對齊
+                if (this.autoScroll && this._lyricLineCache &&
+                    this.currentLyricIndex >= 0 && Date.now() >= this._manualScrollUntil) {
+                    this._springScrollToLine(this.currentLyricIndex, this._getLyricAnimParams());
+                }
+            });
+        };
+        window.addEventListener('resize', onResize);
+        if (typeof ResizeObserver !== 'undefined') {
+            // 容器尺寸因版面切換（非視窗 resize）改變時也要失效
+            new ResizeObserver(onResize).observe(this.lyricsContent);
+        }
+    }
+
+    _noteManualLyricScroll() {
+        const params = this._getLyricAnimParams();
+        this._manualScrollUntil = Date.now() + params.manualPauseMs;
+        this._cancelSpringScroll();
+        // 以使用者目前位置為基準，之後的 scroll 事件才分得出是不是又手動滾了
+        this._expectedScrollTop = this.lyricsContent ? this.lyricsContent.scrollTop : null;
+    }
+
+    _getLyricAnimParams() {
+        const root = document.documentElement;
+        const mode = root.dataset.lyricAnimation || 'fade';
+        const intensity = root.dataset.animationIntensity || 'normal';
+        const key = `${mode}/${intensity}`;
+        if (key !== this._lyricAnimParamsKey || !this._lyricAnimParams) {
+            this._lyricAnimParamsKey = key;
+            this._lyricAnimParams = window.LyricAnimation
+                ? window.LyricAnimation.animationParams(mode, intensity)
+                : { stiffness: 95, damping: 17.5, maxBlur: 0, minOpacity: 1, minScale: 1,
+                    activeScale: 1, shiftX: 0, wordLift: 0, wordScale: 1, softEdge: 0,
+                    anchorRatio: 0.42, transitionMs: 0, manualPauseMs: 4000, visibleRadius: 10 };
+            // 參數改變（換主題）後，距離樣式要在下一幀重套
+            this._appliedStyleRange = null;
+            if (this.lyricsContent) {
+                this.lyricsContent.style.setProperty('--lyric-transition-ms', `${this._lyricAnimParams.transitionMs}ms`);
+                this.lyricsContent.style.setProperty('--word-lift', `${this._lyricAnimParams.wordLift}px`);
+                this.lyricsContent.style.setProperty('--word-scale', String(this._lyricAnimParams.wordScale));
+            }
+            if (this._highlightedIndex >= 0) this._highlightedIndex = -999;
+        }
+        return this._lyricAnimParams;
+    }
+
+    _buildLyricLineCache() {
+        if (!this.lyricsContent) { this._lyricLineCache = null; return; }
+        const lineEls = this.lyricsContent.querySelectorAll('.lyrics-line');
+        this._lyricLineCache = Array.from(lineEls).map(el => {
+            const wordEls = Array.from(el.querySelectorAll('.lyric-word'));
+            const words = wordEls.map((wordEl, i) => {
+                const time = parseInt(wordEl.dataset.time, 10) || 0;
+                let duration = parseInt(wordEl.dataset.duration, 10) || 0;
+                // 部分來源不給逐字 duration：用下一字的開始時間推估，
+                // 否則整行字會同時停在 active 填滿狀態。
+                if (duration <= 0 && wordEls[i + 1]) {
+                    const nextTime = parseInt(wordEls[i + 1].dataset.time, 10);
+                    if (Number.isFinite(nextTime) && nextTime > time) duration = nextTime - time;
+                }
+                if (duration >= 800) wordEl.classList.add('long-note');
+                return { el: wordEl, time, duration, state: '', bucket: -1, glowBucket: -1 };
+            });
+            return { el, words };
+        });
+        this.lyricsContent.dataset.lyricFx = 'on';
+    }
+
+    _ensureLyricLineCache() {
+        const cache = this._lyricLineCache;
+        if (cache && cache.length > 0 && cache[0].el.isConnected) {
+            return true;
+        }
+        // DOM 被其他流程換掉（或尚未建快取）時重建一次
+        if (!this.lyricsContent || this.lyricsContent.matches('braccato-lyrics')) return false;
+        if (!this.lyricsContent.querySelector('.lyrics-line')) return false;
+        this._buildLyricLineCache();
+        this._highlightedIndex = -999;
+        this._appliedStyleRange = null;
+        return this._lyricLineCache.length > 0;
+    }
+
+    // 單一逐字的三態與填色；progress 量化到 0.5% 才寫 DOM，避免每幀無謂重繪
+    _setWordState(word, state, progress, params, glow) {
+        const bucket = Math.round(progress * 200);
+        const glowBucket = Math.round((glow || 0) * 50);
+        if (word.state === state && word.bucket === bucket && word.glowBucket === glowBucket) return;
+        const stateChanged = word.state !== state;
+        word.state = state;
+        word.bucket = bucket;
+        word.glowBucket = glowBucket;
+
+        if (stateChanged) {
+            word.el.classList.remove('waiting', 'active', 'passed', 'finished');
+            word.el.classList.add(state);
+            if (state === 'passed') word.el.classList.add('finished');
+        }
+
+        const stops = window.LyricAnimation
+            ? window.LyricAnimation.gradientStops(progress, params.softEdge)
+            : { fill: progress * 100, fade: progress * 100 };
+        word.el.style.setProperty('--word-progress', `${(progress * 100).toFixed(1)}%`);
+        word.el.style.setProperty('--word-fill', `${stops.fill.toFixed(1)}%`);
+        word.el.style.setProperty('--word-fade', `${stops.fade.toFixed(1)}%`);
+        word.el.style.setProperty('--word-glow', (glowBucket / 50).toFixed(2));
+    }
+
+    // 遠近樣式：只對目前句 ±visibleRadius 行套 filter/transform（避免全行建圖層），
+    // 範圍外的行只留封頂透明度；離開範圍的行清掉 filter/transform。
+    _applyDistanceStyles(currentIndex, params) {
+        const cache = this._lyricLineCache;
+        if (!cache || !window.LyricAnimation) return;
+        const radius = params.visibleRadius;
+        const from = Math.max(0, currentIndex - radius);
+        const to = Math.min(cache.length - 1, currentIndex + radius);
+        const prev = this._appliedStyleRange;
+
+        if (prev) {
+            for (let i = prev.from; i <= prev.to; i++) {
+                if (i >= from && i <= to) continue;
+                const el = cache[i].el;
+                el.style.removeProperty('--line-filter');
+                el.style.removeProperty('--line-scale');
+                el.style.removeProperty('--line-shift-x');
+                el.style.setProperty('--line-opacity', String(params.minOpacity));
+            }
+        }
+        for (let i = from; i <= to; i++) {
+            const style = window.LyricAnimation.distanceStyle(i - currentIndex, params);
+            const el = cache[i].el;
+            el.style.setProperty('--line-opacity', style.opacity.toFixed(3));
+            el.style.setProperty('--line-scale', style.scale.toFixed(4));
+            el.style.setProperty('--line-shift-x', `${style.shiftX}px`);
+            if (style.blur > 0.05) {
+                el.style.setProperty('--line-filter', `blur(${style.blur.toFixed(2)}px)`);
+            } else {
+                el.style.removeProperty('--line-filter');
+            }
+        }
+        this._appliedStyleRange = { from, to };
+    }
+
+    // 找出真正可捲動的容器：桌機是 lyricsContent 本身（overflow hidden 仍可程式捲動），
+    // 手機版 lyricsContent 高度自適應時改找可捲動祖先，最後退回文件捲動。
+    _findLyricScrollContainer() {
+        const el = this.lyricsContent;
+        if (!el) return null;
+        if (el.scrollHeight > el.clientHeight + 4) return el;
+        let node = el.parentElement;
+        while (node && node !== document.body) {
+            const overflowY = window.getComputedStyle(node).overflowY;
+            if ((overflowY === 'auto' || overflowY === 'scroll') &&
+                node.scrollHeight > node.clientHeight + 4) {
+                return node;
+            }
+            node = node.parentElement;
+        }
+        return document.scrollingElement || document.documentElement;
+    }
+
+    // 讓第一/最後一行也能停到錨點高度：容器上下加錨點比例的留白。
+    // 只有 lyricsContent 本身是捲動容器時才加（手機版整頁捲動不加，避免大片空白）。
+    _syncLyricScrollPad() {
+        const el = this.lyricsContent;
+        if (!el || el.matches('braccato-lyrics')) return;
+        const params = this._getLyricAnimParams();
+        const isOwnContainer = el.scrollHeight > el.clientHeight + 4;
+        if (isOwnContainer && el.clientHeight > 0) {
+            el.style.setProperty('--lyrics-anchor-pad', `${Math.round(el.clientHeight * params.anchorRatio)}px`);
+        } else {
+            el.style.removeProperty('--lyrics-anchor-pad');
+        }
+    }
+
+    _springScrollToLine(index, params) {
+        const cache = this._lyricLineCache;
+        const line = cache && cache[index];
+        if (!line || !this.lyricsContent) return;
+        this._syncLyricScrollPad();
+        const container = this._findLyricScrollContainer();
+        if (!container) return;
+
+        // 位置只在換行時讀一次（不進 rAF 迴圈）；class 已套用，版面是最終狀態
+        const lineRect = line.el.getBoundingClientRect();
+        const isDocument = container === document.scrollingElement ||
+            container === document.documentElement || container === document.body;
+        let lineTop;
+        let containerHeight;
+        let scrollHeight;
+        if (isDocument) {
+            lineTop = lineRect.top + window.scrollY;
+            containerHeight = window.innerHeight;
+            scrollHeight = container.scrollHeight;
+        } else {
+            const containerRect = container.getBoundingClientRect();
+            lineTop = lineRect.top - containerRect.top + container.scrollTop;
+            containerHeight = container.clientHeight;
+            scrollHeight = container.scrollHeight;
+        }
+        const target = window.LyricAnimation
+            ? window.LyricAnimation.scrollTargetForLine({
+                lineTop, lineHeight: lineRect.height, containerHeight, scrollHeight,
+                anchorRatio: params.anchorRatio
+            })
+            : Math.max(0, lineTop - containerHeight * params.anchorRatio);
+
+        const reducedMotion = window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion || !window.LyricAnimation) {
+            this._cancelSpringScroll();
+            container.scrollTop = target;
+            if (container === this.lyricsContent) this._expectedScrollTop = target;
+            return;
+        }
+
+        const existing = this._springScroll;
+        if (existing && existing.container === container) {
+            // 連續換行：只換目標、保留速度，滾動不抖動
+            existing.target = target;
+            existing.params = params;
+            return;
+        }
+        this._cancelSpringScroll();
+        const spring = {
+            container, target, params,
+            x: container.scrollTop, v: 0,
+            rafId: null, lastTs: null
+        };
+        this._springScroll = spring;
+
+        const step = (ts) => {
+            if (this._springScroll !== spring) return;
+            const dt = spring.lastTs === null ? 1 / 60 : (ts - spring.lastTs) / 1000;
+            spring.lastTs = ts;
+            const next = window.LyricAnimation.springStep(
+                { x: spring.x, v: spring.v }, spring.target, dt, spring.params);
+            spring.x = next.x;
+            spring.v = next.v;
+
+            if (window.LyricAnimation.isSpringSettled(spring, spring.target)) {
+                spring.x = spring.target;
+                spring.v = 0;
+                container.scrollTop = spring.x;
+                if (container === this.lyricsContent) this._expectedScrollTop = spring.x;
+                this._springScroll = null;
+                return;
+            }
+            container.scrollTop = spring.x;
+            if (container === this.lyricsContent) this._expectedScrollTop = spring.x;
+            spring.rafId = requestAnimationFrame(step);
+        };
+        spring.rafId = requestAnimationFrame(step);
+    }
+
+    _cancelSpringScroll() {
+        if (this._springScroll && this._springScroll.rafId) {
+            cancelAnimationFrame(this._springScroll.rafId);
+        }
+        this._springScroll = null;
+        if (this._scrollTimeout) {
+            clearTimeout(this._scrollTimeout);
+            this._scrollTimeout = null;
         }
     }
 
@@ -5608,6 +5921,13 @@ class SpotifyLyricsPlayer {
 
         if (fontSizeMap[this.fontSize]) {
             this.lyricsContent.style.fontSize = fontSizeMap[this.fontSize];
+        }
+
+        // 字體大小改變行高：錨點留白與目前句位置重新對齊
+        this._syncLyricScrollPad();
+        if (this.autoScroll && this._lyricLineCache && this.currentLyricIndex >= 0 &&
+            Date.now() >= this._manualScrollUntil) {
+            this._springScrollToLine(this.currentLyricIndex, this._getLyricAnimParams());
         }
     }
 
