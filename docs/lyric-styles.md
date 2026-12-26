@@ -246,7 +246,10 @@ Folia 為 AGPL-3.0 專案。本專案**只參考「歌詞可以有多種舞台�
   不使用瀏覽器 Fullscreen API，純版面全螢幕（`100dvh`）。
 - 版面（原創 CSS，只參考截圖的版面概念）：舞台吃滿 viewport，
   目前句大字置中（字級 `clamp` 隨 viewport 放大、長句沿用
-  `--stage-font-scale` 自動縮）、前後句小字、翻譯行；背景為專輯
+  `--stage-font-scale` 自動縮）、翻譯行小字在目前句下方；
+  **全螢幕不顯示上下句**（`prev/next/prev2/next2` 一律
+  `display:none !important`，含群唱 chorus 外聲部；非全螢幕
+  上下句照舊）；背景為專輯
   封面雙層交叉淡化＋模糊（52px）＋暗化鋪滿，換歌由
   `updateTrackInfo` 與封面 `src` MutationObserver 同步，無封面
   退回主題漸層（`cssUrlValue` 只接受 http(s)/data:image/blob/
@@ -255,9 +258,12 @@ Folia 為 AGPL-3.0 專案。本專案**只參考「歌詞可以有多種舞台�
   改亮字保對比，紙感/錶盤固定淺底樣式維持深墨字，時計盤外
   前後句改亮字，終端機改深底。22 種舞台樣式皆適用，手機直向
   字級/間距另有收斂，橫向矮螢幕字級跟高度走。
-- music-card 變底部置中藥丸控制條：小封面（52px，手機 46px）、
+- music-card 變底部置中藥丸控制條：小封面（48px，手機 46px）、
   歌名/歌手（單行省略）、播放控制、進度條＋時間；額外控制/
-  音量/統計/專輯名收起。保留各樣式 music-card 配色變體（背景/
+  音量/統計/專輯名收起（白名單選擇器只留封面/曲名/控制/進度
+  四個直接子元素，未來新增子元素自動隱藏）。藥丸高度封頂
+  `max-height:120px`（桌面與手機相同），且必須重置基礎
+  `.music-card` 的 sticky `top:0`（見下方直卡修復節）。保留各樣式 music-card 配色變體（背景/
   按鈕/字體），只覆蓋形狀/尺寸/排版，透明變體墊毛玻璃底。
   窄螢幕（≤560px）藥丸只留上一首/播放/下一首。
 - 入口與退出：右下浮動按鈕組（主題/樣式/退出，手機移到藥丸
@@ -296,3 +302,32 @@ Folia 為 AGPL-3.0 專案。本專案**只參考「歌詞可以有多種舞台�
     藥丸縮小為 `min(560px, calc(100vw - 32px))` 置中浮在
     底部，手機同樣置中、藥丸不溢出。
 - SW 快取版號 `static-v13`。未動 `lyrics/` 後端。
+
+## 全螢幕藥丸直卡＋上下句修復（2026-12-26 實測截圖）
+
+- 根因：基礎 `.music-card`（styles.css 約 386 行）是
+  `position:sticky; top:0`；全螢幕規則改 `position:fixed` 並設
+  `bottom`，卻沒重置 `top`，`top:0`＋`bottom:16px` 同時生效把
+  藥丸拉伸到近全 viewport 高，grid 預設 stretch 再把多餘高度
+  分給 auto rows——封面/控制在上、進度條在下、中間大片空白的
+  巨大直卡。
+- 修法（全部掛 `html[data-lyric-fullscreen="on"]`，非全螢幕
+  零退步）：
+  - 藥丸明確 `top:auto; right:auto; height:auto;
+    max-height:120px`（手機 media query 同樣封頂），
+    `align-content:center; grid-template-rows:auto auto`；
+    子元素一併封頂並以 `!important` 壓制特異性較高的非 classic
+    護欄/變體漏入（封面 `width:min(100%,52vw,210px)`＋
+    margin、按鈕 min-height 40/48px、變體播放鈕高 48–58px、
+    tuning/cloud-steps 的 player-controls padding/border）。
+  - 藥丸改白名單隱藏：
+    `.music-card > :not(.album-art):not(.track-info):not(.player-controls):not(.progress-container)`
+    一律 `display:none !important`，涵蓋 extra-controls/volume/
+    live-stats/next-track 及未來新增子元素；track-info 內的
+    專輯名/裝置資訊維持逐項隱藏。
+  - 全螢幕不顯示上下句：`lyric-stage-prev/next/prev2/next2`
+    `display:none !important`（含 chorus 群唱外聲部）；目前句
+    正中間、翻譯行保留在其下方小字，非全螢幕維持原樣。
+  - CSS 審計測試 `test/fullscreen-stage-css.test.js` 讀
+    styles.css 斷言 top:auto/max-height/白名單/上下句隱藏。
+- SW 快取版號 `static-v14`。未動 `lyrics/` 後端。

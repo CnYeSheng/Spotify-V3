@@ -9334,9 +9334,9 @@ html[data-lyric-fullscreen="on"] .lyrics-controls > *:not(.theme-system-panel):n
 
 /* ---- 舞台本體：吃滿 viewport，歌詞水平＋垂直置中於正中間 ----
    上下 padding 對稱（不為底部藥丸預留空間，藥丸是浮在底部的
-   overlay），flex 置中後目前句落在 viewport 中央、前後句小字
-   分列上下；長歌詞靠 --stage-font-scale 縮字＋目前句寬高上限
-   避免與藥丸重疊。 */
+   overlay），flex 置中後目前句落在 viewport 中央、翻譯行小字
+   在其下方（全螢幕不顯示上下句，見下方隱藏規則）；長歌詞靠
+   --stage-font-scale 縮字＋目前句寬高上限避免與藥丸重疊。 */
 html[data-lyric-fullscreen="on"] .lyric-stage {
     position: absolute;
     inset: 0;
@@ -9378,6 +9378,16 @@ html[data-lyric-fullscreen="on"] .lyric-stage-translation {
 html[data-lyric-fullscreen="on"] .lyric-stage-prev2,
 html[data-lyric-fullscreen="on"] .lyric-stage-next2 {
     font-size: clamp(13px, 1.9vw, 19px);
+}
+/* 全螢幕不顯示上下句（含群唱 chorus 的外聲部 prev2/next2）：
+   只留目前句正中間＋下方翻譯小字；!important 蓋過各樣式對
+   prev/next 的 display（如 chorus 的 -webkit-box）。
+   非全螢幕完全不受影響，上下句照舊。 */
+html[data-lyric-fullscreen="on"] .lyric-stage-prev,
+html[data-lyric-fullscreen="on"] .lyric-stage-next,
+html[data-lyric-fullscreen="on"] .lyric-stage-prev2,
+html[data-lyric-fullscreen="on"] .lyric-stage-next2 {
+    display: none !important;
 }
 
 /* ---- 封面模糊背景：雙層交叉淡化＋暗化；無封面退回主題漸層 ---- */
@@ -9528,8 +9538,19 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="confide"] .lyric-stage
 /* ---- music-card 變底部置中藥丸控制條（保留各樣式配色變體） ---- */
 html[data-lyric-fullscreen="on"] .music-card {
     position: fixed;
+    /* 基礎 .music-card 是 position:sticky; top:0，改 fixed 後若不
+       重置 top，top:0＋bottom 同時生效會把藥丸拉伸到近全
+       viewport 高（巨大直卡）；right/height 一併重置，高度封頂
+       120px，grid 多餘高度置中分配而非 stretch 拉開列距。 */
+    top: auto;
+    right: auto;
     left: 50%;
     bottom: calc(16px + env(safe-area-inset-bottom));
+    height: auto;
+    min-height: 0;
+    max-height: 120px;
+    margin: 0;
+    overflow: hidden;
     transform: translateX(-50%);
     z-index: 20;
     display: grid !important;
@@ -9537,12 +9558,14 @@ html[data-lyric-fullscreen="on"] .music-card {
     grid-template-areas:
         "art info controls"
         "progress progress progress";
+    grid-template-rows: auto auto;
+    align-content: center;
     align-items: center;
     column-gap: 14px;
     row-gap: 8px;
     width: min(560px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
-    padding: 10px 16px;
+    padding: 10px 16px !important;
     border-radius: 30px;
     /* 透明/半透明變體墊一層毛玻璃底，封面之上仍可讀；
        不透明變體的背景圖蓋在這層顏色之上，配色不變 */
@@ -9554,11 +9577,15 @@ html[data-lyric-fullscreen="on"] .music-card {
 }
 html[data-lyric-fullscreen="on"] .music-card .album-art {
     grid-area: art;
-    width: 48px;
-    height: 48px;
-    max-width: 48px;
+    /* !important：非 classic 護欄 width:min(100%,52vw,210px) 與
+       margin-bottom 特異性較高，不壓制封面會在藥丸內放大 */
+    width: 48px !important;
+    height: 48px !important;
+    min-height: 0 !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
     aspect-ratio: 1;
-    margin: 0;
+    margin: 0 !important;
     transform: none;
     -webkit-box-reflect: none;
     flex: none;
@@ -9566,8 +9593,11 @@ html[data-lyric-fullscreen="on"] .music-card .album-art {
 html[data-lyric-fullscreen="on"] .music-card .track-info {
     grid-area: info;
     min-width: 0;
-    margin: 0;
-    padding-left: 0;
+    min-height: 0;
+    max-height: 48px;
+    overflow: hidden;
+    margin: 0 !important;
+    padding: 0;
     text-align: left;
 }
 html[data-lyric-fullscreen="on"] .music-card .track-info h2 {
@@ -9586,6 +9616,12 @@ html[data-lyric-fullscreen="on"] .music-card .track-info p {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+/* 白名單：藥丸只留封面/曲名歌手/播放控制/進度，其餘直接子元素
+   （extra-controls、volume、live-stats、next-track 及未來新增者）
+   一律隱藏，不靠逐項列舉 */
+html[data-lyric-fullscreen="on"] .music-card > :not(.album-art):not(.track-info):not(.player-controls):not(.progress-container) {
+    display: none !important;
+}
 html[data-lyric-fullscreen="on"] .music-card #album-name,
 html[data-lyric-fullscreen="on"] .music-card .device-info,
 html[data-lyric-fullscreen="on"] .music-card .extra-controls,
@@ -9601,25 +9637,39 @@ html[data-lyric-fullscreen="on"] .music-card .player-controls {
     align-items: center;
     justify-content: flex-end;
     gap: 4px;
-    margin: 0;
+    /* 重置變體漏入的 padding/border（tuning 上下 12px＋框線、
+       cloud-steps padding-top）與護欄 margin-top，避免撐高藥丸 */
+    margin: 0 !important;
+    padding: 0;
+    border: 0;
+    min-height: 0;
+    max-height: 48px;
 }
 html[data-lyric-fullscreen="on"] .music-card .control-btn {
     width: 38px;
-    height: 38px;
+    /* !important：護欄 min-height:40px、變體 play 高 48–58px
+       特異性較高或同級，不壓制會撐高藥丸第一列 */
+    height: 38px !important;
     min-width: 38px;
-    min-height: 38px;
+    min-height: 38px !important;
+    max-height: 38px !important;
     flex: none;
 }
 html[data-lyric-fullscreen="on"] .music-card .control-btn.play-pause {
     width: 46px;
-    height: 46px;
+    height: 46px !important;
     min-width: 46px;
-    min-height: 46px;
+    min-height: 46px !important;
+    max-height: 46px !important;
 }
 html[data-lyric-fullscreen="on"] .music-card .progress-container {
     grid-area: progress;
-    margin: 0;
+    margin: 0 !important;
+    padding: 0;
     min-width: 0;
+    min-height: 0;
+    max-height: 34px;
+    overflow: hidden;
 }
 html[data-lyric-fullscreen="on"] .music-card .progress-bar {
     margin-bottom: 3px;
@@ -9701,15 +9751,18 @@ html[data-lyric-fullscreen="on"] .lyric-style-panel {
         grid-template-columns: auto minmax(0, 1fr) auto;
         width: min(560px, calc(100vw - 24px));
         max-width: calc(100vw - 24px);
+        /* 手機同樣封頂，不溢出、不變直卡（top:auto 由桌面規則繼承） */
+        max-height: 120px;
         bottom: calc(12px + env(safe-area-inset-bottom));
-        padding: 10px 14px;
+        padding: 10px 14px !important;
         border-radius: 28px;
         column-gap: 10px;
     }
     html[data-lyric-fullscreen="on"] .music-card .album-art {
-        width: 46px;
-        height: 46px;
-        max-width: 46px;
+        width: 46px !important;
+        height: 46px !important;
+        max-width: 46px !important;
+        max-height: 46px !important;
     }
     html[data-lyric-fullscreen="on"] .stage-fab-group {
         flex-direction: row;
