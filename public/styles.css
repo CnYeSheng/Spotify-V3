@@ -23324,3 +23324,160 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="chorus"] .lyric-stage-
 .lyric-stage.stage-reduced-motion[data-style="tuning"] .lyric-stage-backdrop::before {
     animation: none !important;
 }
+
+/* ============================================================
+   Folia 內建背景模式移植層（AGPL-3.0，見 NOTICE）
+   來源：Folia src/components/visualizer/backgrounds/<mode>/
+   優先序：#folia-background-layer 固定整頁、插在主題背景層之後
+   （同 z-index 後者覆蓋）→ 選 Folia 模式時覆蓋主題背景
+   （純色/漸層/封面模糊/圖片）；全螢幕舞台封面背景在 Folia 模式
+   時隱藏（封面改由模式使用）；歌詞樣式布景仍疊在其上。
+   mode=theme（預設）時本層 hidden，既有外觀不變。
+   ============================================================ */
+#folia-background-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+#folia-background-layer[hidden] { display: none; }
+#folia-background-layer > * { position: absolute; inset: 0; }
+html:not([data-background-mode="theme"]) .lyric-stage-cover { display: none !important; }
+
+/* common 通用（GeometricBackground.css 移植：drift/pulse/rise 迴圈） */
+.folia-bg-fluid-canvas,
+.folia-bg-monet-canvas,
+.folia-bg-nomand-canvas,
+.folia-bg-latent-canvas,
+.folia-bg-sora-canvas { width: 100%; height: 100%; display: block; }
+.folia-bg-monet-canvas { object-fit: cover; }
+.folia-bg-common-base { transition: opacity 1s ease, background-color 1s ease; }
+.folia-bg-geometric { overflow: hidden; --geometric-scale: 1; }
+.geometric-drift {
+    position: absolute;
+    animation-name: geometric-drift;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-fill-mode: backwards;
+}
+.geometric-face {
+    width: 100%; height: 100%;
+    transform: scale(var(--geometric-scale, 1));
+    transition: background-color 1s ease, border-color 1s ease, opacity 1s ease;
+}
+.geometric-rise {
+    position: absolute;
+    border-radius: 50%;
+    animation-name: geometric-rise;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-fill-mode: backwards;
+    transition: background-color 1s ease;
+}
+@keyframes geometric-drift {
+    0% { transform: translate(calc(-15px * var(--geometric-dir)), calc(30px * var(--geometric-dir))) rotate(var(--geometric-rotate)); }
+    50% { transform: translate(calc(15px * var(--geometric-dir)), calc(-30px * var(--geometric-dir))) rotate(calc(var(--geometric-rotate) + 180deg)); }
+    100% { transform: translate(calc(-15px * var(--geometric-dir)), calc(30px * var(--geometric-dir))) rotate(calc(var(--geometric-rotate) + 360deg)); }
+}
+@keyframes geometric-rise {
+    0% { transform: translateY(0); opacity: 0; }
+    50% { opacity: var(--geometric-peak); }
+    100% { transform: translateY(-100px); opacity: 0; }
+}
+.geometric-paused .geometric-drift,
+.geometric-paused .geometric-rise { animation-play-state: paused; }
+.folia-bg-vignette { position: absolute; inset: 0; pointer-events: none; }
+
+/* monet 莫奈（MonetBackgroundLayer 半屏 pane 寬度/mask 在 JS 套用） */
+.folia-bg-monet-pane {
+    position: absolute; top: 0; bottom: 0; left: 0;
+    width: 72%; overflow: hidden;
+}
+@media (min-width: 640px) { .folia-bg-monet-pane { width: 68%; } }
+@media (min-width: 1024px) { .folia-bg-monet-pane { width: 60%; } }
+.folia-bg-monet-drift { position: absolute; inset: 0; }
+.folia-bg-monet-wash, .folia-bg-overlay { position: absolute; inset: 0; pointer-events: none; }
+
+/* url 嵌入（UrlBackgroundLayer） */
+.folia-bg-url-host { overflow: hidden; }
+.folia-bg-url-frame { width: 100%; height: 100%; border: 0; display: block; }
+.folia-bg-url-overlay { pointer-events: none; }
+
+/* 背景模式選擇面板（與主題/歌詞樣式面板同層級，互斥開啟） */
+.background-mode-panel {
+    position: fixed;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10002;
+    width: min(560px, calc(100vw - 32px));
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 18px;
+    border: 1px solid var(--border-color, var(--border));
+    border-radius: 16px;
+    background: var(--surface, var(--bg-secondary));
+    color: var(--text);
+    box-shadow: 0 16px 48px var(--shadow-color, rgba(0, 0, 0, 0.45));
+}
+.background-mode-panel[hidden] { display: none; }
+.background-mode-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.background-mode-panel-header h3 { margin: 0; font-size: 1.1rem; }
+.background-mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 10px;
+}
+.background-mode-card {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    padding: 10px; text-align: left;
+    border: 1px solid var(--border-color, var(--border));
+    border-radius: 12px;
+    background: var(--surface-elevated, var(--bg-tertiary));
+    color: var(--text);
+    cursor: pointer;
+}
+.background-mode-card svg { width: 26px; height: 26px; }
+.background-mode-card:hover { border-color: var(--primary); }
+.background-mode-card.is-selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary) inset; }
+.background-mode-card-name { font-weight: 700; font-size: 0.95rem; }
+.background-mode-card-meta { font-size: 0.78rem; color: var(--text-dim, var(--text-secondary)); }
+.background-mode-controls { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.background-mode-hint { margin: 0; font-size: 0.88rem; color: var(--text-dim, var(--text-secondary)); line-height: 1.55; }
+.background-mode-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 0.92rem; cursor: pointer; }
+.background-mode-slider { display: flex; align-items: center; gap: 10px; }
+.background-mode-slider-label { flex: 0 0 7.5em; font-size: 0.9rem; color: var(--text-dim, var(--text-secondary)); }
+.background-mode-slider input[type="range"] { flex: 1; min-width: 0; }
+.background-mode-slider-value { flex: 0 0 3em; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
+.background-mode-cycle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.background-mode-chip {
+    padding: 7px 14px;
+    border: 1px solid var(--border-color, var(--border));
+    border-radius: 999px;
+    background: var(--surface-elevated, var(--bg-tertiary));
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+.background-mode-chip.is-selected { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700; }
+.background-mode-url-list { display: flex; flex-direction: column; gap: 8px; }
+.background-mode-url-row { display: flex; gap: 8px; }
+.background-mode-url-row .background-mode-chip:first-child {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+}
+.background-mode-url-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.background-mode-url-add input {
+    flex: 1 1 160px; min-width: 0; padding: 9px 12px;
+    border: 1px solid var(--border-color, var(--border)); border-radius: 8px;
+    background: var(--surface-elevated, var(--bg-tertiary)); color: var(--text);
+}
+@media (max-width: 767px) {
+    .background-mode-panel { left: 12px; right: 12px; width: auto; max-height: 88vh; }
+    .background-mode-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+    .background-mode-slider-label { flex-basis: 6em; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .geometric-drift, .geometric-rise { animation: none; }
+    .folia-bg-common-base { transition: none; }
+}

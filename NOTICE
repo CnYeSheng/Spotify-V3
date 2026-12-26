@@ -42,6 +42,31 @@ Folia (chthollyphile/folia-major)
   - public/js/modules/lyric-styles.js — style registry concepts and
     ambient particle budgets for the ported styles
   - docs/lyric-styles.md — port notes, differences and limitations
+  Ported files (Folia built-in 6 background modes: common, monet,
+  nomand, latent, url/embed, sora — defaults, layout, color palettes,
+  animation logic and tuning parameters adapted to this project's
+  native DOM/Canvas/WebGL architecture):
+  - public/js/modules/background-modes.js — mode registry, default
+    tunings (src/types.ts), geometric layout distributions, Monet
+    drift track and wash color, Latent audio math and color
+    resolution, Nomand daylight inversion and overscan helpers,
+    embedded-URL normalization (src/utils/urlBackground.ts)
+  - public/js/modules/background-layer.js — renderers and mode
+    picker panel per backgrounds/<mode>/ entry and layer files
+    (common Geometric/Fluid, monet layer + monetBackgroundPaint,
+    nomand layer/ascii, latent layer, url layer, sora starfield
+    shader with photosensitivity-capped blink), mode glyphs from
+    each entry.tsx
+  - public/styles.css — "Folia built-in background modes port layer"
+    (geometric drift/rise keyframes from GeometricBackground.css)
+  - public/script.js / public/index.html — background mode wiring
+    and picker UI
+  Folia's third-party shader dependencies (@paper-design/shaders,
+  twgl.js) and the MIT-licensed livingAscii glyph renderer are NOT
+  included; those effects are re-created with native WebGL/Canvas
+  using Folia's parameters. Folium market background modules (e.g.
+  cover-particle stage background, sonic-topography 3D background)
+  are NOT included and remain under their authors' terms.
   Folia assets (fonts, images, emoji/avatar packs, pixel-font files)
   are NOT included; visuals are re-created with CSS/Canvas.
 

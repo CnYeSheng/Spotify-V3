@@ -1442,3 +1442,129 @@ reduced-motion、光敏安全。SW `static-v36`。
   （--stage-motion/--stage-glow 與粒子預算）、手機降載與
   reduced-motion 全停移植層動畫；原版 tuning 面板參數不另開 UI，
   取原版預設值寫死於 CSS 參數。
+
+## 背景類型盤點與移植（2026-12-27，AGPL-3.0）
+
+查證口徑：讀 Folia 原始碼（chthollyphile/folia-major，AGPL-3.0，
+使用者核准移植）。內建背景模式的權威清單在
+`src/types/visualizerModes.ts` 的 `BUILTIN_VISUALIZER_BACKGROUND_MODES`
+（registry 初始化時與 `backgrounds/*/entry.tsx` glob 結果逐字斷言），
+實作在 `src/components/visualizer/backgrounds/<mode>/`，預設 tuning 在
+`src/types.ts` 的 `DEFAULT_*_BACKGROUND_TUNING`，中文標籤在
+`src/i18n/locales/zh-CN.ts`（背景類型：通用/莫奈/漫遊/隱現/嵌入/空）。
+
+### 八種查證結果
+
+| 類型 | 內建？ | Folia 來源 | 本專案 |
+|---|---|---|---|
+| 通用 common | ✅ 內建（order 10） | backgrounds/common/（GeometricBackground＋FluidBackground） | 已移植 |
+| 莫奈 monet | ✅ 內建（order 20） | backgrounds/monet/＋visualizer/monet/monetBackgroundPaint.ts | 已移植 |
+| 漫遊 nomand（roam） | ✅ 內建（order 30） | backgrounds/nomand/（六種圖片效果） | 已移植 |
+| 隱現 latent | ✅ 內建（order 35，Folia 預設背景） | backgrounds/latent/ | 已移植 |
+| 嵌入 embed | ✅ 內建（order 40，id 為 `url`，標籤 Embed/嵌入） | backgrounds/url/＋utils/urlBackground.ts | 已移植 |
+| 空 sora（empty） | ✅ 內建（order 50，星空＋blank 純色） | backgrounds/sora/ | 已移植 |
+| 粒子 particles（封面粒子舞台背景） | ❌ 非內建 | 原始碼無此背景模式；Folium 模組市場「背景與壁紙」類模組（模組背景經 `folium.registries.backgrounds` 註冊、id 帶 `mod:` 前綴） | 只登記，未複製程式碼 |
+| 音域回響 sonic-topography（音域回響三維背景） | ❌ 非內建 | 同上，市場三維背景模組；原始碼內無 sonic/topography 背景實作 | 只登記，未複製程式碼 |
+
+### 移植內容
+
+- 新模組 `public/js/modules/background-modes.js`（純邏輯：註冊表、
+  Folia 預設 tuning 逐值、設定驗證/localStorage、優先序、效能預算、
+  幾何佈局分布、莫奈漂移軌道與洗色、隱現音訊數學與配色解析、
+  漫遊明暗反色與 overscan、嵌入網址正規化、封面代表色）與
+  `public/js/modules/background-layer.js`（原生 DOM/Canvas/WebGL
+  渲染＋選擇面板），每段附 AGPL 來源標頭；`public/styles.css`
+  移植層（幾何 drift/rise keyframes 照 GeometricBackground.css）、
+  `public/index.html`「背景」按鈕＋面板＋全螢幕 FAB、
+  `public/script.js` 接線。SW `static-v37`。
+- 背景模式與主題、歌詞樣式**分開切換**（獨立面板與 localStorage
+  `background-mode-settings-v1`）；各模式快速控制與滑桿對照原版
+  quick controls / settings card 範圍，含重設。
+- 通用：15 圖形（圓/方/三角/十字，secondary 色、opacity .11–.19、
+  drift 30–60s）＋20 粒子（accent、rise）＋暗角
+  `radial-gradient(circle, transparent 40%, rgba(0,0,0,.6))`；
+  封面取色流體層（320px canvas 烘焙 blur 40×scale1.5＋對角
+  overlay 漸層 .4）與底色 opacity .75 照原版。
+- 莫奈：封面/上傳圖烘焙（模糊、灰階→飽和→洗色 0.55 分界、
+  覆蓋漸層/左光暈/右帷幕/18 條豎紋）、全屏疊色與半屏漸變
+  （72/68/60% 寬＋mask＋可讀性漸層）、240s 噪聲漂移軌道照原版。
+- 漫遊：六效果（像素抖動 Bayer 2/4/8＋色階、紋理玻璃、紙張紋理、
+  半調網點 hex、鏡頭畸變 tan 膨脹＋色散、字符畫 5×7 glyph＋搖曳）
+  與明暗自適應反色、overscan 公式照原版；可讀性覆蓋 .35。
+- 隱現：封面取 6 色（cover-theme/cover-only 配色鏈照原版）、
+  流體網格（distortion .8/swirl .1）＋warp 像素抖動（4x4、soft-light、
+  opacity .55）雙層、速度/扭曲/飽和公式與暫停緩降照原版。
+- 嵌入：網頁清單新增/選取/刪除、網址正規化（補 https、只收
+  http/https）、iframe `sandbox="allow-scripts"`＋pointer-events
+  none＋可讀性漸層、容器有尺寸才建 iframe。
+- 空：150 星點 WebGL shader（hash 佈點、漂移、波浪、accent 10%）
+  與 blank 純色（夜黑/日白）照原版。
+
+### 優先序（與主題背景、全螢幕封面背景）
+
+1. **跟隨主題（預設）**：既有行為不變——主題背景（純色/漸層/
+   專輯封面模糊/自訂圖片）在 `#theme-background-layer`，全螢幕
+   舞台另有雙層封面模糊背景。
+2. **選 Folia 模式**：`#folia-background-layer`（固定整頁、插在
+   主題背景層之後）**覆蓋主題背景**，並**隱藏全螢幕封面背景**
+   （封面改由模式自己使用）；主題顏色仍供各模式配色，換主題即時
+   跟隨。歌詞樣式布景（backdrop）仍疊在背景模式之上，
+   「換景透明背景」開關照舊只控制樣式布景。
+3. **嵌入未選網頁**：退化回主題背景（不留空白），面板提示新增。
+4. **適用範圍**：全螢幕舞台、嵌入列表、經典列表皆適用（整頁
+   固定背景，面板/卡片在其上）；未登入時背景層仍在登入卡之下。
+
+### 效能、安全與退化
+
+- 封頂：隱現 shader ≤1280×720、漫遊 ≤1920×1080、莫奈烘焙
+  1920×1080、空 150 粒子、通用 15 圖形＋20 粒子（皆原版值）；
+  手機降載（像素預算減半級、粒子 90、圖形 9＋12、烘焙 960×540、
+  dpr≤1）；頁面隱藏停 rAF；漫遊靜態效果只重畫一次、字符畫 30fps。
+- reduced-motion：不跑 rAF（隱現/空/字符畫靜態幀、通用圖形靜止、
+  莫奈不漂移）。
+- 光敏安全：空的星點閃爍原版最高約 3.5Hz、振幅 .7，移植改
+  頻率減半、振幅封頂 .45 且最低亮度 .55；節奏脈衝只影響速度/
+  縮放（封頂 1.25）不閃爍亮度；隱現速度 clamp 2（原版）。
+- 跨域退化：封面需讀像素（莫奈洗色、隱現取色、漫遊 texture、
+  字符畫）走 crossOrigin；失敗時莫奈退 CSS filter 近似、隱現退
+  主題色、漫遊退原圖 cover，不留空白也不假裝效果成功。
+
+### 與原版差異及原因
+
+- **預設模式**：Folia 預設隱現；本專案預設「跟隨主題」保留既有
+  使用者外觀，使用者自行切換。
+- **第三方 shader 套件**：漫遊五效果與隱現雙層原版用
+  `@paper-design/shaders`、空用 twgl.js、字符畫用 MIT 授權
+  livingAscii（glyph atlas 線條字搖曳）；本專案不引入套件，
+  以原生 WebGL/Canvas 依相同參數、配色與固定形狀參數重現，
+  逐像素效果與原版 shader 不完全一致（紙張/玻璃/網點為近似）。
+- **音訊反應**：原版通用圖形依頻段縮放、隱現依 audio bands
+  onset 脈衝；Spotify Web Playback SDK 不提供 PCM/頻段，改由
+  歌詞換行 onset 脈衝驅動同一組公式（寬頻能量/脈衝/平滑係數
+  照原版），無歌詞時維持基礎速度。
+- **莫奈烘焙**：原版 worker＋1920×1080＋快取/交叉淡化管線；
+  本專案主執行緒封頂解析度烘焙（手機 960×540），換歌直接重烘，
+  無管線快取；上傳圖縮至最長邊 1280 存 localStorage（原版存
+  IndexedDB 原圖）。
+- **封面取色**：隱現代表色原版 OKLab 分箱＋加權 k-means；
+  本專案 RGB 量化分箱＋人口權重排序近似。
+- **通用圖示槽**：原版至多 6 個圖形換主題 lucide 圖示；本專案
+  主題無圖示清單，圖形一律幾何面（佈局分布照原版，改 seeded
+  RNG 使換歌佈局可重現）。
+- **嵌入清單儲存**：原版 `url_background_list` /
+  `url_background_selected_id` 兩鍵；本專案併入背景設定單鍵。
+- **隱現 dynamicOnlyInPlayer**：本專案只有播放頁，設定保留
+  但不另開 UI（恆為播放頁動態）。
+
+### 非內建登記與原創實作建議
+
+- **粒子（封面粒子舞台背景）**：Folium 市場模組，作者條款自理，
+  不複製。原創實作建議：以封面取色粒子場（Canvas 2D 預算封頂
+  300/手機 140、dpr≤1.5）＋歌詞 onset 漣漪，沿用本專案常駐
+  粒子引擎與 reduced-motion 規則，作為新背景模式 `particles`
+  加入註冊表即可。
+- **音域回響（音域回響三維背景）**：Folium 市場三維模組，不複製。
+  原創實作建議：WebGL 高度場地形（fbm 山脊＋封面色帶、相機緩慢
+  前進、onset 脈衝抬升波峰），像素預算比照隱現 ≤1280×720、
+  手機 854×480，作為新模式 `sonic-topography`；無真實頻譜時
+  以歌詞節奏代替音域資料並在 UI 標明。

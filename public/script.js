@@ -181,6 +181,11 @@ class SpotifyLyricsPlayer {
         this._stageClockTimer = null; // 舞台自驅時鐘（不依賴進度 rAF 迴圈）
         this._stageCoverUrl = null; // 全螢幕封面背景目前 URL（換歌才交叉淡化）
         this._stageCoverLayer = -1; // 目前顯示的封面層索引（雙層交替）
+        // 背景類型狀態（background-modes.js 純邏輯 + background-layer.js 渲染；
+        // 與主題/歌詞樣式分開切換，localStorage 持久化）
+        this._backgroundSettings = null;
+        this._backgroundLayer = null;
+        this._backgroundPanel = null;
         // 舞台 Canvas 粒子引擎狀態（花火＋第八批代碼雨/靜雪/餘燼/粒子歌詞
         // 共用同一張畫布與同一條 rAF，mode 記錄目前是哪種樣式在跑；
         // 其餘樣式完全不跑 rAF）
@@ -5847,6 +5852,121 @@ class SpotifyLyricsPlayer {
         next.classList.add('is-active');
         if (prev && prev !== next) prev.classList.remove('is-active');
         this._stageCoverLayer = nextIndex;
+        if (this._backgroundLayer && this._backgroundSettings) {
+            this._backgroundLayer.apply(this._backgroundSettings);
+        }
+    }
+
+    // ---- 背景類型（Folia 內建 6 種＋跟隨主題） ----
+    _backgroundContext() {
+        let coverUrl = (this.currentTrack && this.currentTrack.image) || '';
+        if (!coverUrl) {
+            const img = document.getElementById('album-image');
+            coverUrl = img ? (img.currentSrc || img.src || '') : '';
+        }
+        if (coverUrl === window.location.href) coverUrl = '';
+        const styles = window.getComputedStyle(document.documentElement);
+        const readVar = (name, fallback) => {
+            const value = styles.getPropertyValue(name).trim();
+            return value || fallback;
+        };
+        return {
+            coverUrl: coverUrl || null,
+            seed: (this.currentTrack && (this.currentTrack.id || this.currentTrack.name)) || coverUrl || 'default',
+            theme: {
+                backgroundColor: readVar('--background-primary', '#121212'),
+                primaryColor: readVar('--primary', '#1db954'),
+                secondaryColor: readVar('--secondary', '#535353'),
+                accentColor: readVar('--accent', '#1ed760')
+            },
+            isDaylight: document.documentElement.dataset.themeMode === 'light',
+            paused: !(this.currentTrack && this.currentTrack.isPlaying),
+            presentation: this._lyricPresentationMode()
+        };
+    }
+
+    _initBackgroundModes() {
+        if (this._backgroundLayer || !window.BackgroundModes || !window.BackgroundLayer) return;
+        this._backgroundPanel = document.getElementById('background-mode-panel');
+        const panelBody = document.getElementById('background-mode-panel-body');
+        if (!this._backgroundPanel || !panelBody) return;
+        this._backgroundSettings = window.BackgroundModes.loadSettings(window.localStorage);
+        this._backgroundLayer = window.BackgroundLayer.create({
+            getContext: () => this._backgroundContext()
+        });
+        let applyTimer = 0;
+        const renderPanel = () => window.BackgroundLayer.renderPanel(
+            panelBody, this._backgroundSettings, (next) => {
+                const modeChanged = !this._backgroundSettings ||
+                    this._backgroundSettings.mode !== next.mode;
+                this._backgroundSettings = window.BackgroundModes.saveSettings(
+                    window.localStorage, next);
+                // 滑桿連發去抖 180ms（對照 Folia 莫奈 pipeline debounce），
+                // 模式切換立即生效
+                window.clearTimeout(applyTimer);
+                if (modeChanged) {
+                    this._backgroundLayer.apply(this._backgroundSettings);
+                } else {
+                    applyTimer = window.setTimeout(() => {
+                        this._backgroundLayer.apply(this._backgroundSettings);
+                    }, 180);
+                }
+            });
+        renderPanel();
+        this._backgroundLayer.apply(this._backgroundSettings);
+
+        const togglePanel = () => {
+            const opening = this._backgroundPanel.hidden;
+            this._backgroundPanel.hidden = !opening;
+            document.getElementById('background-mode-open-btn')
+                ?.setAttribute('aria-expanded', String(opening));
+            document.getElementById('stage-fab-background')
+                ?.setAttribute('aria-expanded', String(opening));
+            if (opening) {
+                this._closeLyricStylePanel();
+                renderPanel();
+            }
+        };
+        this._toggleBackgroundPanel = togglePanel;
+        document.getElementById('background-mode-open-btn')
+            ?.addEventListener('click', togglePanel);
+        document.getElementById('stage-fab-background')
+            ?.addEventListener('click', togglePanel);
+        document.getElementById('background-mode-close-btn')
+            ?.addEventListener('click', () => {
+                this._backgroundPanel.hidden = true;
+            });
+        document.addEventListener('click', (e) => {
+            if (!this._backgroundPanel || this._backgroundPanel.hidden) return;
+            if (e.target.closest('#background-mode-panel') ||
+                e.target.closest('#background-mode-open-btn') ||
+                e.target.closest('#stage-fab-group')) return;
+            this._backgroundPanel.hidden = true;
+        });
+        // 主題顏色/模式變更時背景配色跟著更新（去抖，避免滑桿連發重繪）
+        if (typeof MutationObserver !== 'undefined') {
+            let timer = 0;
+            new MutationObserver(() => {
+                if (!this._backgroundSettings || this._backgroundSettings.mode === 'theme') return;
+                window.clearTimeout(timer);
+                timer = window.setTimeout(() => {
+                    if (this._backgroundLayer) {
+                        this._backgroundLayer.apply(this._backgroundSettings);
+                    }
+                }, 250);
+            }).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['style', 'data-theme', 'data-theme-mode', 'data-background-type']
+            });
+            const albumImage = document.getElementById('album-image');
+            if (albumImage) {
+                new MutationObserver(() => {
+                    if (this._backgroundLayer && this._backgroundSettings) {
+                        this._backgroundLayer.apply(this._backgroundSettings);
+                    }
+                }).observe(albumImage, { attributes: true, attributeFilter: ['src'] });
+            }
+        }
     }
 
     _toggleLyricStylePanel() {
@@ -5957,6 +6077,10 @@ class SpotifyLyricsPlayer {
         // 各自處理不退出，都沒有才退出全螢幕。
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
+            if (this._backgroundPanel && !this._backgroundPanel.hidden) {
+                this._backgroundPanel.hidden = true;
+                return;
+            }
             const searchModal = document.getElementById('lyrics-search-modal');
             const lyricsSearchOpen = Boolean(searchModal &&
                 searchModal.style.display && searchModal.style.display !== 'none');
@@ -6022,6 +6146,7 @@ class SpotifyLyricsPlayer {
         });
 
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
+        this._initBackgroundModes();
         this._applyLyricStyleSettings(false);
     }
 
@@ -6150,6 +6275,10 @@ class SpotifyLyricsPlayer {
             this._stageContainer?.style.setProperty(name, value);
         });
         this._syncLyricStylePanel();
+        // 背景模式層跟著呈現模式同步（全螢幕/嵌入列表/classic 皆適用）
+        if (this._backgroundLayer && this._backgroundSettings) {
+            this._backgroundLayer.apply(this._backgroundSettings);
+        }
 
         // 切換即時生效：進全螢幕強制重繪目前句；離開全螢幕（或切回
         // classic）列表高亮在全螢幕期間沒更新，強制重套並捲到目前句；
@@ -6331,6 +6460,9 @@ class SpotifyLyricsPlayer {
             this._stageState.interlude = isInterlude;
             this._stageState.lineBucket = -1;
             this._stageState.hanabiBucket = -1;
+            // 背景模式節奏脈衝：換行 onset（通用圖形縮放/隱現速度，
+            // 代替 Folia 的音訊頻段，Spotify SDK 不提供 PCM）
+            if (this._backgroundLayer && !isInterlude) this._backgroundLayer.onset(0.7);
             this._renderStageLine(index, line, isInterlude, sectionIndex);
         }
         if (!isInterlude && line) this._updateStageProgress(now, line, index);
