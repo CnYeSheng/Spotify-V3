@@ -673,7 +673,14 @@
     'css-cube', 'electro-etch', 'frost-crystal', 'bioluminescence',
     'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm',
     'thunder-anvil', 'misty-jiangnan', 'cassette-98',
-    'sunset-highway', 'pop-halftone', 'voxel-arcade'];
+    'sunset-highway', 'pop-halftone', 'voxel-arcade',
+    // 互動推廣第四波（最後，16 種，累計 109 種；經典列表/
+    // 靜止/淨屏刻意不互動，其餘 implemented 全數加入）
+    'darkroom', 'chainsaw-sparks', 'blood-moon-crows',
+    'spatial-glass', 'tunnel-headlight', 'blueprint', 'film-noir',
+    'non-euclidean-portal', 'underwater-classroom', 'last-metro',
+    'hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path',
+    'star-trail-tracking', 'mirror-tide'];
 
   function isInteractiveStyleId(id) {
     return INTERACTIVE_STYLE_IDS.indexOf(id) >= 0;

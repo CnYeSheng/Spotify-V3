@@ -21644,3 +21644,406 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="signal-tear"] .lyric-s
     .lyric-stage[data-style="pop-halftone"] .lyric-stage-backdrop::before { width: 155vmin; height: 155vmin; }
     .lyric-stage[data-style="voxel-arcade"] .lyric-stage-backdrop::before { height: 22%; }
 }
+
+/* ============================================================
+   互動推廣第四波（最後）：暗房顯影 / 重工電鋸火花 / 血月鴉群 /
+   空間玻璃視窗 / 隧道遠光 / 建築工程藍圖 / 黑色電影 /
+   非歐傳送門 / 水底教室 / 末班地鐵 / 煙花 / 末日高架 /
+   紙頁快閃 / 運動路徑 / 星軌跟拍 / 鏡潮
+   （16 種，互動累計 109 種；112 扣經典列表/靜止/淨屏刻意
+   不互動，至此其餘 implemented 樣式全數加入互動）
+   沿用第十七批歌詞 × 樣式互動機制：--line-progress（整行
+   進度）/ --word-ratio（目前字位置比）/ data-line-phase
+   （四等分幕次）/ 目前字脈衝層 .lyric-stage-pulse。每種
+   專屬 --pulse-color（與既有 93 種互不相同）、一個進度
+   驅動場景元素（布景 ::before）、一個目前字跟隨元素
+   （布景 ::after）。只改造既有布景偽元素、不新增 DOM、
+   不新增 keyframes；被接管的偽元素停用既有漂移動畫，改由
+   歌詞進度驅動。光敏安全封頂不變：隧道遠光雙燈（9 秒慢
+   呼吸、峰值 .66 × --stage-glow）與黑色電影聚光錐（11 秒
+   慢呼吸、峰值 .58 × --stage-glow）不碰其動畫與不透明度，
+   只以獨立 scale/translate 屬性疊加進度/跟隨位移；紙頁
+   快閃換句硬切進場（120ms 單次）不變、不新增頻閃。Canvas
+   樣式（重工電鋸火花/水底教室/煙花）粒子預算封頂不變、
+   煙花發射邏輯不改，只讓布景隨進度變化。動畫只用
+   transform/opacity（隧道/黑色電影另用合成器 scale/
+   translate），脈衝頻率/峰值沿用 interactionParams 封頂，
+   手機降載、reduced-motion 全停。原創實作，未複製 Folia/
+   模組/Mineradio 程式碼/CSS/資產。
+   ============================================================ */
+
+/* ---- 暗房顯影：相紙隨進度顯影轉正浮現、紅燈隨目前字橫移照看（亮度封頂 .72） ---- */
+.lyric-stage[data-style="darkroom"] { --pulse-color: #ff4438; }
+.lyric-stage[data-style="darkroom"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.8 + var(--line-progress, 0) * .19);
+    transform: rotate(calc(-.8deg + var(--line-progress, 0) * .8deg))
+        scale(calc(.985 + var(--line-progress, 0) * .025));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="darkroom"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.45 + var(--word-ratio, 0) * .27);
+    transform: translateX(calc(-50% + (var(--word-ratio, 0) - .5) * 9%))
+        scale(calc(1 + var(--word-ratio, 0) * .05));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 重工電鋸火花：鋸片隨進度轉滿一圈切割、切口光線隨目前字切開（Canvas 預算不變） ---- */
+.lyric-stage[data-style="chainsaw-sparks"] { --pulse-color: #ffc21c; }
+.lyric-stage[data-style="chainsaw-sparks"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.78 + var(--line-progress, 0) * .2);
+    transform: rotate(calc(var(--line-progress, 0) * 360deg));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="chainsaw-sparks"] .lyric-stage-backdrop::after {
+    animation: none;
+    transform-origin: left center;
+    opacity: calc(.45 + var(--word-ratio, 0) * .5);
+    transform: scaleX(calc(.08 + var(--word-ratio, 0) * .92));
+    transition: transform 200ms linear, opacity 200ms linear;
+}
+
+/* ---- 血月鴉群：血月隨進度升起逼近、鴉群剪影帶隨目前字逆向掠過 ---- */
+.lyric-stage[data-style="blood-moon-crows"] { --pulse-color: #b80c3a; }
+.lyric-stage[data-style="blood-moon-crows"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.76 + var(--line-progress, 0) * .22);
+    transform: translateY(calc((.5 - var(--line-progress, 0)) * 5%))
+        scale(calc(.93 + var(--line-progress, 0) * .12));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="blood-moon-crows"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.7 + var(--word-ratio, 0) * .26);
+    transform: translateX(calc((var(--word-ratio, 0) - .5) * -3.2%))
+        translateY(calc(var(--word-ratio, 0) * -1.2%));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 空間玻璃視窗：主玻璃窗隨進度浮近、副玻璃片隨目前字斜移轉正 ---- */
+.lyric-stage[data-style="spatial-glass"] { --pulse-color: #67e8f9; }
+.lyric-stage[data-style="spatial-glass"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.78 + var(--line-progress, 0) * .2);
+    transform: translateY(calc((.5 - var(--line-progress, 0)) * 1.8%))
+        scale(calc(.984 + var(--line-progress, 0) * .032));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="spatial-glass"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.52 + var(--word-ratio, 0) * .42);
+    transform: translate3d(calc(var(--word-ratio, 0) * 6vw),
+            calc(var(--word-ratio, 0) * -2.4vh), 0)
+        rotate(calc(-3deg + var(--word-ratio, 0) * 6deg));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 隧道遠光：隧道環隨進度以獨立 scale 逼近擴大、雙遠光隨目前字以獨立
+   translate 橫移；9 秒慢呼吸動畫與 .66 × --stage-glow 峰值封頂不變 ---- */
+.lyric-stage[data-style="tunnel-headlight"] { --pulse-color: #ffd97a; }
+.lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::before {
+    scale: calc(.93 + var(--line-progress, 0) * .14);
+    transition: scale 260ms linear;
+}
+.lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::after {
+    translate: calc((var(--word-ratio, 0) - .5) * 5vw) 0;
+    transition: translate 340ms ease;
+}
+
+/* ---- 建築工程藍圖：圖框隨進度逐格描繪展開、羅盤刻度隨目前字轉向 ---- */
+.lyric-stage[data-style="blueprint"] { --pulse-color: #5eb1ff; }
+.lyric-stage[data-style="blueprint"] .lyric-stage-backdrop::before {
+    animation: none;
+    transform-origin: left top;
+    opacity: calc(.68 + var(--line-progress, 0) * .3);
+    transform: scale(calc(.965 + var(--line-progress, 0) * .035));
+    transition: transform 260ms steps(12, end), opacity 260ms steps(12, end);
+}
+.lyric-stage[data-style="blueprint"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.62 + var(--word-ratio, 0) * .34);
+    transform: rotate(calc(var(--word-ratio, 0) * 90deg));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 黑色電影：百葉窗影隨進度橫移、聚光錐隨目前字以獨立 translate 追光；
+   11 秒慢呼吸動畫與 .58 × --stage-glow 峰值封頂不變 ---- */
+.lyric-stage[data-style="film-noir"] { --pulse-color: #d8d8d2; }
+.lyric-stage[data-style="film-noir"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.6 + var(--line-progress, 0) * .32);
+    transform: translate3d(calc(-2.4% + var(--line-progress, 0) * 4.8%),
+        calc(var(--line-progress, 0) * .8%), 0);
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="film-noir"] .lyric-stage-backdrop::after {
+    translate: calc((var(--word-ratio, 0) - .5) * 6vw) 0;
+    transition: translate 340ms ease;
+}
+
+/* ---- 非歐傳送門：方框門隨進度旋轉開啟、漩渦環隨目前字逆旋吸入 ---- */
+.lyric-stage[data-style="non-euclidean-portal"] { --pulse-color: #9d6bff; }
+.lyric-stage[data-style="non-euclidean-portal"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.78 + var(--line-progress, 0) * .2);
+    transform: translate(-50%, -50%)
+        rotate(calc(2deg + var(--line-progress, 0) * 13deg))
+        scale(calc(.96 + var(--line-progress, 0) * .08));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="non-euclidean-portal"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.52 + var(--word-ratio, 0) * .32);
+    transform: translate(-50%, -50%)
+        rotate(calc(var(--word-ratio, 0) * -180deg))
+        scale(calc(1.04 - var(--word-ratio, 0) * .1));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 水底教室：水面光束隨進度擺向另一側、課桌剪影隨目前字緩浮（Canvas 預算不變） ---- */
+.lyric-stage[data-style="underwater-classroom"] { --pulse-color: #2ec4b6; }
+.lyric-stage[data-style="underwater-classroom"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc((.42 + var(--line-progress, 0) * .26) * var(--stage-glow, .75));
+    transform: rotate(calc(-2.2deg + var(--line-progress, 0) * 4.4deg))
+        translateX(calc(-1.6% + var(--line-progress, 0) * 3.2%));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="underwater-classroom"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.78 + var(--word-ratio, 0) * .2);
+    transform: translateY(calc((1 - var(--word-ratio, 0)) * 1.6%))
+        translateX(calc((var(--word-ratio, 0) - .5) * 1.2%));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 末班地鐵：列車隨進度進站橫移、月台燈帶隨目前字亮起定格 ---- */
+.lyric-stage[data-style="last-metro"] { --pulse-color: #f0b429; }
+.lyric-stage[data-style="last-metro"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.8 + var(--line-progress, 0) * .18);
+    transform: translateX(calc(-3.2% + var(--line-progress, 0) * 6.4%));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="last-metro"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc((.44 + var(--word-ratio, 0) * .22) * var(--stage-glow, .75));
+    transform: translateY(calc((1 - var(--word-ratio, 0)) * 7%));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 煙花：光暈環隨進度綻放擴散、天際線燈火隨目前字亮起（Canvas 預算/發射邏輯不變） ---- */
+.lyric-stage[data-style="hanabi-lizi"] { --pulse-color: #ffa8d2; }
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.2 + var(--line-progress, 0) * .36);
+    transform: translate(-50%, -50%)
+        rotate(calc(var(--line-progress, 0) * 24deg))
+        scale(calc(.7 + var(--line-progress, 0) * .55));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::after {
+    animation: none;
+    transform-origin: 50% 100%;
+    opacity: calc(.8 + var(--word-ratio, 0) * .18);
+    transform: scaleY(calc(.95 + var(--word-ratio, 0) * .05));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 末日高架：橋面隨進度沉降微傾、橋墩廢墟隨目前字錯位橫移 ---- */
+.lyric-stage[data-style="doomsday-viaduct"] { --pulse-color: #cf7a45; }
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.82 + var(--line-progress, 0) * .15);
+    transform: translateX(calc(var(--line-progress, 0) * -2.6%))
+        translateY(calc(var(--line-progress, 0) * 1.1%))
+        rotate(calc(var(--line-progress, 0) * -.6deg));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.78 + var(--word-ratio, 0) * .2);
+    transform: translateX(calc((var(--word-ratio, 0) - .5) * 2.2%));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 紙頁快閃：欄文隨進度逐段硬切刷新、印章隨目前字落下蓋印；
+   換句硬切進場 120ms 單次不變，不新增頻閃 ---- */
+.lyric-stage[data-style="paper-flash"] { --pulse-color: #b83a2e; }
+.lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::before {
+    animation: none;
+    transform-origin: 50% 0;
+    opacity: calc((.34 + var(--line-progress, 0) * .18) * var(--stage-glow, .75));
+    transform: scaleY(calc(.14 + var(--line-progress, 0) * .86));
+    transition: transform 200ms steps(8, end), opacity 200ms steps(8, end);
+}
+.lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.58 + var(--word-ratio, 0) * .34);
+    transform: rotate(calc(-15deg + var(--word-ratio, 0) * 13deg))
+        scale(calc(1.14 - var(--word-ratio, 0) * .14));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 運動路徑：虛線軌道隨進度轉正放大、點線軌道隨目前字反向收束 ---- */
+.lyric-stage[data-style="motion-path"] { --pulse-color: #0e9594; }
+.lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.72 + var(--line-progress, 0) * .26);
+    transform: rotate(calc(-7.5deg + var(--line-progress, 0) * 5deg))
+        scale(calc(.97 + var(--line-progress, 0) * .05));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.58 + var(--word-ratio, 0) * .38);
+    transform: translateX(calc((var(--word-ratio, 0) - .5) * 3%))
+        rotate(calc(6.5deg - var(--word-ratio, 0) * 5deg));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 星軌跟拍：星軌弧隨進度長曝光旋轉、取景框隨目前字跟拍收緊 ---- */
+.lyric-stage[data-style="star-trail-tracking"] { --pulse-color: #93b8ff; }
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.34 + var(--line-progress, 0) * .36);
+    transform: rotate(calc(var(--line-progress, 0) * 18deg));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.6 + var(--word-ratio, 0) * .36);
+    transform: translateX(calc((var(--word-ratio, 0) - .5) * 1.8%))
+        scale(calc(1.035 - var(--word-ratio, 0) * .055));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 鏡潮：潮汐紋隨進度漲潮漫上、月光倒影柱隨目前字在水面橫移 ---- */
+.lyric-stage[data-style="mirror-tide"] { --pulse-color: #86d7e8; }
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc((.4 + var(--line-progress, 0) * .2) * var(--stage-glow, .75));
+    transform: translate3d(calc(-1.6% + var(--line-progress, 0) * 3.2%),
+        calc(1.8% - var(--line-progress, 0) * 3%), 0);
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc((.38 + var(--word-ratio, 0) * .2) * var(--stage-glow, .75));
+    transform: translateX(calc(-7% + var(--word-ratio, 0) * 14%))
+        scaleX(calc(.9 + var(--word-ratio, 0) * .18));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* 互動推廣第四波減少動態：進度位移＋目前字跟隨＋脈衝全停（通用層已停脈衝） */
+@media (prefers-reduced-motion: reduce) {
+    .lyric-stage[data-style="darkroom"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="darkroom"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="chainsaw-sparks"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="chainsaw-sparks"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="blood-moon-crows"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="blood-moon-crows"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="spatial-glass"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="spatial-glass"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="blueprint"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="blueprint"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="film-noir"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="film-noir"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="non-euclidean-portal"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="non-euclidean-portal"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="underwater-classroom"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="underwater-classroom"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="last-metro"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="last-metro"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::after { animation: none !important; transition: none !important; transform: none; translate: none; scale: none; }
+    /* 置中/基準型布景保留原定位，只停進度/跟隨位移 */
+    .lyric-stage[data-style="darkroom"] .lyric-stage-backdrop::before { transform: rotate(-.8deg); }
+    .lyric-stage[data-style="darkroom"] .lyric-stage-backdrop::after { transform: translateX(-50%); }
+    .lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::before { transform: translate(-50%, -50%); }
+    .lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::after { transform: translateX(-50%); }
+    .lyric-stage[data-style="film-noir"] .lyric-stage-backdrop::after { transform: translateX(-50%); }
+    .lyric-stage[data-style="non-euclidean-portal"] .lyric-stage-backdrop::before { transform: translate(-50%, -50%) rotate(8deg); }
+    .lyric-stage[data-style="non-euclidean-portal"] .lyric-stage-backdrop::after { transform: translate(-50%, -50%); }
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::before { transform: translate(-50%, -50%); }
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::after { transform: rotate(-8deg); }
+    .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::before { transform: rotate(-5deg); }
+    .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::after { transform: rotate(4deg); }
+}
+.lyric-stage.stage-reduced-motion[data-style="darkroom"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="darkroom"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="chainsaw-sparks"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="chainsaw-sparks"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="blood-moon-crows"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="blood-moon-crows"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="spatial-glass"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="spatial-glass"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="tunnel-headlight"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="tunnel-headlight"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="blueprint"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="blueprint"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="film-noir"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="film-noir"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="non-euclidean-portal"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="non-euclidean-portal"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="underwater-classroom"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="underwater-classroom"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="last-metro"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="last-metro"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="hanabi-lizi"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="hanabi-lizi"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="doomsday-viaduct"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="motion-path"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="motion-path"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="star-trail-tracking"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="star-trail-tracking"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="mirror-tide"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="mirror-tide"] .lyric-stage-backdrop::after { animation: none !important; transition: none !important; transform: none; translate: none; scale: none; }
+.lyric-stage.stage-reduced-motion[data-style="darkroom"] .lyric-stage-backdrop::before { transform: rotate(-.8deg); }
+.lyric-stage.stage-reduced-motion[data-style="darkroom"] .lyric-stage-backdrop::after { transform: translateX(-50%); }
+.lyric-stage.stage-reduced-motion[data-style="tunnel-headlight"] .lyric-stage-backdrop::before { transform: translate(-50%, -50%); }
+.lyric-stage.stage-reduced-motion[data-style="tunnel-headlight"] .lyric-stage-backdrop::after { transform: translateX(-50%); }
+.lyric-stage.stage-reduced-motion[data-style="film-noir"] .lyric-stage-backdrop::after { transform: translateX(-50%); }
+.lyric-stage.stage-reduced-motion[data-style="non-euclidean-portal"] .lyric-stage-backdrop::before { transform: translate(-50%, -50%) rotate(8deg); }
+.lyric-stage.stage-reduced-motion[data-style="non-euclidean-portal"] .lyric-stage-backdrop::after { transform: translate(-50%, -50%); }
+.lyric-stage.stage-reduced-motion[data-style="hanabi-lizi"] .lyric-stage-backdrop::before { transform: translate(-50%, -50%); }
+.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-backdrop::after { transform: rotate(-8deg); }
+.lyric-stage.stage-reduced-motion[data-style="motion-path"] .lyric-stage-backdrop::before { transform: rotate(-5deg); }
+.lyric-stage.stage-reduced-motion[data-style="motion-path"] .lyric-stage-backdrop::after { transform: rotate(4deg); }
+
+/* 互動推廣第四波手機版面：場景元素收斂降載、不擋字（脈衝縮小沿用第十七批） */
+@media (max-width: 767px) {
+    .lyric-stage[data-style="darkroom"] .lyric-stage-backdrop::before { left: 4%; right: 4%; top: 12%; bottom: 10%; opacity: calc(.72 + var(--line-progress, 0) * .2); }
+    .lyric-stage[data-style="chainsaw-sparks"] .lyric-stage-backdrop::before { width: 24vmin; height: 24vmin; right: -9vmin; top: 8%; opacity: calc(.6 + var(--line-progress, 0) * .24); }
+    .lyric-stage[data-style="blood-moon-crows"] .lyric-stage-backdrop::before { width: 22vmin; height: 22vmin; right: 5%; top: 5%; opacity: calc(.62 + var(--line-progress, 0) * .26); }
+    .lyric-stage[data-style="spatial-glass"] .lyric-stage-backdrop::before { left: 4%; right: 4%; top: 12%; bottom: 10%; opacity: calc(.66 + var(--line-progress, 0) * .22); }
+    .lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::before { width: 118vmin; height: 96vmin; scale: calc(.95 + var(--line-progress, 0) * .08); }
+    .lyric-stage[data-style="blueprint"] .lyric-stage-backdrop::before { left: 4%; right: 4%; top: 9%; bottom: 9%; opacity: calc(.58 + var(--line-progress, 0) * .28); }
+    .lyric-stage[data-style="film-noir"] .lyric-stage-backdrop::before { opacity: calc(.48 + var(--line-progress, 0) * .28); }
+    .lyric-stage[data-style="non-euclidean-portal"] .lyric-stage-backdrop::before { width: 72vmin; height: 72vmin; opacity: calc(.64 + var(--line-progress, 0) * .24); }
+    .lyric-stage[data-style="underwater-classroom"] .lyric-stage-backdrop::before { opacity: calc((.36 + var(--line-progress, 0) * .22) * var(--stage-glow, .75)); }
+    .lyric-stage[data-style="last-metro"] .lyric-stage-backdrop::before { height: 17%; bottom: 9%; opacity: calc(.68 + var(--line-progress, 0) * .24); }
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::before { width: 68vmin; height: 68vmin; opacity: calc(.16 + var(--line-progress, 0) * .28); }
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before { top: 10%; height: 19%; opacity: calc(.7 + var(--line-progress, 0) * .22); }
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::before { opacity: calc((.28 + var(--line-progress, 0) * .16) * var(--stage-glow, .75)); }
+    .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::before { top: 28%; height: 44%; opacity: calc(.6 + var(--line-progress, 0) * .26); }
+    .lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::before { opacity: calc(.28 + var(--line-progress, 0) * .3); }
+    .lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::before { opacity: calc((.34 + var(--line-progress, 0) * .18) * var(--stage-glow, .75)); }
+}
