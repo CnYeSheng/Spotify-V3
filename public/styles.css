@@ -15988,3 +15988,786 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="film-noir"] .lyric-sta
 html[data-lyric-fullscreen="on"] .lyric-stage[data-style="non-euclidean-portal"] .lyric-stage-backdrop,
 html[data-lyric-fullscreen="on"] .lyric-stage[data-style="underwater-classroom"] .lyric-stage-backdrop,
 html[data-lyric-fullscreen="on"] .lyric-stage[data-style="last-metro"] .lyric-stage-backdrop { opacity: .86; }
+
+/* ============================================================
+   第十六批：煙花 / 末日高架 / 紙頁快閃 / 運動路徑 / 星軌跟拍 /
+   鏡潮
+   累計 85/112 implemented，planned 27 種待後續批次。
+   只參考名稱/概念，視覺與程式碼原創，未複製 Folia 或模組作者
+   的程式碼、CSS、資產。煙花共用既有 Canvas 與同一條 rAF
+   （ambientParticleBudget 預算封頂）：升空彈自底部升至高空綻成
+   大輪菊垂柳，與花火的換句/目前字原地小綻放明確區隔；其餘
+   五種純 CSS、預算歸零。紙頁快閃光敏安全：欄位刷新為長週期
+   慢速明暗（16s / --stage-motion alternate、峰值
+   0.52 × --stage-glow 封頂），換頁只在換句硬切一次，不做
+   頻閃迴圈，reduced-motion 停用刷新與硬切。星軌/鏡潮光暈
+   同樣慢呼吸、峰值由 --stage-glow 封頂。新 keyframes 只用
+   transform/opacity，目前字放大上限 1.08。
+   ============================================================ */
+
+/* ---- 煙花：升空彈軌跡、大輪菊垂柳、遠方天際線 ---- */
+.lyric-stage[data-style="hanabi-lizi"] { --stage-ink: #fff6e8; --stage-dim: rgba(190,196,235,.56); }
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(circle, rgba(255,255,255,.75) 0 1.2px, transparent 1.8px) 6% 12% / 130px 110px repeat,
+        radial-gradient(circle, rgba(190,215,255,.6) 0 1px, transparent 1.6px) 42% 30% / 170px 140px repeat,
+        radial-gradient(ellipse 62% 30% at 50% 108%, rgba(255,150,90,.34), transparent 78%),
+        radial-gradient(ellipse 48% 36% at 50% 34%, rgba(110,90,200,.3), transparent 80%),
+        linear-gradient(180deg, #070a24 0%, #101238 52%, #1c1440 82%, #2a1838 100%);
+}
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-canvas { opacity: 1; }
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-prev,
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-current,
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-translation,
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-next,
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-interlude { z-index: 2; }
+/* 遠方輪菊光環：兩圈淡淡的花瓣環在高空慢呼吸，襯托升空彈綻放 */
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: 50%; top: 24%; pointer-events: none;
+    width: 52vmin; height: 52vmin; border-radius: 50%; opacity: .4;
+    background: repeating-conic-gradient(from 0deg at 50% 50%,
+        rgba(255,209,102,.55) 0deg 2deg, transparent 2deg 12deg);
+    -webkit-mask-image: radial-gradient(circle, transparent 0 52%, #000 62% 82%, transparent 94%);
+    mask-image: radial-gradient(circle, transparent 0 52%, #000 62% 82%, transparent 94%);
+    transform: translate(-50%, -50%);
+    animation: lyricHanabiHalo calc(13s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricHanabiHalo {
+    from { transform: translate(-50%, -50%) rotate(-3deg) scale(.98); opacity: calc(.3 * var(--stage-glow,.75)); }
+    to { transform: translate(-50%, -50%) rotate(3deg) scale(1.02); opacity: calc(.52 * var(--stage-glow,.75)); }
+}
+/* 天際線剪影：底部樓群與橋影，升空彈自其後升起 */
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 17%;
+    pointer-events: none; opacity: .96;
+    background:
+        radial-gradient(circle, rgba(255,214,140,.95) 0 2px, transparent 2.6px) 8% 62% / 64px 30px repeat,
+        linear-gradient(180deg, #14102e, #07051a);
+    clip-path: polygon(0 100%, 0 52%, 7% 52%, 7% 30%, 13% 30%, 13% 58%,
+        21% 58%, 21% 22%, 27% 22%, 27% 48%, 36% 48%, 36% 64%, 45% 64%,
+        45% 36%, 52% 36%, 52% 56%, 61% 56%, 61% 26%, 68% 26%, 68% 52%,
+        77% 52%, 77% 40%, 84% 40%, 84% 62%, 92% 62%, 92% 34%, 100% 34%, 100% 100%);
+    animation: lyricHanabiSkyline calc(16s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricHanabiSkyline {
+    from { transform: translateY(1.2%); opacity: .9; }
+    to { transform: translateY(0); opacity: .98; }
+}
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-current {
+    line-height: 1.68; font-weight: 860; letter-spacing: .04em;
+    text-shadow: 0 2px 26px rgba(6,4,28,.94), 0 0 18px rgba(255,190,110,.4);
+}
+.lyric-stage[data-style="hanabi-lizi"] .stage-word { display: inline-block; }
+.lyric-stage[data-style="hanabi-lizi"] .stage-word.waiting {
+    opacity: .48; color: #b9bde8;
+}
+.lyric-stage[data-style="hanabi-lizi"] .stage-word.active {
+    color: #33200a; opacity: 1; border-radius: 999px; padding: .02em .2em;
+    border: 1.5px solid rgba(255,250,230,.95);
+    transform: scale(1.06);
+    background: linear-gradient(150deg, #fff3cf, #ffd166 52%, #ff9e6b);
+    box-shadow: 0 0 calc(28px * var(--stage-glow,.75)) rgba(255,205,110,.95),
+        0 0 calc(48px * var(--stage-glow,.75)) rgba(255,143,184,.5);
+    text-shadow: none;
+    animation: lyricHanabiSpark calc(2.3s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricHanabiSpark {
+    from { transform: translateY(.02em) scale(1.04); opacity: .96; }
+    to { transform: translateY(-.02em) scale(1.06); opacity: 1; }
+}
+.lyric-stage[data-style="hanabi-lizi"] .stage-word.passed {
+    opacity: .98; color: #ffeedd;
+    text-shadow: 0 0 14px rgba(255,205,130,.8), 0 2px 16px rgba(6,4,28,.85);
+}
+.lyric-stage[data-style="hanabi-lizi"] .stage-whole-line {
+    transform: none;
+    background-image: linear-gradient(90deg, #ffd166 calc(var(--stage-line-progress,0)*100%), rgba(185,189,232,.45) calc(var(--stage-line-progress,0)*100%));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-prev,
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-next { letter-spacing: .13em; font-weight: 720; }
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-translation { color: rgba(255,240,220,.95); }
+.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-interlude span {
+    background: radial-gradient(circle at 38% 34%, #ffffff, #ffd166 55%, #ff8fb8);
+    border-radius: 50%;
+    box-shadow: 0 0 16px rgba(255,205,110,.9);
+}
+
+/* ---- 末日高架：斷裂橋面、傾斜橋墩、塵光緩漂 ---- */
+.lyric-stage[data-style="doomsday-viaduct"] { --stage-ink: #f3e9dc; --stage-dim: rgba(205,180,155,.56); }
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(circle, rgba(255,220,180,.5) 0 1.4px, transparent 2px) 12% 20% / 150px 120px repeat,
+        radial-gradient(circle at 78% 20%, rgba(240,190,140,.55) 0 34px, rgba(240,190,140,.16) 60px, transparent 110px),
+        radial-gradient(ellipse 66% 40% at 50% 52%, rgba(190,120,80,.24), transparent 80%),
+        linear-gradient(180deg, #57453c 0%, #3d2e2a 44%, #241a17 78%, #160f0d 100%);
+    box-shadow: inset 0 0 120px rgba(10,5,3,.8);
+}
+/* 斷裂高架橋面：上層路面在中央斷開下垂，帶鏽色護欄條紋 */
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: -4%; right: -4%; top: 13%; height: 24%;
+    pointer-events: none; opacity: .97;
+    background:
+        repeating-linear-gradient(90deg, rgba(224,123,57,.85) 0 26px, rgba(40,30,26,.9) 26px 52px) left top / 100% 9px no-repeat,
+        repeating-linear-gradient(90deg, rgba(245,230,205,.75) 0 44px, transparent 44px 92px) left 0 top 58% / 100% 5px no-repeat,
+        linear-gradient(180deg, #6b5a4e, #46382f 58%, #2c211b);
+    clip-path: polygon(0 18%, 38% 18%, 46% 62%, 50% 88%, 54% 58%, 63% 30%,
+        100% 30%, 100% 78%, 64% 78%, 55% 100%, 49% 100%, 42% 70%, 0 66%);
+    animation: lyricViaductDeck calc(18s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricViaductDeck {
+    from { transform: translate3d(-.5%, 0, 0) rotate(-.25deg); opacity: .92; }
+    to { transform: translate3d(.5%, .7%, 0) rotate(.1deg); opacity: .99; }
+}
+/* 傾斜橋墩與瓦礫：底部墩柱剪影參差，塵光在墩間緩漂 */
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+    pointer-events: none; opacity: .95;
+    background:
+        radial-gradient(ellipse 50% 42% at 50% 30%, rgba(240,190,140,.3), transparent 78%),
+        linear-gradient(180deg, #33261f, #150d0a);
+    clip-path: polygon(0 100%, 0 72%, 8% 72%, 10% 26%, 15% 26%, 16% 72%,
+        27% 72%, 30% 44%, 35% 44%, 36% 78%, 47% 78%, 49% 18%, 54% 18%,
+        55% 74%, 66% 74%, 70% 38%, 75% 38%, 76% 80%, 86% 80%, 88% 30%,
+        93% 30%, 94% 70%, 100% 70%, 100% 100%);
+    animation: lyricViaductPiers calc(15s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricViaductPiers {
+    from { transform: translateY(1.4%); opacity: .88; }
+    to { transform: translateY(0); opacity: .97; }
+}
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-current {
+    line-height: 1.66; font-weight: 920; letter-spacing: .05em;
+    text-shadow: 3px 3px 0 rgba(16,8,4,.85), 0 2px 26px rgba(10,5,3,.92);
+}
+.lyric-stage[data-style="doomsday-viaduct"] .stage-word { display: inline-block; }
+.lyric-stage[data-style="doomsday-viaduct"] .stage-word.waiting {
+    opacity: .47; color: #c9ab8d; filter: blur(.7px);
+}
+.lyric-stage[data-style="doomsday-viaduct"] .stage-word.active {
+    color: #2a1503; opacity: 1; border-radius: .12em; padding: .01em .18em;
+    border: 2px solid rgba(40,26,18,.95);
+    transform: scale(1.06) rotate(-1deg);
+    background: linear-gradient(155deg, #f6c177, #e07b39 58%, #b8541f);
+    box-shadow: 5px 5px 0 rgba(14,7,3,.8),
+        0 0 calc(24px * var(--stage-glow,.75)) rgba(240,160,90,.85);
+    text-shadow: none;
+    animation: lyricViaductSign calc(2.6s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricViaductSign {
+    from { transform: translateY(.015em) rotate(-1.2deg) scale(1.04); opacity: .96; }
+    to { transform: translateY(-.015em) rotate(-.6deg) scale(1.06); opacity: 1; }
+}
+.lyric-stage[data-style="doomsday-viaduct"] .stage-word.passed {
+    opacity: .98; color: #f6ead8;
+    text-shadow: 0 0 13px rgba(240,190,140,.65), 0 2px 16px rgba(10,5,3,.85);
+}
+.lyric-stage[data-style="doomsday-viaduct"] .stage-whole-line {
+    transform: none;
+    background-image: linear-gradient(90deg, #f0a35e calc(var(--stage-line-progress,0)*100%), rgba(201,171,141,.45) calc(var(--stage-line-progress,0)*100%));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-prev,
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-next { letter-spacing: .14em; font-weight: 760; }
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-translation { color: rgba(246,234,216,.94); }
+.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-interlude span {
+    background: linear-gradient(150deg, #f6c177, #b8541f); border-radius: 2px;
+    transform: rotate(45deg);
+    box-shadow: 3px 3px 0 rgba(14,7,3,.75);
+}
+
+/* ---- 紙頁快閃：報紙欄線、正文細紋、中心標題（光敏安全） ---- */
+.lyric-stage[data-style="paper-flash"] { --stage-ink: #211d16; --stage-dim: rgba(80,72,58,.62); }
+.lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop {
+    background:
+        linear-gradient(180deg, #211d16 0 11%, transparent 11%),
+        linear-gradient(180deg, transparent 10.6%, #b83a2e 10.6% 11.6%, transparent 11.6%),
+        repeating-linear-gradient(90deg, rgba(33,29,22,.34) 0 1.5px, transparent 1.5px 25%),
+        radial-gradient(ellipse 58% 44% at 50% 50%, rgba(255,252,242,.75), transparent 82%),
+        linear-gradient(176deg, #f7f1e0 0%, #f1e8d2 56%, #e6d9ba 100%);
+    box-shadow: inset 0 0 0 2px rgba(33,29,22,.55), inset 0 0 80px rgba(120,100,64,.35);
+}
+/* 周邊正文欄：左右欄細紋長週期緩慢刷新明暗，峰值亮度封頂不頻閃 */
+.lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 15%; bottom: 6%;
+    pointer-events: none; opacity: .45;
+    background:
+        repeating-linear-gradient(180deg, rgba(33,29,22,.5) 0 3px, transparent 3px 15px) left 4% top / 17% 100% no-repeat,
+        repeating-linear-gradient(180deg, rgba(33,29,22,.42) 0 3px, transparent 3px 15px) left 27% top / 13% 100% no-repeat,
+        repeating-linear-gradient(180deg, rgba(33,29,22,.42) 0 3px, transparent 3px 15px) right 27% top / 13% 100% no-repeat,
+        repeating-linear-gradient(180deg, rgba(33,29,22,.5) 0 3px, transparent 3px 15px) right 4% top / 17% 100% no-repeat;
+    animation: lyricPaperRefresh calc(16s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricPaperRefresh {
+    from { transform: translateY(-.8%); opacity: calc(.34 * var(--stage-glow,.75)); }
+    to { transform: translateY(.8%); opacity: calc(.52 * var(--stage-glow,.75)); }
+}
+/* 紅色印章環：右上空心圓印緩慢微旋（無文字，不冒充任何刊物） */
+.lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; right: 8%; top: 17%; pointer-events: none;
+    width: 17vmin; height: 17vmin; border-radius: 50%; opacity: .8;
+    border: 4px solid rgba(184,58,46,.62);
+    box-shadow: inset 0 0 0 2px rgba(184,58,46,.35);
+    transform: rotate(-8deg);
+    animation: lyricPaperStamp calc(19s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricPaperStamp {
+    from { transform: rotate(-10deg) scale(.99); opacity: .68; }
+    to { transform: rotate(-5deg) scale(1.01); opacity: .88; }
+}
+/* 換頁硬切：只在換句進場一次（120ms），不是頻閃迴圈 */
+.lyric-stage[data-style="paper-flash"] .lyric-stage-current.stage-enter { animation-duration: 120ms; }
+.lyric-stage[data-style="paper-flash"] .lyric-stage-current {
+    line-height: 1.62; font-weight: 920; letter-spacing: .03em;
+    font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif;
+    text-shadow: 2px 2px 0 rgba(184,58,46,.28);
+}
+.lyric-stage[data-style="paper-flash"] .stage-word { display: inline-block; }
+.lyric-stage[data-style="paper-flash"] .stage-word.waiting {
+    opacity: .46; color: #6b6152;
+}
+.lyric-stage[data-style="paper-flash"] .stage-word.active {
+    color: #fbf6e9; opacity: 1; border-radius: .05em; padding: .01em .18em;
+    border-bottom: 4px solid #b83a2e;
+    transform: scale(1.08);
+    background: linear-gradient(180deg, #2c271e, #171410);
+    box-shadow: 6px 6px 0 rgba(120,100,64,.55);
+    text-shadow: none;
+    animation: lyricPaperHeadline calc(2.8s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricPaperHeadline {
+    from { transform: translateY(.01em) scale(1.06); opacity: .97; }
+    to { transform: translateY(-.01em) scale(1.08); opacity: 1; }
+}
+.lyric-stage[data-style="paper-flash"] .stage-word.passed {
+    opacity: .98; color: #211d16;
+    border-bottom: 2px solid rgba(184,58,46,.65);
+}
+.lyric-stage[data-style="paper-flash"] .stage-whole-line {
+    transform: none;
+    background-image: linear-gradient(90deg, #171410 calc(var(--stage-line-progress,0)*100%), rgba(107,97,82,.45) calc(var(--stage-line-progress,0)*100%));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+.lyric-stage[data-style="paper-flash"] .lyric-stage-prev,
+.lyric-stage[data-style="paper-flash"] .lyric-stage-next {
+    letter-spacing: .1em; font-weight: 720;
+    font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif;
+}
+.lyric-stage[data-style="paper-flash"] .lyric-stage-translation { color: rgba(52,45,34,.94); }
+.lyric-stage[data-style="paper-flash"] .lyric-stage-interlude span {
+    background: linear-gradient(150deg, #2c271e, #171410); border-radius: 1px;
+    box-shadow: 3px 3px 0 rgba(184,58,46,.6);
+}
+
+/* ---- 運動路徑：曲線路徑節點、字詞沿徑滑行逐字點亮 ---- */
+.lyric-stage[data-style="motion-path"] { --stage-ink: #173a3a; --stage-dim: rgba(70,100,102,.6); }
+.lyric-stage[data-style="motion-path"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(circle, rgba(23,122,116,.34) 0 2px, transparent 2.8px) 10% 16% / 96px 96px repeat,
+        radial-gradient(ellipse 60% 42% at 50% 48%, rgba(255,252,244,.85), transparent 82%),
+        linear-gradient(172deg, #f8f3e6 0%, #f2ead6 56%, #e8dcbf 100%);
+    box-shadow: inset 0 0 0 2px rgba(23,122,116,.35), inset 0 0 80px rgba(150,128,84,.3);
+}
+/* 主路徑：寬幅虛線橢圓曲線貫穿舞台，整體緩慢滑移如路徑在動 */
+.lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: -16%; right: -16%; top: 24%; height: 52%;
+    pointer-events: none; opacity: .92;
+    border: 4px dashed rgba(23,122,116,.72);
+    border-radius: 50%;
+    transform: rotate(-5deg);
+    animation: lyricPathSlide calc(14s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricPathSlide {
+    from { transform: translate3d(-1.4%, .6%, 0) rotate(-6deg); opacity: .8; }
+    to { transform: translate3d(1.4%, -.6%, 0) rotate(-4deg); opacity: .98; }
+}
+/* 副路徑與節點：珊瑚色內圈曲線反向滑移，節點圓點沿徑分佈 */
+.lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; left: -8%; right: -8%; top: 31%; height: 38%;
+    pointer-events: none; opacity: .85;
+    border: 3px dotted rgba(232,106,74,.78);
+    border-radius: 50%;
+    transform: rotate(4deg);
+    animation: lyricPathSlideAlt calc(17s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricPathSlideAlt {
+    from { transform: translate3d(1.2%, -.5%, 0) rotate(5deg); opacity: .72; }
+    to { transform: translate3d(-1.2%, .5%, 0) rotate(3deg); opacity: .92; }
+}
+.lyric-stage[data-style="motion-path"] .lyric-stage-current {
+    line-height: 1.78; font-weight: 860; letter-spacing: .03em;
+    text-shadow: 0 2px 0 rgba(255,252,244,.9);
+}
+/* 字詞沿正弦路徑錯落（--wi 相位），像排在曲線節點上 */
+.lyric-stage[data-style="motion-path"] .stage-word {
+    display: inline-block;
+    transform: translateY(calc(sin(var(--wi,0) * 1.15) * .15em * var(--stage-motion,1)))
+        rotate(calc(cos(var(--wi,0) * 1.15) * 2.6deg * var(--stage-motion,1)));
+}
+.lyric-stage[data-style="motion-path"] .stage-word.waiting {
+    opacity: .5; color: #5d7a7c;
+}
+.lyric-stage[data-style="motion-path"] .stage-word.active {
+    color: #f4fffb; opacity: 1; border-radius: 999px; padding: .02em .22em;
+    border: 2.5px solid rgba(255,252,244,.98);
+    transform: scale(1.06);
+    background: linear-gradient(150deg, #1d9a90, #177a74 58%, #0f5c58);
+    box-shadow: 0 0 0 4px rgba(232,106,74,.55),
+        0 0 calc(24px * var(--stage-glow,.75)) rgba(29,154,144,.8);
+    text-shadow: none;
+    animation: lyricPathNode calc(2.1s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricPathNode {
+    from { transform: translateY(.03em) rotate(-1.5deg) scale(1.04); opacity: .96; }
+    to { transform: translateY(-.03em) rotate(1.5deg) scale(1.06); opacity: 1; }
+}
+.lyric-stage[data-style="motion-path"] .stage-word.passed {
+    opacity: .98; color: #173a3a;
+    border-bottom: 3px dotted rgba(232,106,74,.85);
+}
+.lyric-stage[data-style="motion-path"] .stage-whole-line {
+    transform: none;
+    background-image: linear-gradient(90deg, #177a74 calc(var(--stage-line-progress,0)*100%), rgba(93,122,124,.45) calc(var(--stage-line-progress,0)*100%));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+.lyric-stage[data-style="motion-path"] .lyric-stage-prev,
+.lyric-stage[data-style="motion-path"] .lyric-stage-next { letter-spacing: .11em; font-weight: 730; }
+.lyric-stage[data-style="motion-path"] .lyric-stage-translation { color: rgba(23,58,58,.94); }
+.lyric-stage[data-style="motion-path"] .lyric-stage-interlude span {
+    background: radial-gradient(circle at 38% 34%, #ffffff, #1d9a90 58%, #0f5c58);
+    border: 2px solid rgba(232,106,74,.8); border-radius: 50%;
+    box-shadow: 0 0 12px rgba(29,154,144,.7);
+}
+
+/* ---- 星軌跟拍：同心星弧繞極星緩轉、取景框跟拍平移 ---- */
+.lyric-stage[data-style="star-trail-tracking"] { --stage-ink: #eef3ff; --stage-dim: rgba(160,180,220,.56); }
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(circle, rgba(255,255,255,.8) 0 1.2px, transparent 1.8px) 8% 14% / 140px 120px repeat,
+        radial-gradient(circle, rgba(170,200,255,.55) 0 1px, transparent 1.6px) 55% 40% / 190px 160px repeat,
+        radial-gradient(circle at 72% 26%, rgba(255,246,220,.95) 0 3px, rgba(255,230,180,.4) 9px, transparent 26px),
+        radial-gradient(ellipse 58% 42% at 50% 52%, rgba(60,90,170,.3), transparent 82%),
+        linear-gradient(178deg, #050914 0%, #0a1226 52%, #060a18 100%);
+    box-shadow: inset 0 0 120px rgba(2,4,12,.85);
+}
+/* 長曝光星弧：同心環以極星（72%/26%）為心緩慢轉動跟拍，亮度封頂 */
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; inset: -32%; pointer-events: none; opacity: .5;
+    /* inset -32% 放大盒中 63.4%/35.4% 對應舞台 72%/26% 極星位置 */
+    background: repeating-radial-gradient(circle at 63.4% 35.4%,
+        transparent 0 36px, rgba(190,220,255,.55) 36px 37.5px, transparent 37.5px 72px);
+    -webkit-mask-image: radial-gradient(circle at 63.4% 35.4%, transparent 0 6%, #000 18% 78%, transparent 96%);
+    mask-image: radial-gradient(circle at 63.4% 35.4%, transparent 0 6%, #000 18% 78%, transparent 96%);
+    transform-origin: 63.4% 35.4%;
+    animation: lyricStarTrailTurn calc(26s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricStarTrailTurn {
+    from { transform: rotate(-3.2deg); opacity: calc(.42 * var(--stage-glow,.75)); }
+    to { transform: rotate(3.2deg); opacity: calc(.62 * var(--stage-glow,.75)); }
+}
+/* 取景框：四角括號框緩慢平移跟拍（鏡頭感，無文字標示） */
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; left: 7%; right: 7%; top: 10%; bottom: 10%;
+    pointer-events: none; opacity: .85;
+    background:
+        linear-gradient(90deg, rgba(220,235,255,.9), rgba(220,235,255,.9)) left top / 44px 3px no-repeat,
+        linear-gradient(180deg, rgba(220,235,255,.9), rgba(220,235,255,.9)) left top / 3px 44px no-repeat,
+        linear-gradient(90deg, rgba(220,235,255,.9), rgba(220,235,255,.9)) right top / 44px 3px no-repeat,
+        linear-gradient(180deg, rgba(220,235,255,.9), rgba(220,235,255,.9)) right top / 3px 44px no-repeat,
+        linear-gradient(90deg, rgba(220,235,255,.9), rgba(220,235,255,.9)) left bottom / 44px 3px no-repeat,
+        linear-gradient(180deg, rgba(220,235,255,.9), rgba(220,235,255,.9)) left bottom / 3px 44px no-repeat,
+        linear-gradient(90deg, rgba(220,235,255,.9), rgba(220,235,255,.9)) right bottom / 44px 3px no-repeat,
+        linear-gradient(180deg, rgba(220,235,255,.9), rgba(220,235,255,.9)) right bottom / 3px 44px no-repeat;
+    animation: lyricStarTrailFrame calc(18s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricStarTrailFrame {
+    from { transform: translate3d(-.8%, .5%, 0); opacity: .66; }
+    to { transform: translate3d(.8%, -.5%, 0); opacity: .92; }
+}
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-current {
+    line-height: 1.72; font-weight: 840; letter-spacing: .04em;
+    text-shadow: 0 2px 26px rgba(2,6,18,.94), 0 0 16px rgba(160,200,255,.45);
+}
+.lyric-stage[data-style="star-trail-tracking"] .stage-word {
+    display: inline-block;
+    transform: translateY(calc(sin(var(--wi,0) * .8) * .07em * var(--stage-motion,1)))
+        rotate(calc(cos(var(--wi,0) * .8) * 1.4deg * var(--stage-motion,1)));
+}
+.lyric-stage[data-style="star-trail-tracking"] .stage-word.waiting {
+    opacity: .47; color: #93a8d4;
+}
+.lyric-stage[data-style="star-trail-tracking"] .stage-word.active {
+    color: #2b2103; opacity: 1; border-radius: 999px; padding: .02em .2em;
+    border: 1.5px solid rgba(255,252,240,.95);
+    transform: scale(1.06);
+    background: linear-gradient(150deg, #fff8e1, #ffd98a 58%, #f0b95c);
+    box-shadow: 0 0 0 3px rgba(190,220,255,.45),
+        0 0 calc(26px * var(--stage-glow,.75)) rgba(255,220,150,.9);
+    text-shadow: none;
+    animation: lyricStarTrailStar calc(2.5s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricStarTrailStar {
+    from { transform: translateY(.02em) scale(1.04); opacity: .96; }
+    to { transform: translateY(-.02em) scale(1.06); opacity: 1; }
+}
+.lyric-stage[data-style="star-trail-tracking"] .stage-word.passed {
+    opacity: .98; color: #e8efff;
+    text-shadow: 0 0 13px rgba(190,220,255,.8), 0 2px 16px rgba(2,6,18,.85);
+}
+.lyric-stage[data-style="star-trail-tracking"] .stage-whole-line {
+    transform: none;
+    background-image: linear-gradient(90deg, #ffd98a calc(var(--stage-line-progress,0)*100%), rgba(147,168,212,.45) calc(var(--stage-line-progress,0)*100%));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-prev,
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-next { letter-spacing: .13em; font-weight: 720; }
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-translation { color: rgba(232,239,255,.95); }
+.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-interlude span {
+    background: radial-gradient(circle at 38% 34%, #ffffff, #ffd98a 58%, #f0b95c);
+    border-radius: 50%;
+    box-shadow: 0 0 15px rgba(255,220,150,.9);
+}
+
+/* ---- 鏡潮：鏡面水線、字詞倒影、潮汐漲落漫過 ---- */
+.lyric-stage[data-style="mirror-tide"] { --stage-ink: #eafcff; --stage-dim: rgba(160,215,225,.56); }
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(circle at 82% 16%, rgba(240,252,255,.95) 0 20px, rgba(190,235,245,.35) 38px, transparent 72px),
+        linear-gradient(180deg, transparent 57.6%, rgba(220,250,255,.85) 57.6% 58.2%, transparent 58.2%),
+        linear-gradient(180deg, #0d2f42 0%, #11455c 40%, #0d3a4e 58%, #082a3c 78%, #051e2e 100%);
+    box-shadow: inset 0 0 110px rgba(3,18,28,.75);
+}
+/* 潮汐泡沫帶：水線下波紋條紋緩慢漲落，峰值亮度封頂不頻閃 */
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: -12%; right: -12%; top: 58%; bottom: -8%;
+    pointer-events: none; opacity: .5;
+    background: repeating-linear-gradient(178deg,
+        rgba(190,240,250,.5) 0 3px, transparent 3px 30px);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 88%);
+    mask-image: linear-gradient(180deg, #000 0%, transparent 88%);
+    animation: lyricMirrorTide calc(11s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricMirrorTide {
+    from { transform: translate3d(-1.2%, 1.6%, 0); opacity: calc(.4 * var(--stage-glow,.75)); }
+    to { transform: translate3d(1.2%, -1.2%, 0); opacity: calc(.6 * var(--stage-glow,.75)); }
+}
+/* 月光倒影柱：右側光柱在水面緩慢搖曳 */
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; right: 11%; top: 58%; bottom: 0; width: 15%;
+    pointer-events: none; opacity: .55;
+    background: repeating-linear-gradient(180deg,
+        rgba(230,250,255,.75) 0 4px, transparent 4px 22px);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 92%);
+    mask-image: linear-gradient(180deg, #000 0%, transparent 92%);
+    animation: lyricMirrorMoon calc(13s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricMirrorMoon {
+    from { transform: translateX(-3%) scaleX(.94); opacity: calc(.38 * var(--stage-glow,.75)); }
+    to { transform: translateX(3%) scaleX(1.04); opacity: calc(.58 * var(--stage-glow,.75)); }
+}
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-current {
+    line-height: 1.68; font-weight: 850; letter-spacing: .04em;
+    text-shadow: 0 2px 24px rgba(3,22,34,.92), 0 0 16px rgba(140,225,245,.45);
+    /* 鏡面倒影（Chromium/Safari）；不支援時以下方潮汐光帶退化 */
+    -webkit-box-reflect: below 8px linear-gradient(transparent 52%, rgba(255,255,255,.34));
+    margin-bottom: clamp(24px, 6vh, 56px);
+}
+.lyric-stage[data-style="mirror-tide"] .stage-word { display: inline-block; }
+.lyric-stage[data-style="mirror-tide"] .stage-word.waiting {
+    opacity: .48; color: #9fd3de;
+}
+.lyric-stage[data-style="mirror-tide"] .stage-word.active {
+    color: #06303e; opacity: 1; border-radius: 999px; padding: .02em .2em;
+    border: 1.5px solid rgba(255,255,255,.92);
+    transform: scale(1.06);
+    background: linear-gradient(155deg, #f2feff, #a8e8f2 56%, #5fc4d8);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.95),
+        0 0 calc(26px * var(--stage-glow,.75)) rgba(150,230,250,.92);
+    text-shadow: none;
+    animation: lyricMirrorBob calc(2.7s / var(--stage-motion,1)) ease-in-out infinite alternate;
+}
+@keyframes lyricMirrorBob {
+    from { transform: translateY(.03em) rotate(-.8deg) scale(1.04); opacity: .96; }
+    to { transform: translateY(-.03em) rotate(.8deg) scale(1.06); opacity: 1; }
+}
+.lyric-stage[data-style="mirror-tide"] .stage-word.passed {
+    opacity: .98; color: #e6fbff;
+    text-shadow: 0 0 13px rgba(160,235,250,.8), 0 2px 16px rgba(3,22,34,.85);
+}
+.lyric-stage[data-style="mirror-tide"] .stage-whole-line {
+    transform: none;
+    background-image: linear-gradient(90deg, #b8f0fa calc(var(--stage-line-progress,0)*100%), rgba(159,211,222,.45) calc(var(--stage-line-progress,0)*100%));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-prev,
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-next { letter-spacing: .13em; font-weight: 720; }
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-translation { color: rgba(230,251,255,.95); }
+.lyric-stage[data-style="mirror-tide"] .lyric-stage-interlude span {
+    background: radial-gradient(circle at 35% 32%, #ffffff, rgba(168,232,242,.4) 55%, rgba(95,196,216,.8));
+    border: 1.5px solid rgba(230,251,255,.9); border-radius: 50%;
+    box-shadow: 0 0 14px rgba(150,230,250,.85);
+}
+
+/* 第十六批面板預覽 */
+.lyric-style-preview.preview-hanabi-lizi { background: radial-gradient(circle at 50% 26%, transparent 0 26%, rgba(255,209,102,.65) 27% 29%, transparent 30%), linear-gradient(180deg,#070a24,#101238 52%,#2a1838); }
+.lyric-style-preview.preview-hanabi-lizi i { background: #b9bde8; border-radius: 6px; }
+.lyric-style-preview.preview-hanabi-lizi i:nth-child(1) { left: 26%; top: 46%; width: 48%; height: 14px; background: linear-gradient(150deg,#fff3cf,#ffd166 52%,#ff9e6b); box-shadow: 0 0 16px rgba(255,205,110,.95); opacity: 1; }
+.lyric-style-preview.preview-hanabi-lizi i:nth-child(2) { left: 36%; top: 68%; width: 28%; opacity: .55; }
+.lyric-style-preview.preview-hanabi-lizi i:nth-child(3) { left: 0; top: 84%; width: 100%; height: 16%; background: linear-gradient(180deg,#14102e,#07051a); clip-path: polygon(0 100%, 0 40%, 12% 40%, 12% 12%, 24% 12%, 24% 46%, 38% 46%, 38% 22%, 52% 22%, 52% 50%, 66% 50%, 66% 16%, 80% 16%, 80% 44%, 100% 44%, 100% 100%); border-radius: 0; opacity: .97; }
+.lyric-style-preview.preview-doomsday-viaduct { background: radial-gradient(circle at 78% 18%, rgba(240,190,140,.7) 0 12%, transparent 30%), linear-gradient(180deg,#57453c,#3d2e2a 44%,#160f0d); }
+.lyric-style-preview.preview-doomsday-viaduct i { background: #c9ab8d; border-radius: 2px; }
+.lyric-style-preview.preview-doomsday-viaduct i:nth-child(1) { left: 26%; top: 44%; width: 48%; height: 14px; background: linear-gradient(155deg,#f6c177,#e07b39 58%,#b8541f); border: 2px solid rgba(40,26,18,.95); box-shadow: 5px 5px 0 rgba(14,7,3,.8); opacity: 1; }
+.lyric-style-preview.preview-doomsday-viaduct i:nth-child(2) { left: 36%; top: 68%; width: 28%; opacity: .55; }
+.lyric-style-preview.preview-doomsday-viaduct i:nth-child(3) { left: 0; top: 12%; width: 100%; height: 22%; background: repeating-linear-gradient(90deg, rgba(224,123,57,.9) 0 14px, rgba(40,30,26,.9) 14px 28px) left top / 100% 6px no-repeat, linear-gradient(180deg,#6b5a4e,#2c211b); clip-path: polygon(0 16%, 38% 16%, 47% 78%, 53% 78%, 62% 28%, 100% 28%, 100% 84%, 0 84%); border-radius: 0; opacity: .97; }
+.lyric-style-preview.preview-paper-flash { background: linear-gradient(180deg,#211d16 0 16%, transparent 16%), linear-gradient(180deg, transparent 15.4%, #b83a2e 15.4% 17%, transparent 17%), repeating-linear-gradient(90deg, rgba(33,29,22,.4) 0 1.5px, transparent 1.5px 25%), linear-gradient(176deg,#f7f1e0,#e6d9ba); }
+.lyric-style-preview.preview-paper-flash i { background: #6b6152; border-radius: 1px; }
+.lyric-style-preview.preview-paper-flash i:nth-child(1) { left: 24%; top: 42%; width: 52%; height: 15px; background: linear-gradient(180deg,#2c271e,#171410); border-bottom: 4px solid #b83a2e; box-shadow: 6px 6px 0 rgba(120,100,64,.55); opacity: 1; }
+.lyric-style-preview.preview-paper-flash i:nth-child(2) { left: 35%; top: 68%; width: 30%; opacity: .55; }
+.lyric-style-preview.preview-paper-flash i:nth-child(3) { left: 76%; top: 24%; width: 17%; height: 30%; background: transparent; border: 3px solid rgba(184,58,46,.7); border-radius: 50%; transform: rotate(-8deg); opacity: .9; }
+.lyric-style-preview.preview-motion-path { background: radial-gradient(circle, rgba(23,122,116,.4) 0 2px, transparent 2.8px) 10% 16% / 42px 42px repeat, linear-gradient(172deg,#f8f3e6,#e8dcbf); }
+.lyric-style-preview.preview-motion-path i { background: #5d7a7c; border-radius: 6px; }
+.lyric-style-preview.preview-motion-path i:nth-child(1) { left: 26%; top: 42%; width: 48%; height: 15px; background: linear-gradient(150deg,#1d9a90,#177a74 58%,#0f5c58); border: 2px solid rgba(255,252,244,.98); box-shadow: 0 0 0 3px rgba(232,106,74,.6); opacity: 1; }
+.lyric-style-preview.preview-motion-path i:nth-child(2) { left: 36%; top: 68%; width: 28%; opacity: .55; }
+.lyric-style-preview.preview-motion-path i:nth-child(3) { left: -10%; top: 22%; width: 120%; height: 56%; background: transparent; border: 3px dashed rgba(23,122,116,.8); border-radius: 50%; transform: rotate(-5deg); opacity: .92; }
+.lyric-style-preview.preview-star-trail-tracking { background: repeating-radial-gradient(circle at 72% 26%, transparent 0 17px, rgba(190,220,255,.6) 17px 18.5px, transparent 18.5px 35px), linear-gradient(178deg,#050914,#0a1226 52%,#060a18); }
+.lyric-style-preview.preview-star-trail-tracking i { background: #93a8d4; border-radius: 6px; }
+.lyric-style-preview.preview-star-trail-tracking i:nth-child(1) { left: 26%; top: 44%; width: 48%; height: 14px; background: linear-gradient(150deg,#fff8e1,#ffd98a 58%,#f0b95c); box-shadow: 0 0 16px rgba(255,220,150,.92); opacity: 1; }
+.lyric-style-preview.preview-star-trail-tracking i:nth-child(2) { left: 36%; top: 68%; width: 28%; opacity: .55; }
+.lyric-style-preview.preview-star-trail-tracking i:nth-child(3) { left: 8%; top: 10%; width: 84%; height: 80%; background: transparent; border: 2px solid rgba(220,235,255,.55); border-radius: 0; opacity: .85; }
+.lyric-style-preview.preview-mirror-tide { background: radial-gradient(circle at 82% 15%, rgba(240,252,255,.95) 0 9%, transparent 24%), linear-gradient(180deg, transparent 57.6%, rgba(220,250,255,.9) 57.6% 59%, transparent 59%), linear-gradient(180deg,#0d2f42,#11455c 40%,#082a3c 78%,#051e2e); }
+.lyric-style-preview.preview-mirror-tide i { background: #9fd3de; border-radius: 6px; }
+.lyric-style-preview.preview-mirror-tide i:nth-child(1) { left: 26%; top: 38%; width: 48%; height: 14px; background: linear-gradient(155deg,#f2feff,#a8e8f2 56%,#5fc4d8); box-shadow: 0 14px 12px -6px rgba(150,230,250,.65), 0 0 16px rgba(150,230,250,.9); opacity: 1; }
+.lyric-style-preview.preview-mirror-tide i:nth-child(2) { left: 36%; top: 62%; width: 28%; opacity: .4; }
+.lyric-style-preview.preview-mirror-tide i:nth-child(3) { left: 0; top: 74%; width: 100%; height: 22%; background: repeating-linear-gradient(178deg, rgba(190,240,250,.55) 0 2px, transparent 2px 13px); border-radius: 0; opacity: .8; }
+
+/* 第十六批減少動態：布景動畫與字詞位移全停、煙花畫布隱藏、
+   紙頁快閃停用欄位刷新與換頁硬切 */
+@media (prefers-reduced-motion: reduce) {
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop::after { animation: none !important; }
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-canvas { display: none; }
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-current.stage-enter { animation: none !important; }
+    .lyric-stage[data-style="hanabi-lizi"] .stage-word,
+    .lyric-stage[data-style="doomsday-viaduct"] .stage-word,
+    .lyric-stage[data-style="paper-flash"] .stage-word,
+    .lyric-stage[data-style="motion-path"] .stage-word,
+    .lyric-stage[data-style="star-trail-tracking"] .stage-word,
+    .lyric-stage[data-style="mirror-tide"] .stage-word { transform: none; filter: none; animation: none !important; }
+}
+.lyric-stage.stage-reduced-motion[data-style="hanabi-lizi"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="hanabi-lizi"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="doomsday-viaduct"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="motion-path"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="motion-path"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="star-trail-tracking"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="star-trail-tracking"] .lyric-stage-backdrop::after,
+.lyric-stage.stage-reduced-motion[data-style="mirror-tide"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="mirror-tide"] .lyric-stage-backdrop::after { animation: none !important; }
+.lyric-stage.stage-reduced-motion[data-style="hanabi-lizi"] .lyric-stage-canvas { display: none; }
+.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-current.stage-enter { animation: none !important; }
+.lyric-stage.stage-reduced-motion[data-style="hanabi-lizi"] .stage-word,
+.lyric-stage.stage-reduced-motion[data-style="doomsday-viaduct"] .stage-word,
+.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .stage-word,
+.lyric-stage.stage-reduced-motion[data-style="motion-path"] .stage-word,
+.lyric-stage.stage-reduced-motion[data-style="star-trail-tracking"] .stage-word,
+.lyric-stage.stage-reduced-motion[data-style="mirror-tide"] .stage-word { transform: none; filter: none; animation: none !important; }
+
+/* 第十六批手機版面：大字寬度收斂、布景不擋字 */
+@media (max-width: 767px) {
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-current,
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-current,
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-current,
+    .lyric-stage[data-style="motion-path"] .lyric-stage-current,
+    .lyric-stage[data-style="star-trail-tracking"] .lyric-stage-current,
+    .lyric-stage[data-style="mirror-tide"] .lyric-stage-current { max-width: 98%; }
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::before { width: 68vmin; height: 68vmin; }
+    .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::after { height: 13%; }
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before { top: 10%; height: 19%; }
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::after { height: 24%; }
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::after { width: 13vmin; height: 13vmin; right: 5%; }
+    .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop::before { top: 28%; height: 44%; }
+    .lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::after { left: 4%; right: 4%; top: 7%; bottom: 7%; }
+    .lyric-stage[data-style="mirror-tide"] .lyric-stage-current { margin-bottom: clamp(18px, 4.5vh, 40px); }
+    .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-current { letter-spacing: .02em; }
+    .lyric-stage[data-style="paper-flash"] .lyric-stage-current { letter-spacing: .01em; }
+    .lyric-stage[data-style="motion-path"] .lyric-stage-current { letter-spacing: .01em; }
+}
+
+/* ---- music-card 同步：第十六批（固定底色者固定文字色保對比） ---- */
+html[data-lyric-style="hanabi-lizi"] .music-card { background:radial-gradient(ellipse 62% 40% at 50% 108%, rgba(255,150,90,.34), transparent 78%), linear-gradient(180deg,#070a24,#101238 52%,#2a1838); border:1.5px solid rgba(255,209,102,.55); border-radius:18px; color:#fff6e8; padding:18px; }
+html[data-lyric-style="hanabi-lizi"] .music-card .album-art { border-radius:14px; border:2px solid rgba(255,224,160,.92); box-shadow:0 0 28px rgba(255,205,110,.55), 0 18px 38px rgba(5,3,24,.75); }
+html[data-lyric-style="hanabi-lizi"] .music-card .track-info h2 { color:#ffffff; font-weight:860; }
+html[data-lyric-style="hanabi-lizi"] .music-card .track-info p { color:rgba(215,218,245,.76); }
+html[data-lyric-style="hanabi-lizi"] .music-card .control-btn { background:rgba(190,196,235,.14); border:1.5px solid rgba(220,224,255,.58); color:#fff6e8; }
+html[data-lyric-style="hanabi-lizi"] .music-card .control-btn.play-pause { background:linear-gradient(150deg,#fff3cf,#ffd166 52%,#ff9e6b); color:#33200a; }
+html[data-lyric-style="doomsday-viaduct"] .music-card { background:radial-gradient(circle at 82% 12%, rgba(240,190,140,.4), transparent 42%), linear-gradient(180deg,#57453c,#3d2e2a 44%,#160f0d); border:1.5px solid rgba(224,150,95,.6); border-radius:12px; color:#f3e9dc; padding:18px; }
+html[data-lyric-style="doomsday-viaduct"] .music-card .album-art { border-radius:8px; border:2.5px solid rgba(40,26,18,.95); box-shadow:6px 6px 0 rgba(14,7,3,.8), 0 18px 38px rgba(10,5,3,.75); }
+html[data-lyric-style="doomsday-viaduct"] .music-card .track-info h2 { color:#ffffff; font-weight:900; letter-spacing:.03em; }
+html[data-lyric-style="doomsday-viaduct"] .music-card .track-info p { color:rgba(230,205,180,.76); }
+html[data-lyric-style="doomsday-viaduct"] .music-card .control-btn { background:rgba(230,190,150,.13); border:1.5px solid rgba(224,170,120,.6); color:#f3e9dc; border-radius:8px; }
+html[data-lyric-style="doomsday-viaduct"] .music-card .control-btn.play-pause { background:linear-gradient(155deg,#f6c177,#e07b39 58%,#b8541f); color:#2a1503; }
+html[data-lyric-style="paper-flash"] .music-card { background:linear-gradient(180deg,#211d16 0 11%, transparent 11%), linear-gradient(180deg, transparent 10.6%, #b83a2e 10.6% 11.6%, transparent 11.6%), repeating-linear-gradient(90deg, rgba(33,29,22,.3) 0 1.5px, transparent 1.5px 25%), linear-gradient(176deg,#f7f1e0,#e6d9ba); border:2px solid rgba(33,29,22,.75); border-radius:8px; color:#211d16; padding:18px; }
+html[data-lyric-style="paper-flash"] .music-card .album-art { border-radius:4px; border:2.5px solid rgba(33,29,22,.92); filter:grayscale(.55) contrast(1.05); box-shadow:7px 7px 0 rgba(120,100,64,.55), 0 18px 38px rgba(80,64,36,.5); }
+html[data-lyric-style="paper-flash"] .music-card .track-info h2 { color:#171410; font-weight:920; font-family:"Songti TC","Noto Serif TC","PMingLiU",serif; }
+html[data-lyric-style="paper-flash"] .music-card .track-info p { color:rgba(80,72,58,.85); }
+html[data-lyric-style="paper-flash"] .music-card .control-btn { background:rgba(33,29,22,.08); border:1.5px solid rgba(33,29,22,.7); color:#211d16; border-radius:6px; }
+html[data-lyric-style="paper-flash"] .music-card .control-btn.play-pause { background:linear-gradient(180deg,#2c271e,#171410); color:#fbf6e9; border-bottom:4px solid #b83a2e; }
+html[data-lyric-style="motion-path"] .music-card { background:radial-gradient(circle, rgba(23,122,116,.3) 0 2px, transparent 2.8px) 10% 16% / 72px 72px repeat, linear-gradient(172deg,#f8f3e6,#e8dcbf); border:2px dashed rgba(23,122,116,.7); border-radius:20px; color:#173a3a; padding:18px; }
+html[data-lyric-style="motion-path"] .music-card .album-art { border-radius:50%; border:3px solid rgba(23,122,116,.9); box-shadow:0 0 0 4px rgba(232,106,74,.5), 0 18px 38px rgba(90,76,44,.5); }
+html[data-lyric-style="motion-path"] .music-card .track-info h2 { color:#0f2e2e; font-weight:880; }
+html[data-lyric-style="motion-path"] .music-card .track-info p { color:rgba(70,100,102,.88); }
+html[data-lyric-style="motion-path"] .music-card .control-btn { background:rgba(23,122,116,.1); border:1.5px solid rgba(23,122,116,.7); color:#173a3a; }
+html[data-lyric-style="motion-path"] .music-card .control-btn.play-pause { background:linear-gradient(150deg,#1d9a90,#177a74 58%,#0f5c58); color:#f4fffb; }
+html[data-lyric-style="star-trail-tracking"] .music-card { background:repeating-radial-gradient(circle at 82% 14%, transparent 0 30px, rgba(190,220,255,.4) 30px 31.5px, transparent 31.5px 60px), linear-gradient(178deg,#050914,#0a1226 52%,#060a18); border:1.5px solid rgba(190,220,255,.55); border-radius:16px; color:#eef3ff; padding:18px; }
+html[data-lyric-style="star-trail-tracking"] .music-card .album-art { border-radius:12px; border:2px solid rgba(220,235,255,.9); box-shadow:0 0 26px rgba(160,200,255,.5), 0 18px 38px rgba(2,5,14,.78); }
+html[data-lyric-style="star-trail-tracking"] .music-card .track-info h2 { color:#ffffff; font-weight:850; }
+html[data-lyric-style="star-trail-tracking"] .music-card .track-info p { color:rgba(195,212,245,.76); }
+html[data-lyric-style="star-trail-tracking"] .music-card .control-btn { background:rgba(170,200,255,.13); border:1.5px solid rgba(200,222,255,.58); color:#eef3ff; }
+html[data-lyric-style="star-trail-tracking"] .music-card .control-btn.play-pause { background:linear-gradient(150deg,#fff8e1,#ffd98a 58%,#f0b95c); color:#2b2103; }
+html[data-lyric-style="mirror-tide"] .music-card { background:linear-gradient(180deg, transparent 57.6%, rgba(220,250,255,.85) 57.6% 58.4%, transparent 58.4%), linear-gradient(180deg,#0d2f42,#11455c 40%,#082a3c 78%,#051e2e); border:1.5px solid rgba(170,232,245,.55); border-radius:20px; color:#eafcff; padding:18px; }
+html[data-lyric-style="mirror-tide"] .music-card .album-art { border-radius:16px; border:2px solid rgba(230,251,255,.92); box-shadow:0 22px 18px -12px rgba(150,230,250,.55), 0 18px 38px rgba(3,20,32,.72); }
+html[data-lyric-style="mirror-tide"] .music-card .track-info h2 { color:#ffffff; font-weight:855; }
+html[data-lyric-style="mirror-tide"] .music-card .track-info p { color:rgba(200,240,250,.76); }
+html[data-lyric-style="mirror-tide"] .music-card .control-btn { background:rgba(170,232,245,.14); border:1.5px solid rgba(200,245,255,.58); color:#eafcff; }
+html[data-lyric-style="mirror-tide"] .music-card .control-btn.play-pause { background:linear-gradient(155deg,#f2feff,#a8e8f2 56%,#5fc4d8); color:#06303e; }
+
+/* ---- 嵌入列表換裝：第十六批（非全螢幕全部歌詞，84 種背景互不相同） ---- */
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(ellipse 62% 40% at 50% 108%, rgba(255,150,90,.34), transparent 78%), linear-gradient(180deg,#070a24,#101238 52%,#2a1838);
+    --embedded-ink:#fff6e8; --embedded-dim:rgba(190,196,235,.56); --embedded-accent:#ffd166;
+    --embedded-align:center;
+    --embedded-current-bg:linear-gradient(150deg,#fff3cf,#ffd166 52%,#ff9e6b); --embedded-current-radius:16px;
+    --embedded-current-shadow:0 0 0 1.5px rgba(255,250,230,.9), 0 12px 30px rgba(255,180,100,.45);
+}
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    color: #33200a; text-shadow: none; font-weight: 860;
+}
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(circle at 82% 12%, rgba(240,190,140,.4), transparent 42%), linear-gradient(180deg,#57453c,#3d2e2a 44%,#160f0d);
+    --embedded-ink:#f3e9dc; --embedded-dim:rgba(205,180,155,.56); --embedded-accent:#e07b39;
+    --embedded-align:center;
+    --embedded-current-bg:linear-gradient(155deg,#f6c177,#e07b39 58%,#b8541f); --embedded-current-radius:8px;
+    --embedded-current-shadow:inset 0 0 0 2px rgba(40,26,18,.9), 5px 5px 0 rgba(14,7,3,.75);
+}
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    color: #2a1503; text-shadow: none; font-weight: 900;
+}
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: linear-gradient(180deg,#211d16 0 11%, transparent 11%), linear-gradient(180deg, transparent 10.6%, #b83a2e 10.6% 11.6%, transparent 11.6%), repeating-linear-gradient(90deg, rgba(33,29,22,.3) 0 1.5px, transparent 1.5px 25%), linear-gradient(176deg,#f7f1e0,#e6d9ba);
+    --embedded-ink:#211d16; --embedded-dim:rgba(80,72,58,.62); --embedded-accent:#b83a2e;
+    --embedded-align:center;
+    --embedded-current-bg:linear-gradient(180deg,#2c271e,#171410); --embedded-current-radius:5px;
+    --embedded-current-shadow:inset 0 -4px 0 #b83a2e, 6px 6px 0 rgba(120,100,64,.5);
+    font-family:"Songti TC","Noto Serif TC","PMingLiU",serif;
+}
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    color: #fbf6e9; text-shadow: none; font-weight: 920;
+}
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: radial-gradient(circle, rgba(23,122,116,.3) 0 2px, transparent 2.8px) 10% 16% / 72px 72px repeat, linear-gradient(172deg,#f8f3e6,#e8dcbf);
+    --embedded-ink:#173a3a; --embedded-dim:rgba(70,100,102,.6); --embedded-accent:#177a74;
+    --embedded-align:center;
+    --embedded-current-bg:linear-gradient(150deg,#1d9a90,#177a74 58%,#0f5c58); --embedded-current-radius:999px;
+    --embedded-current-shadow:0 0 0 3px rgba(232,106,74,.55), 0 12px 28px rgba(23,122,116,.42);
+}
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    color: #f4fffb; text-shadow: none; font-weight: 880;
+}
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: repeating-radial-gradient(circle at 82% 14%, transparent 0 30px, rgba(190,220,255,.4) 30px 31.5px, transparent 31.5px 60px), linear-gradient(178deg,#050914,#0a1226 52%,#060a18);
+    --embedded-ink:#eef3ff; --embedded-dim:rgba(160,180,220,.56); --embedded-accent:#ffd98a;
+    --embedded-align:center;
+    --embedded-current-bg:linear-gradient(150deg,#fff8e1,#ffd98a 58%,#f0b95c); --embedded-current-radius:16px;
+    --embedded-current-shadow:0 0 0 3px rgba(190,220,255,.4), 0 12px 30px rgba(240,185,92,.45);
+}
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    color: #2b2103; text-shadow: none; font-weight: 860;
+}
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content {
+    --embedded-bg: linear-gradient(180deg, transparent 57.6%, rgba(220,250,255,.85) 57.6% 58.4%, transparent 58.4%), linear-gradient(180deg,#0d2f42,#11455c 40%,#082a3c 78%,#051e2e);
+    --embedded-ink:#eafcff; --embedded-dim:rgba(160,215,225,.56); --embedded-accent:#a8e8f2;
+    --embedded-align:center;
+    --embedded-current-bg:linear-gradient(155deg,#f2feff,#a8e8f2 56%,#5fc4d8); --embedded-current-radius:16px;
+    --embedded-current-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9), 0 16px 20px -10px rgba(150,230,250,.6);
+}
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current,
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active {
+    color: #06303e; text-shadow: none; font-weight: 860;
+}
+/* 淺色目前句底上的逐字改深墨，保對比（煙花/末日高架/星軌跟拍/鏡潮） */
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.waiting,
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.waiting,
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.waiting,
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.waiting,
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.waiting,
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.waiting,
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.waiting,
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.waiting {
+    color: rgba(28,30,44,.45); -webkit-text-fill-color: rgba(28,30,44,.45);
+}
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.active,
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.active,
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.active,
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.active,
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.active,
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.active,
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.active,
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.active {
+    background-image: linear-gradient(90deg, #1c1e2c var(--word-fill, var(--word-progress, 0%)), rgba(28,30,44,.45) var(--word-fade, var(--word-progress, 0%)));
+}
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.passed,
+html[data-lyric-style="hanabi-lizi"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.passed,
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.passed,
+html[data-lyric-style="doomsday-viaduct"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.passed,
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.passed,
+html[data-lyric-style="star-trail-tracking"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.passed,
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.passed,
+html[data-lyric-style="mirror-tide"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.passed {
+    color: #1c1e2c; -webkit-text-fill-color: #1c1e2c;
+}
+/* 深色目前句底上的逐字改亮字，保對比（紙頁快閃黑底標題/運動路徑青綠節點） */
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.waiting,
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.waiting,
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.waiting,
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.waiting {
+    color: rgba(255,255,255,.5); -webkit-text-fill-color: rgba(255,255,255,.5);
+}
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.active,
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.active,
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.active,
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.active {
+    background-image: linear-gradient(90deg, #ffffff var(--word-fill, var(--word-progress, 0%)), rgba(255,255,255,.5) var(--word-fade, var(--word-progress, 0%)));
+}
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.passed,
+html[data-lyric-style="paper-flash"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.passed,
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.current .lyric-word.passed,
+html[data-lyric-style="motion-path"] .lyrics-container.lyric-embedded-list #lyrics-content .lyrics-line.active .lyric-word.passed {
+    color: #ffffff; -webkit-text-fill-color: #ffffff;
+}
+
+/* 全螢幕：第十六批布景略透讓封面氛圍透出（紙頁/路徑固定淺底維持深墨字、
+   其餘固定配色維持亮字保對比） */
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="motion-path"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="mirror-tide"] .lyric-stage-backdrop { opacity: .86; }

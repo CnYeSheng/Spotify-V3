@@ -175,7 +175,7 @@ class SpotifyLyricsPlayer {
         this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop, fullscreenStage, lastStageStyleId}
         this._lyricStyleInitialized = false;
         this._stageSections = [];
-        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null, clockKey: '' };
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, hanabiBucket: -1, interlude: null, clockKey: '' };
         this._stageLastTime = 0;
         this._stageReducedMotion = false;
         this._stageClockTimer = null; // 舞台自驅時鐘（不依賴進度 rAF 迴圈）
@@ -6169,7 +6169,7 @@ class SpotifyLyricsPlayer {
     _onLyricsChangedForStage() {
         if (!window.LyricStyles) return;
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
-        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null, clockKey: '' };
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, hanabiBucket: -1, interlude: null, clockKey: '' };
         if (this._isFullscreenStageActive()) {
             this._updateLyricStage(this.getCurrentProgress() + this.lyricsTimeOffset);
         } else if (this._isLyricStageActive() && this.lyrics && this.lyrics.length > 0) {
@@ -6289,6 +6289,7 @@ class SpotifyLyricsPlayer {
             this._stageState.sectionIndex = sectionIndex;
             this._stageState.interlude = isInterlude;
             this._stageState.lineBucket = -1;
+            this._stageState.hanabiBucket = -1;
             this._renderStageLine(index, line, isInterlude, sectionIndex);
         }
         if (!isInterlude && line) this._updateStageProgress(now, line, index);
@@ -6408,7 +6409,9 @@ class SpotifyLyricsPlayer {
                 // 第十四批：體素街機/暗房顯影/重工電鋸火花/血月鴉群/空間玻璃視窗/隧道遠光同樣拆字元揭示
                 'voxel-arcade', 'darkroom', 'chainsaw-sparks', 'blood-moon-crows', 'spatial-glass', 'tunnel-headlight',
                 // 第十五批：建築工程藍圖/黑色電影/非歐傳送門/水底教室/末班地鐵同樣拆字元揭示
-                'blueprint', 'film-noir', 'non-euclidean-portal', 'underwater-classroom', 'last-metro'];
+                'blueprint', 'film-noir', 'non-euclidean-portal', 'underwater-classroom', 'last-metro',
+                // 第十六批：煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮同樣拆字元揭示
+                'hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path', 'star-trail-tracking', 'mirror-tide'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6472,6 +6475,9 @@ class SpotifyLyricsPlayer {
         if (styleId === 'iron-time' && !isInterlude && text) this._burstStageParticles(null, 1);
         if (styleId === 'electro-etch' && !isInterlude && text) this._burstStageParticles(null, 1);
         if (styleId === 'chainsaw-sparks' && !isInterlude && text) this._burstStageParticles(null, 1);
+        // 煙花：換句發射一發升空彈（升至高空才綻放，不在目前字原地小綻放，
+        // 與花火區隔）；整行四分點再各發一發，見 _updateHanabiShells
+        if (styleId === 'hanabi-lizi' && !isInterlude && text) this._burstStageParticles(null, 1);
     }
 
     _stageWordState(span, words, i) {
@@ -6594,7 +6600,22 @@ class SpotifyLyricsPlayer {
         this._stageEl.classList.toggle('stage-line-complete', bucket >= 19);
     }
 
+    // 煙花升空彈節奏：換句已發一發（_renderStageLine），整行進度跨過
+    // 25%/50%/75% 四分點時再各發一發；不綁目前字，避免與花火的
+    // 逐字小綻放重疊。bucket 量化 5% 格，跨格才檢查、seek 跳格也補發一發。
+    _updateHanabiShells(now, line, index) {
+        if (this._lyricStyleSettings.styleId !== 'hanabi-lizi') return;
+        const bucket = this._stageLineProgressBucket(now, line, index);
+        const prev = this._stageState.hanabiBucket;
+        if (bucket === prev) return;
+        this._stageState.hanabiBucket = bucket;
+        if (prev >= 0 && bucket < 20 && Math.floor(bucket / 5) > Math.floor(prev / 5)) {
+            this._burstStageParticles(null, 0.85);
+        }
+    }
+
     _updateStageProgress(now, line, index) {
+        this._updateHanabiShells(now, line, index);
         const words = this._stageState.words;
         if (words.length > 0) {
             words.forEach(word => {
@@ -6724,20 +6745,22 @@ class SpotifyLyricsPlayer {
         this._stageEl.style.setProperty('--clock-hour-deg', `${angles.hourDeg.toFixed(2)}deg`);
     }
 
-    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九/十/十一/十二/十四/十五批粒子）----
+    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九/十/十一/十二/十四/十五/十六批粒子）----
     // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花是綻放型（換句/目前字
     // 觸發、消散後停迴圈；IronTime 火花偏水平濺射＋衝擊波、電蝕刻痕
-    // 電火花＋電弧折線、電鋸火花向下扇形噴濺）；
+    // 電火花＋電弧折線、電鋸火花向下扇形噴濺）；煙花是升空彈型
+    // （換句/整行四分點自底部發射、升至高空綻成大輪菊垂柳長拖尾，
+    // 不在目前字原地綻放，與花火區隔）；
     // 代碼雨/靜雪/餘燼/流麻閃粉/生物螢光/水底教室是常駐型（整場緩落/
     // 緩升/漂浮、粒子回收重用不增生）。
-    // 十一種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
+    // 十二種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
     // 只在全螢幕、頁面可見、非 reduced-motion、非暫停時跑，
     // 切走樣式/切回 classic/離開全螢幕/暫停/頁面隱藏都停 rAF 並清畫布。
     // 粒子上限/DPR/手機降載走 lyric-styles.js 的預算純函數
     // （particleBudget / ambientParticleBudget，Node 可測）。
     _isStageCanvasStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.STAGE_CANVAS_STYLE_IDS) ||
-            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks', 'underwater-classroom'];
+            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks', 'underwater-classroom', 'hanabi-lizi'];
         return ids.includes(styleId);
     }
 
@@ -6761,7 +6784,7 @@ class SpotifyLyricsPlayer {
         return this._stageCanvasAllowed('fireworks');
     }
 
-    // 目前樣式的粒子預算：花火走 particleBudget，第八/九/十/十一/十二/十四/十五批走
+    // 目前樣式的粒子預算：花火走 particleBudget，第八/九/十/十一/十二/十四/十五/十六批走
     // ambientParticleBudget（同一形狀：maxParticles/burstParticles/dprCap）
     _stageParticleBudget() {
         const settings = this._lyricStyleSettings || {};
@@ -6808,6 +6831,33 @@ class SpotifyLyricsPlayer {
         fx.mode = styleId;
         const budget = this._stageParticleBudget();
         if (budget.maxParticles <= 0 || budget.burstParticles <= 0) return;
+        if (styleId === 'hanabi-lizi') {
+            // 煙花升空彈：自舞台底部拖著金色軌跡升至高空（apex 約
+            // 高度 16%–30%），引信燒完才在 tick 內綻成大輪菊垂柳；
+            // 發射點在中央帶隨機偏移，不綁目前字位置（與花火區隔）。
+            const palettes = [
+                ['#ffd166', '#ff8fb8'], ['#7ef0d4', '#ffd166'],
+                ['#ff8fb8', '#b79cff'], ['#8ecae6', '#ffffff'],
+                ['#ffb35c', '#ff6b8a']
+            ];
+            const palette = palettes[Math.floor(Math.random() * palettes.length)];
+            const startY = fx.height * 0.98;
+            const apexY = fx.height * (0.16 + Math.random() * 0.14);
+            const fuse = 0.85 + Math.random() * 0.35;
+            fx.particles.push({
+                kind: 'shell',
+                x: fx.width * (0.3 + Math.random() * 0.4), y: startY,
+                vx: (Math.random() - 0.5) * 36, vy: (apexY - startY) / fuse,
+                life: fuse, maxLife: fuse, size: 2.2,
+                starCount: Math.max(12, Math.round(budget.burstParticles * (scale || 1))),
+                color: palette[0], color2: palette[1]
+            });
+            if (fx.particles.length > budget.maxParticles) {
+                fx.particles.splice(0, fx.particles.length - budget.maxParticles);
+            }
+            this._startStageCanvasLoop();
+            return;
+        }
         let cx = fx.width * 0.5;
         let cy = fx.height * 0.4;
         if (anchorEl && this._stageEl) {
@@ -7037,7 +7087,11 @@ class SpotifyLyricsPlayer {
             fx.rafId = requestAnimationFrame(next => this._tickStageCanvas(next));
             return;
         }
-        // 綻放型（花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花）：重力＋阻力、拖尾線段、消散後停迴圈
+        // 綻放型（花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花/煙花）：
+        // 重力＋阻力、拖尾線段、消散後停迴圈；煙花升空彈引信燒完時
+        // 產生的大輪菊星先收進 pendingSpawns，filter 後再併入並封頂
+        // （直接 push 會被 filter 結果覆蓋丟棄）。
+        const pendingSpawns = [];
         const gentle = styleId === 'particle-lyrics';
         const forge = styleId === 'iron-time';
         const etch = styleId === 'electro-etch';
@@ -7046,7 +7100,8 @@ class SpotifyLyricsPlayer {
         ctx.lineCap = 'round';
         fx.particles = fx.particles.filter(p => {
             p.life -= dt;
-            if (p.life <= 0) return false;
+            // 煙花升空彈引信燒完不直接消散，要進 shell 分支綻成大輪菊
+            if (p.life <= 0 && p.kind !== 'shell') return false;
             if (p.kind === 'arc') {
                 // 電蝕刻痕電弧：三段鋸齒折線，每幀以 seed 抖動中點（不頻閃、壽命短）
                 const mx1 = p.x + (p.x2 - p.x) / 3 + Math.sin(p.seed + ts / 28) * 9;
@@ -7061,6 +7116,62 @@ class SpotifyLyricsPlayer {
                 ctx.lineTo(mx1, my1);
                 ctx.lineTo(mx2, my2);
                 ctx.lineTo(p.x2, p.y2);
+                ctx.stroke();
+                return true;
+            }
+            if (p.kind === 'shell') {
+                // 煙花升空彈：拖著金色上升軌跡，引信燒完綻成大輪菊——
+                // 外圈星等角均布（輪菊花瓣感，非隨機散射）、內圈小環
+                // 換色，星體之後走 willow 垂柳物理（見下）。
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                ctx.globalAlpha = 0.55;
+                ctx.strokeStyle = '#ffd98a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(p.x - p.vx * 0.06, p.y + 54);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff6d8';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                if (p.life > 0) return true;
+                const baseSpeed = Math.max(120, Math.min(260, Math.min(fx.width, fx.height) * 0.34));
+                const outer = Math.max(8, Math.round(p.starCount * 0.7));
+                const inner = Math.max(0, p.starCount - outer);
+                for (let i = 0; i < outer + inner; i++) {
+                    const isOuter = i < outer;
+                    const ringCount = isOuter ? outer : inner;
+                    const angle = (i - (isOuter ? 0 : outer)) / ringCount * Math.PI * 2 +
+                        (Math.random() - 0.5) * 0.06 + (isOuter ? 0 : Math.PI / Math.max(1, inner));
+                    const speed = baseSpeed * (isOuter ? 0.92 + Math.random() * 0.16 : 0.5 + Math.random() * 0.12);
+                    const starLife = 1.7 + Math.random() * 0.8;
+                    pendingSpawns.push({
+                        kind: 'willow', x: p.x, y: p.y,
+                        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+                        life: starLife, maxLife: starLife,
+                        size: 1.4 + Math.random() * 1,
+                        color: isOuter ? p.color : p.color2
+                    });
+                }
+                return false;
+            }
+            if (p.kind === 'willow') {
+                // 垂柳星：輕重力＋強阻力，星體懸停後緩緩垂落；拖尾沿
+                // 速度反方向拉長成垂柳光絲，末段平滑淡出（不頻閃）。
+                p.vy += 95 * dt;
+                p.vx *= (1 - 0.9 * dt);
+                p.vy *= (1 - 0.55 * dt);
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife * 1.6));
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = p.size;
+                ctx.beginPath();
+                ctx.moveTo(p.x - p.vx * 0.14, p.y - p.vy * 0.14);
+                ctx.lineTo(p.x, p.y);
                 ctx.stroke();
                 return true;
             }
@@ -7092,6 +7203,13 @@ class SpotifyLyricsPlayer {
             ctx.stroke();
             return true;
         });
+        if (pendingSpawns.length > 0) {
+            fx.particles = fx.particles.concat(pendingSpawns);
+            const cap = this._stageParticleBudget().maxParticles;
+            if (cap > 0 && fx.particles.length > cap) {
+                fx.particles.splice(0, fx.particles.length - cap);
+            }
+        }
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
         if (fx.particles.length > 0) {

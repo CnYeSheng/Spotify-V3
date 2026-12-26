@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十五批歌詞樣式（建築工程藍圖/黑色電影/非歐傳送門/水底教室/
-// 末班地鐵，累計 79 implemented；planned 33）：水底教室共用既有
+// 末班地鐵，累計 85 implemented；planned 27）：水底教室共用既有
 // Canvas/rAF（ambientParticleBudget 預算封頂、常駐氣泡回收重用），
 // 其餘四種純 CSS 預算歸零；黑色電影聚光、水底光柱、末班地鐵
 // 車廂燈慢呼吸、峰值亮度封頂不頻閃（光敏安全），CSS/JS 審計
@@ -33,7 +33,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十五批註冊表：五種 implemented（origin folia-mod）、累計 79 implemented、planned 33 即將推出', () => {
+test('第十五批註冊表：五種 implemented（origin folia-mod）、累計 85 implemented、planned 27 即將推出', () => {
   for (const id of BATCH15) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -46,10 +46,10 @@ test('第十五批註冊表：五種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 79,
-    '79 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 85,
+    '85 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 33, 'planned 33 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 27, 'planned 27 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -100,7 +100,7 @@ test('第十五批其餘四種純 CSS：ambientParticleBudget 歸零、Canvas �
       `${id} 純 CSS 不應啟用 Canvas`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
+    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'hanabi-lizi', 'iron-time', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
     ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow', 'underwater-classroom'],
     '水底教室是常駐型氣泡');
@@ -178,7 +178,7 @@ test('光敏安全：黑色電影聚光/水底光柱/末班地鐵燈暈慢呼吸
 });
 
 test('第十五批渲染接線：五種拆字揭示（上限 240 沿用）、水底教室氣泡常駐接線', () => {
-  assert.ok(script.includes("'blueprint', 'film-noir', 'non-euclidean-portal', 'underwater-classroom', 'last-metro']"),
+  assert.ok(script.includes("'blueprint', 'film-noir', 'non-euclidean-portal', 'underwater-classroom', 'last-metro',"),
     '五種都在拆字揭示清單');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
   assert.ok(script.includes("if (styleId === 'underwater-classroom') {"),

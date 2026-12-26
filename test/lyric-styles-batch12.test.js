@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十二批歌詞樣式（霜花結晶/生物螢光/鈷藍網格/積木字牆/重字/
-// 琉璃幻境，累計 79 implemented；planned 33）：生物螢光常駐粒子
+// 琉璃幻境，累計 85 implemented；planned 27）：生物螢光常駐粒子
 // 預算純函數＋CSS/JS 審計（舞台/嵌入列表/music-card/面板預覽
 // 全套、Canvas 生命週期封頂、動畫只用 transform/opacity）。
 
@@ -30,7 +30,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十二批註冊表：六種 implemented（origin folia-mod）、累計 79 implemented、planned 33 即將推出', () => {
+test('第十二批註冊表：六種 implemented（origin folia-mod）、累計 85 implemented、planned 27 即將推出', () => {
   for (const id of BATCH12) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -43,10 +43,10 @@ test('第十二批註冊表：六種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 79,
-    '79 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 85,
+    '85 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 33, 'planned 33 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 27, 'planned 27 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -78,7 +78,7 @@ test('ambientParticleBudget 生物螢光：強度上限、手機降載 55%、DPR
       { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${id} 純 CSS 歸零`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
+    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'hanabi-lizi', 'iron-time', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
     ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow', 'underwater-classroom'],
     '生物螢光是常駐型');
