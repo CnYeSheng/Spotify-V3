@@ -9,11 +9,14 @@
  * Folia 內建樣式 19 種（v0.7.22 的 15 種 + 霧箋/町景/隱喻/調諧），
  * 截圖的 44 是「內建 + 使用者已安裝模組」的個人清單，不是內建總數；
  * 模組市場的歌詞動畫遠多於 44（光 LIZI 系列就數十種）。
- * 本註冊表維持 44 列盤點口徑：原已知 22 種（內建 19 + 模組 3：
- * 換景/提示詞/動字實驗台）+ 本次自模組市場公開清單補齊的 22 種
- * 模組樣式名稱；市場其餘樣式未全數收錄（見 docs 分批計畫）。
- * 「經典列表」是本專案既有樣式，不在 44 列之內，
- * 因此 ALL_STYLES 共 45 列 = 經典列表 + 盤點 44 列。
+ * 原 44 列盤點（內建 19 + 模組 25）已全數 implemented；
+ * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
+ * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
+ * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8），
+ * 全數為 planned（面板顯示「即將推出」、不可選入），
+ * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
+ * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 45 / planned 67）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -109,6 +112,84 @@
     { id: 'spring-verse', name: '彈簧詩行', concept: '詩行如彈簧：字詞沿螺旋相位錯落，目前字彈跳過衝再回彈落定，兩側有彈簧軌線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' }
   ];
   STYLES = STYLES.concat(MARKET_STYLES);
+
+  // 擴充盤點 67 種（2026-12-26，Folium 模組市場公開清單歌詞動畫分類
+  // 與 Folia 官方 Folium 文件；LIZI 系列 59 + 非 LIZI 8：52Hz/虹光/
+  // 花箋/多巴胺/MiSide 掉落/IronTime/JIZURA 文字 PV/阿虞）。
+  // 全數 planned：面板顯示「即將推出」、不可選入設定（validateSettings
+  // 只接受 implemented）；概念皆為依名稱推想的原創方向，未複製任何
+  // 程式碼/CSS/資產/文案。分批計畫見 docs/lyric-styles.md（第十至
+  // 第二十一批，每批 5-6 種）。
+  var EXPANSION_STYLES = [
+    { id: 'hz52', name: '52Hz', concept: '推想：低頻年輪自字形輪廓一圈圈擴散，節拍越強波紋越亮。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'aurora', name: '虹光', concept: '推想：極光色帶斜掃過大字，逐字依序被虹色光澤點亮。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'huajian', name: '花箋', concept: '推想：花箋信紙上襯線字逐字落墨，邊緣綴淡花影與壓紋。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'dopamine', name: '多巴胺', concept: '推想：高飽和糖果色塊與彈跳大字，逐字蹦出多巴胺式快感。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'miside-drop', name: 'MiSide 掉落', concept: '推想：打字機逐字浮現，整句唱完如重物墜地彈跳後淡出。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'iron-time', name: 'IronTime', concept: '推想：鍛打舞台：字詞被錘擊落定，火花與衝擊波隨逐字濺開。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'jizura-pv', name: 'JIZURA 文字 PV', concept: '推想：文字 PV 排版引擎感：多風格構圖逐句切換、鏡頭跟唱。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'ayu', name: '阿虞', concept: '推想：封面與同步歌詞並排的沉浸版面，逐詞高亮可捲覽前後句。', status: 'planned', group: '列表系', origin: 'folia-mod' },
+    { id: 'sent', name: '已發送', concept: '推想：訊息氣泡逐字點亮上浮，靈動島與語音條隨節奏起伏。', status: 'planned', group: '列表系', origin: 'folia-mod' },
+    { id: 'sent-ios26', name: '已發送 · iOS 26', concept: '推想：玻璃擬態訊息介面，氣泡與逐字光澤帶新系統的通透感。', status: 'planned', group: '列表系', origin: 'folia-mod' },
+    { id: 'css-cube', name: 'CSS 立方體', concept: '推想：字詞貼在旋轉立方體各面，逐字翻面朝向觀眾點亮。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'electro-etch', name: '電蝕刻痕', concept: '推想：電弧在金屬板上蝕刻字痕，逐字冒火花留下焦痕。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'frost-crystal', name: '霜花結晶', concept: '推想：霜花冰晶自邊緣向內生長，字詞在冰面上逐字凝結清晰。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'bioluminescence', name: '生物螢光', concept: '推想：深海螢光生物群圍繞字詞明滅，逐字泛起幽藍綠光。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'cobalt-grid', name: '鈷藍網格', concept: '推想：鈷藍透視網格地面延伸，字詞沿格線逐格亮起前進。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'block-wall', name: '積木字牆', concept: '推想：字詞如積木磚塊堆成牆面，逐字落磚砌齊整句。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'heavy-word', name: '重字', concept: '推想：巨重字體壓場，逐字落下帶重量感與地面震波。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'glaze-realm', name: '琉璃幻境', concept: '推想：琉璃釉彩流光折射，字詞透著彩色玻璃的通透光暈。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'thunder-anvil', name: '雷暴雲砧', concept: '推想：雷暴雲砧壓頂、閃電劃過，字詞在雲層下逐字被電光照亮。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'misty-jiangnan', name: '煙雨江南', concept: '推想：煙雨水鄉場景，字詞如墨跡在雨幕與水面倒影間浮現。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'cassette-98', name: '98 磁帶記憶', concept: '推想：九八年卡帶機介面，磁帶轉輪轉動、字詞帶類比噪點。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'sunset-highway', name: '落日公路', concept: '推想：落日公路場景，字詞沿路牌與地平線逐字駛向夕陽。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'pop-halftone', name: '波普網點', concept: '推想：波普漫畫網點與爆炸框，字詞以高對比色塊逐字跳出。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'voxel-arcade', name: '體素街機', concept: '推想：體素方塊街機場景，字詞由小方塊拼成逐字堆疊。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'darkroom', name: '暗房顯影', concept: '推想：暗房紅光下相紙顯影，字詞如影像逐漸浮現定影。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'chainsaw-sparks', name: '重工電鋸火花', concept: '推想：重工電鋸切割金屬，火花飛濺中字詞逐字刻出。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'blood-moon-crows', name: '血月鴉群', concept: '推想：血月高懸、鴉群掠過，字詞在暗紅月光下逐字浮現。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'spatial-glass', name: '空間玻璃視窗', concept: '推想：懸浮玻璃視窗層疊，字詞在透明面板間折射逐字亮起。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'tunnel-headlight', name: '隧道遠光', concept: '推想：隧道縱深與遠處車燈光暈，字詞沿隧道壁逐字迎面而來。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'blueprint', name: '建築工程藍圖', concept: '推想：藍圖格紙與工程標註線，字詞如圖面標籤逐字繪出。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'film-noir', name: '黑色電影', concept: '推想：黑白電影光影與百葉窗條紋，字詞如字幕逐字顯影。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'non-euclidean-portal', name: '非歐傳送門', concept: '推想：不可能幾何傳送門扭曲空間，字詞穿越門框逐字翻轉。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'underwater-classroom', name: '水底教室', concept: '推想：沉入水底的教室場景，字詞隨氣泡與水光波紋漂浮。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'last-metro', name: '末班地鐵', concept: '推想：末班地鐵月台與車廂燈光，字詞如站牌逐字亮起。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'hanabi-lizi', name: '煙花', concept: '推想：夜空煙花綻放，字詞在花火光點間逐字閃耀。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'doomsday-viaduct', name: '末日高架', concept: '推想：末日廢墟高架橋場景，字詞在斷裂路面與塵光中浮現。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'paper-flash', name: '紙頁快閃', concept: '推想：報紙版面快閃更換，中心詞放大、周邊正文逐段刷新。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'motion-path', name: '運動路徑', concept: '推想：字詞沿曲線路徑滑行，逐字在路徑節點上依序點亮。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'star-trail-tracking', name: '星軌跟拍', concept: '推想：鏡頭跟拍星軌長曝光，字詞在旋轉星弧間逐字亮起。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'mirror-tide', name: '鏡潮', concept: '推想：鏡面潮汐反射字詞，上下倒影如潮水漲落逐字漫過。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'abyss-specimen', name: '深淵標本', concept: '推想：深淵標本罐與幽光生物，字詞如標籤逐字浮現在罐面。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'color-newspaper', name: '彩色刊報', concept: '推想：彩色報刊版面拼貼，字詞如頭條標題逐字壓印。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'perler-workshop', name: '拼豆工坊', concept: '推想：拼豆像素工坊，字詞由彩色小豆逐顆拼成。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'polarity-typesetting', name: '極性排版', concept: '推想：正負極性對比排版，字詞在黑白反轉間逐字翻面。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'four-seasons-path', name: '四季林徑', concept: '推想：林間小徑四季流轉，字詞隨落葉花雪逐字換季。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'bopo-white-paper', name: '啵啵白紙', concept: '推想：白紙上圓潤手寫感字詞逐字啵地彈出，帶紙紋陰影。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'neon-rain-alley', name: '霓虹雨巷', concept: '推想：霓虹招牌雨巷，字詞映在濕地面倒影中逐字亮燈。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'flipbook-theatre', name: '手翻書劇場', concept: '推想：手翻書逐頁翻動，字詞如連續圖畫逐字動起來。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'suspended-balance', name: '懸塑平衡術', concept: '推想：懸塑構件在空中平衡，字詞掛在細線與支點間微晃。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'macro-terminal-cinema', name: '微距終端影院', concept: '推想：微距終端機螢幕特寫，字詞在像素格與掃描線間放映。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'fl-track-deck', name: 'FL 音軌台', concept: '推想：音樂製作音軌台介面，字詞如音軌片段逐格點亮。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'kinetic-typesetting', name: '動能排版', concept: '推想：動能排版：字詞帶速度感拉伸衝刺，逐字煞停落定。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'convex-lens-theatre', name: '凸鏡劇場', concept: '推想：凸透鏡放大劇場，字詞經鏡面折射逐字膨脹聚焦。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'swiss-collage', name: '瑞士拼貼', concept: '推想：瑞士國際主義格線拼貼，字詞以嚴謹網格逐字對齊。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'optical-slit', name: '光學狹縫', concept: '推想：光學狹縫掃描光束，字詞只在光縫掃過處逐字顯現。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'dada-collage', name: '達達剪貼', concept: '推想：達達主義剪貼拼貼，字詞以剪報碎片錯位逐字拼出。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'washi-poem-mirror', name: '和紙詩鏡', concept: '推想：和紙紋理與鏡面詩頁，字詞如墨跡在紙鏡間映照。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'glow-emoji-pile', name: '流光表情堆', concept: '推想：流光表情符號堆疊彈跳，字詞在表情堆中逐字冒出。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'timebreak-blade', name: '斷時巨刃', concept: '推想：巨刃斬斷時間軸，字詞在裂縫兩側逐字錯位重組。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'weightless-architecture', name: '失重建築', concept: '推想：失重建築構件漂浮旋轉，字詞在空間結構間逐字定位。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'soundtrack-lockmirror', name: '聲軌鎖鏡', concept: '推想：聲軌波形與鎖定鏡頭，字詞被取景框逐字鎖定跟拍。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'pixel-odyssey', name: '像素奇旅', concept: '推想：像素冒險旅途場景，字詞如關卡文字逐字跳格前進。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'raster-word-realm', name: '光柵字境', concept: '推想：光柵掃描線字境，字詞由水平光柵條逐行拼出。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'handwriting', name: '手寫', concept: '推想：手寫筆觸逐筆寫出字詞，帶墨水濃淡與紙面摩擦感。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'spatial-wandering-line', name: '空間遊走之線', concept: '推想：一條線在三維空間遊走勾勒，字詞沿線軌逐字生成。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'dark-industrial-archive', name: '暗工業檔案', concept: '推想：暗色工業檔案庫場景，字詞如檔案標籤逐字抽出。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'signal-tear', name: '信號撕裂', concept: '推想：訊號撕裂畫面錯位，字詞在撕裂帶間逐字拼回。', status: 'planned', group: '場景系', origin: 'folia-mod' }
+  ];
+  STYLES = STYLES.concat(EXPANSION_STYLES);
 
   var ALL_STYLES = [CLASSIC_STYLE].concat(STYLES);
 

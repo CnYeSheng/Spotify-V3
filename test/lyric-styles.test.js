@@ -35,15 +35,15 @@ const {
   STORAGE_KEY
 } = LyricStyles;
 
-test('註冊表完整性：盤點 44 列 + 經典列表 = 45 列，45 種 implemented，id 唯一', () => {
-  assert.equal(STYLES.length, 44, 'Folia 盤點應為 44 列');
-  assert.equal(ALL_STYLES.length, 45, '加上本專案經典列表共 45 列');
+test('註冊表完整性：盤點 111 列 + 經典列表 = 112 列，45 implemented / 67 planned，id 唯一', () => {
+  assert.equal(STYLES.length, 111, 'Folia 盤點應為 111 列（原 44 + 擴充 67）');
+  assert.equal(ALL_STYLES.length, 112, '加上本專案經典列表共 112 列');
 
   const ids = ALL_STYLES.map(s => s.id);
   assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
 
   const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
-  assert.equal(implemented.length, 45, '共 45/45 implemented（經典列表 + 第一至四批各 5 + 第五批 2 + 第六批 6 + 第七批 5 + 第八批 6 + 第九批 5）');
+  assert.equal(implemented.length, 45, '共 45 implemented（經典列表 + 第一至四批各 5 + 第五批 2 + 第六批 6 + 第七批 5 + 第八批 6 + 第九批 5）');
   assert.deepEqual(
     implemented.map(s => s.id).sort(),
     ['backdrop', 'candy-flight', 'chorus', 'classic', 'clean-screen', 'clockwork', 'cloud-steps', 'code-rain', 'condensed-color',
@@ -52,12 +52,20 @@ test('註冊表完整性：盤點 44 列 + 經典列表 = 45 列，45 種 implem
      'spring-verse', 'star-tide', 'stargazing', 'stillness', 'teleprompter', 'text-flash', 'townscape', 'tuning', 'vinyl', 'wave-glow', 'word-tide']
   );
 
-  assert.ok(STYLES.every(s => s.name !== '名稱待確認'), '44 列名稱已全數盤點補齊');
+  assert.ok(STYLES.every(s => s.name !== '名稱待確認'), '111 列名稱已全數盤點補齊');
   const builtin = STYLES.filter(s => s.origin === 'folia-builtin');
   const mod = STYLES.filter(s => s.origin === 'folia-mod');
   assert.equal(builtin.length, 19, 'Folia 內建 19 種（v0.7.22 的 15 + 霧箋/町景/隱喻/調諧）');
-  assert.equal(mod.length, 25, '模組樣式 25 種（原已知 3 + 市場補齊 22）');
-  assert.equal(STYLES.filter(s => s.status === 'planned').length, 0, 'planned 全數實作（45/45）');
+  assert.equal(mod.length, 92, '模組樣式 92 種（原已知 3 + 市場補齊 22 + 擴充盤點 67）');
+  const planned = STYLES.filter(s => s.status === 'planned');
+  assert.equal(planned.length, 67, '擴充盤點 planned 67 種（LIZI 59 + 非 LIZI 8）');
+  for (const style of planned) {
+    assert.equal(style.origin, 'folia-mod', `${style.id} 擴充盤點來源應為 folia-mod`);
+    assert.ok(style.concept.startsWith('推想：'), `${style.id} 概念應標明推想`);
+    assert.ok(!isImplemented(style.id), `${style.id} planned 不可選`);
+    assert.equal(validateSettings({ styleId: style.id }).styleId, 'classic',
+      `${style.id} planned 不可被選入設定`);
+  }
 
   for (const style of ALL_STYLES) {
     assert.ok(style.id && style.name && style.concept, `${style.id} 缺欄位`);

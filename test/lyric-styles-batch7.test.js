@@ -1,6 +1,6 @@
 'use strict';
 
-// 第七批歌詞樣式（字潮/文閃/流動字幕/彈簧詩行/淨屏，第九批後累計 45/45）：
+// 第七批歌詞樣式（字潮/文閃/流動字幕/彈簧詩行/淨屏，擴充盤點後累計 45 implemented / 67 planned）：
 // 純函數（流動字幕構圖輪換）＋ CSS/JS 審計（舞台/嵌入列表/
 // music-card/面板預覽全套、淨屏不渲染歌詞、動畫只用 transform/opacity）。
 
@@ -28,7 +28,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第七批註冊表：五種 implemented、累計 45/45、planned 剩 0', () => {
+test('第七批註冊表：五種 implemented、累計 45 implemented、planned 67', () => {
   for (const id of BATCH7) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -36,7 +36,7 @@ test('第七批註冊表：五種 implemented、累計 45/45、planned 剩 0', (
     assert.ok(!LyricStyles.getStyle(id).concept.includes('待實作'), `${id} 概念不應再標待實作`);
   }
   assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 45);
-  assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 0);
+  assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 67);
 });
 
 test('captionLayoutForLine：四構圖逐句輪換、段落錯相位、壞輸入退回 0..3', () => {
