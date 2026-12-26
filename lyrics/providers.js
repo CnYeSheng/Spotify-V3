@@ -6,8 +6,21 @@
  * human-readable message (the caller converts that to success:false).
  *
  * Endpoint shapes were verified against public documentation / live
- * anonymous responses. No third-party source code was copied; parsers
- * and decryption are implemented in ./parsers.js from format specs.
+ * anonymous responses. Parsers and decryption are implemented in
+ * ./parsers.js from format specs.
+ *
+ * Folia port (AGPL-3.0): NetEase payload extraction (ytlrc/yromalrc,
+ * pure-music flags), QQ lite-client anonymous search fallback, Kugou
+ * title-only search fallback, AMLL DB structured search chain /
+ * platform-id dedupe / lyric-end duration fit, and pure-music
+ * rejection in makeResult are ported/adapted from Folia
+ * (chthollyphile/folia-major, commit 770fe5c)
+ * src/utils/lyrics/neteaseProcessing.ts, pureMusic.ts,
+ * amllDbCandidates.ts, providers/amllApi.ts, autoMatchBestLyric.ts
+ * and sources/qq/core/qqLyricProvider.ts, sources/kugou/core/
+ * kugouProvider.ts. Folia's account-backed platform sources, chorus
+ * ranges and artist-alias lookups are NOT ported (no accounts here).
+ * See docs/lyrics-folia-port.md and NOTICE.
  */
 const {
     parseLrc,
@@ -27,7 +40,12 @@ const {
     scoreMatch,
     hasWordTiming,
     hasLineTiming,
-    withTimeout
+    withTimeout,
+    normalizeTitleForSearch,
+    buildAmllSearchQueries,
+    isPureMusicText,
+    isPureMusicLines,
+    isSameTitleVersion
 } = require('./util');
 
 const UA_IDENT = 'spotify-v3-lyrics/1.0 (+https://github.com/CnYeSheng/Spotify-V3)';
@@ -35,6 +53,12 @@ const UA_IDENT = 'spotify-v3-lyrics/1.0 (+https://github.com/CnYeSheng/Spotify-V
 function makeResult(provider, lyrics, matched, query) {
     const lines = (lyrics || []).filter(l => l && typeof l.text === 'string' && l.text.trim());
     if (!lines.length) {throw new Error(`${provider}: no lyrics found`);}
+    // An instrumental notice is not lyrics (Folia pureMusic): rejecting
+    // it lets another source (or a real verdict) win instead of the
+    // notice being shown as a synced line.
+    if (isPureMusicLines(lines)) {
+        throw new Error(`${provider}: pure music (instrumental, no lyrics)`);
+    }
     const result = {
         success: true,
         lyrics: lines,
@@ -48,6 +72,14 @@ function makeResult(provider, lyrics, matched, query) {
     const dur = matched && (matched.durationSec || matched.duration);
     if (dur) {result.durationSec = Math.round(Number(dur));}
     return result;
+}
+
+/** Provider search keyword: title read against its artist + artist. */
+function searchKeyword(query, separator) {
+    return [
+        normalizeTitleForSearch(query.title, query.artist),
+        query.artist
+    ].filter(Boolean).join(separator || ' ');
 }
 
 function stripHtml(s) {
@@ -82,7 +114,7 @@ async function tryCandidates(query, candidates, fetchOne, label) {
 
 /* ------------------------------------------------------------------ LRCLIB */
 async function lrclibSearch(query, timeoutMs) {
-    const q = [query.artist, query.title].filter(Boolean).join(' ');
+    const q = searchKeyword(query);
     const res = await httpRequest({
         url: 'https://lrclib.net/api/search',
         params: { q },
@@ -175,7 +207,7 @@ async function lrclibById(id, timeoutMs) {
 const QQ_HEADERS = { Referer: 'https://y.qq.com/' };
 
 async function qqSearch(query, timeoutMs) {
-    const keyword = [query.artist, query.title].filter(Boolean).join(' ');
+    const keyword = searchKeyword(query);
     const res = await httpRequest({
         url: 'https://c.y.qq.com/soso/fcgi-bin/client_search_cp',
         params: { format: 'json', p: 1, n: 20, w: keyword },
@@ -183,17 +215,91 @@ async function qqSearch(query, timeoutMs) {
         timeoutMs
     });
     const list = res.data && res.data.data && res.data.data.song && res.data.data.song.list;
-    if (!Array.isArray(list)) {return [];}
-    return list
-        .map(s => ({
-            id: s.songmid,
-            songId: s.songid,
-            title: stripHtml(s.songname),
-            artist: (s.singer || []).map(x => stripHtml(x.name)).join(', '),
-            album: stripHtml(s.albumname),
-            durationSec: s.interval || undefined
-        }))
-        .filter(c => c.id);
+    const primary = Array.isArray(list)
+        ? list
+            .map(s => ({
+                id: s.songmid,
+                songId: s.songid,
+                title: stripHtml(s.songname),
+                artist: (s.singer || []).map(x => stripHtml(x.name)).join(', '),
+                album: stripHtml(s.albumname),
+                durationSec: s.interval || undefined
+            }))
+            .filter(c => c.id)
+        : [];
+    if (primary.length) {return primary;}
+    // Folia qqLyricProvider searchQQSongs: anonymous lite-client musicu
+    // search (search_type 7 = songs; 0 now answers code 2001 with no
+    // items). Only a fallback: the classic endpoint above is proven.
+    try {
+        return await qqLiteSearch(query, timeoutMs);
+    } catch (_) {
+        return [];
+    }
+}
+
+/** Normalize one lite-search item_song entry (Folia qqNormalize fields). */
+function normalizeQqLiteSong(item) {
+    if (!item || typeof item !== 'object') {return null;}
+    const album = item.album && typeof item.album === 'object' ? item.album : {};
+    const song = {
+        id: item.mid || item.songmid || '',
+        songId: item.id || item.songid || 0,
+        title: stripHtml(item.title || item.songname || item.name || ''),
+        artist: (item.singer || item.singers || [])
+            .map(x => stripHtml((x && (x.name || x.title)) || ''))
+            .filter(Boolean)
+            .join(', '),
+        album: stripHtml(album.name || album.title || item.albumname || ''),
+        durationSec: item.interval || item.duration || undefined
+    };
+    return song.id && song.title ? song : null;
+}
+
+async function qqLiteSearch(query, timeoutMs) {
+    const keyword = searchKeyword(query).slice(0, 60);
+    if (!keyword) {return [];}
+    const body = {
+        comm: {
+            ct: 11,
+            cv: '1003006',
+            v: '1003006',
+            os_ver: '15',
+            tmeAppID: 'qqmusiclight',
+            nettype: 'NETWORK_WIFI',
+            udid: '0',
+            uid: '0'
+        },
+        request: {
+            module: 'music.search.SearchCgiService',
+            method: 'DoSearchForQQMusicLite',
+            param: {
+                search_id: String(
+                    Math.floor(Math.random() * 100000000000000 + (Date.now() % 86400000))
+                ),
+                remoteplace: 'search.android.keyboard',
+                query: keyword,
+                search_type: 7,
+                num_per_page: 20,
+                page_num: 1,
+                highlight: 0,
+                nqc_flag: 0,
+                page_id: 1,
+                grp: 1
+            }
+        }
+    };
+    const res = await httpRequest({
+        method: 'POST',
+        url: 'https://u.y.qq.com/cgi-bin/musicu.fcg',
+        data: body,
+        headers: { ...QQ_HEADERS, 'Content-Type': 'application/json' },
+        timeoutMs
+    });
+    const data = res.data && res.data.request && res.data.request.data;
+    const items = data && data.body && data.body.item_song;
+    if (!Array.isArray(items)) {return [];}
+    return items.map(normalizeQqLiteSong).filter(Boolean);
 }
 
 /** Word-by-word QRC via the musicu gateway; returns unified lines or null. */
@@ -300,7 +406,9 @@ async function fetchQQMusic(query) {
 
 /* ------------------------------------------------------------------- Kugou */
 async function kugouSearch(query, timeoutMs) {
-    const keyword = query.artist ? `${query.artist} - ${query.title}` : query.title;
+    const keyword = query.artist
+        ? `${query.artist} - ${normalizeTitleForSearch(query.title, query.artist)}`
+        : query.title;
     const res = await httpRequest({
         url: 'https://lyrics.kugou.com/search',
         params: {
@@ -365,6 +473,21 @@ async function kugouLyricsForCandidate(cand, query) {
 
 async function fetchKugou(query) {
     const candidates = await kugouSearch(query, query.timeoutMs);
+    if (rankedCandidates(query, candidates).length) {
+        return tryCandidates(query, candidates, kugouLyricsForCandidate, 'Kugou');
+    }
+    // Folia buildKugouLyricSearchQuery: KuGou's lyric search answers
+    // better to the title alone than to a structured artist - title
+    // query for some catalog entries; retry title-only once.
+    if (query.artist && query.title) {
+        const titleOnly = await kugouSearch(
+            { ...query, artist: '' },
+            query.timeoutMs
+        );
+        if (titleOnly.length) {
+            return tryCandidates(query, titleOnly, kugouLyricsForCandidate, 'Kugou');
+        }
+    }
     return tryCandidates(query, candidates, kugouLyricsForCandidate, 'Kugou');
 }
 
@@ -381,7 +504,7 @@ function loadNeteaseApi() {
 }
 
 async function neteaseSearch(query, timeoutMs) {
-    const keywords = [query.artist, query.title].filter(Boolean).join(' ');
+    const keywords = searchKeyword(query);
     const api = loadNeteaseApi();
     if (api && typeof api.cloudsearch === 'function') {
         let res = null;
@@ -447,15 +570,53 @@ async function neteaseLyricBody(id, timeoutMs) {
     return res.data || {};
 }
 
+/**
+ * NetEase lyric payload extraction (Folia neteaseProcessing
+ * extractNeteaseLyricPayload): YRC-aligned translation/romanization
+ * (ytlrc/yromalrc) win over the line tracks when YRC is present,
+ * tracks may nest under lrc, and pureMusic flags may sit on any track.
+ */
+function extractNeteasePayload(body) {
+    const src = body || {};
+    const mainLrc = (src.lrc && src.lrc.lyric) || null;
+    const yrcLrc = (src.yrc && src.yrc.lyric) ||
+        (src.lrc && src.lrc.yrc && src.lrc.yrc.lyric) || null;
+    const ytlrc = (src.ytlrc && src.ytlrc.lyric) ||
+        (src.lrc && src.lrc.ytlrc && src.lrc.ytlrc.lyric) || null;
+    const yromalrc = (src.yromalrc && src.yromalrc.lyric) ||
+        (src.lrc && src.lrc.yromalrc && src.lrc.yromalrc.lyric) || null;
+    const tlyric = (src.tlyric && src.tlyric.lyric) || null;
+    const romalrc = (src.romalrc && src.romalrc.lyric) ||
+        (src.lrc && src.lrc.romalrc && src.lrc.romalrc.lyric) || null;
+    const pureFlag = Boolean(
+        src.pureMusic ||
+        (src.lrc && src.lrc.pureMusic) ||
+        (src.yrc && src.yrc.pureMusic) ||
+        (src.ytlrc && src.ytlrc.pureMusic) ||
+        (src.tlyric && src.tlyric.pureMusic)
+    );
+    return {
+        mainLrc,
+        yrcLrc,
+        transLrc: yrcLrc && ytlrc ? ytlrc : tlyric,
+        romanizationLrc: yrcLrc && yromalrc ? yromalrc : romalrc,
+        isPureMusic: pureFlag || isPureMusicText(mainLrc)
+    };
+}
+
 async function neteaseLyricsForSong(song, query) {
     const body = await neteaseLyricBody(song.id, query.timeoutMs);
     if (body.nolyric || body.uncollected) {throw new Error('NetEase: no lyrics for matched song');}
+    const payload = extractNeteasePayload(body);
+    if (payload.isPureMusic) {
+        throw new Error('NetEase: pure music (instrumental, no lyrics)');
+    }
     let lines = [];
-    if (query.wbw !== false && body.yrc && body.yrc.lyric) {lines = parseYrc(body.yrc.lyric);}
-    if (!lines.length && body.lrc && body.lrc.lyric) {lines = parseLrc(body.lrc.lyric);}
+    if (query.wbw !== false && payload.yrcLrc) {lines = parseYrc(payload.yrcLrc);}
+    if (!lines.length && payload.mainLrc) {lines = parseLrc(payload.mainLrc);}
     if (!lines.length) {throw new Error('NetEase: no lyrics for matched song');}
-    const trans = body.tlyric && body.tlyric.lyric ? parseLrc(body.tlyric.lyric) : null;
-    const roma = body.romalrc && body.romalrc.lyric ? parseLrc(body.romalrc.lyric) : null;
+    const trans = payload.transLrc ? parseLrc(payload.transLrc) : null;
+    const roma = payload.romanizationLrc ? parseLrc(payload.romanizationLrc) : null;
     mergeTracks(lines, trans, roma);
     return makeResult('NetEase', lines, song, query);
 }
@@ -607,7 +768,7 @@ async function fetchMusixmatch(query) {
 
 /* ------------------------------------------------------------------- Kuwo */
 async function kuwoSearch(query, timeoutMs) {
-    const keyword = [query.artist, query.title].filter(Boolean).join(' ');
+    const keyword = searchKeyword(query);
     const res = await httpRequest({
         url: 'https://search.kuwo.cn/r.s',
         params: {
@@ -697,7 +858,7 @@ async function deezerJwt(timeoutMs, force) {
 }
 
 async function deezerSearch(query, timeoutMs) {
-    const q = [query.artist, query.title].filter(Boolean).join(' ');
+    const q = searchKeyword(query);
     const res = await httpRequest({
         url: 'https://api.deezer.com/search',
         params: { q, limit: 20 },
@@ -952,41 +1113,129 @@ async function fetchYouTubeMusic(query) {
  * AMLL TTML DB (community CC0 database) via https://api.amll.dev.
  * Disabled unless AMLL_ENABLED=true (checked by the caller).
  */
-async function amllSearch(query, timeoutMs) {
-    const q = [query.title, query.artist].filter(Boolean).join(' ');
+/**
+ * One AMLL search request. Returns items, [] for no hits, or null when
+ * the search did not happen (rate limit / server error), so the chain
+ * stops instead of firing fallback requests (Folia amllApi.ts).
+ */
+async function amllSearchOnce(params, timeoutMs) {
     const res = await httpRequest({
         url: 'https://api.amll.dev/v1/lyrics/search',
-        params: { q, pageSize: 20 },
+        params: { ...params, pageSize: 50 },
         headers: { 'User-Agent': UA_IDENT },
         timeoutMs
     });
+    if (res.status !== 200) {return null;}
     const items = res.data && res.data.data && res.data.data.items;
-    if (!Array.isArray(items)) {return [];}
-    return items.map(item => ({
+    return Array.isArray(items) ? items : null;
+}
+
+function normalizeAmllItem(item) {
+    return {
         id: item.id,
         filename: item.filename,
         title: (item.musicNames || [])[0] || '',
         artist: (item.artistNames || []).join(', '),
         album: (item.albumNames || [])[0] || '',
         _titles: item.musicNames || [],
-        _artists: item.artistNames || []
-    }));
+        _artists: item.artistNames || [],
+        _ncmIds: item.ncmMusicIds || [],
+        _qqIds: item.qqMusicIds || []
+    };
+}
+
+/**
+ * Dedupe AMLL entries sharing a platform id: several historical
+ * versions of one song share ids, keep the first (Folia
+ * toAmllDbSongResults). Entries with no platform id are kept here
+ * (unlike Folia, this backend can fetch them by AMLL id directly).
+ */
+function dedupeAmllItems(items) {
+    const seen = new Set();
+    const out = [];
+    for (const item of items || []) {
+        const keys = [
+            ...(item._ncmIds || []).map(id => `ncm:${id}`),
+            ...(item._qqIds || []).map(id => `qq:${id}`)
+        ];
+        if (keys.some(k => seen.has(k))) {continue;}
+        keys.forEach(k => seen.add(k));
+        out.push(item);
+    }
+    return out;
+}
+
+/**
+ * Structured search chain (Folia buildAmllDbSearchQueries +
+ * searchAmllDbLyricCandidates): musicName/artistName params first
+ * (no lyric-body matches), first non-empty answer wins; a failed
+ * search stops the chain. Falls back to the old `q` search only when
+ * the structured chain finds nothing.
+ */
+async function amllSearch(query, timeoutMs) {
+    const title = normalizeTitleForSearch(query.title, query.artist);
+    for (const params of buildAmllSearchQueries(title, query.artist)) {
+        const items = await amllSearchOnce(params, timeoutMs);
+        if (items === null) {return [];}
+        const candidates = dedupeAmllItems(items.map(normalizeAmllItem));
+        if (candidates.length) {return candidates.slice(0, 20);}
+    }
+    const q = [query.title, query.artist].filter(Boolean).join(' ');
+    const items = await amllSearchOnce({ q }, timeoutMs);
+    if (!items) {return [];}
+    return dedupeAmllItems(items.map(normalizeAmllItem)).slice(0, 20);
+}
+
+/**
+ * Whether a fetched lyric's end fits the song duration (Folia
+ * fitsSongDuration): past it by >10s, or ending before 60% of it,
+ * means the lyric is timed to another cut. AMLL search gives no
+ * duration, so this is the only length check available there.
+ */
+function amllLyricsFitDuration(lines, durationSec) {
+    if (!durationSec || !(durationSec > 0)) {return true;}
+    let endMs = 0;
+    for (const line of lines || []) {
+        if (typeof line.time === 'number') {endMs = Math.max(endMs, line.time);}
+        for (const w of line.words || []) {
+            endMs = Math.max(endMs, w.time + (w.duration || 0));
+        }
+    }
+    if (!endMs) {return true;}
+    const durationMs = durationSec * 1000;
+    return endMs <= durationMs + 10000 && endMs >= durationMs * 0.6;
 }
 
 async function amllLyricsForItem(item, query) {
-    const res = await httpRequest({
-        url: 'https://api.amll.dev/v1/lyrics/get',
-        params: { id: item.id },
-        headers: { 'User-Agent': UA_IDENT },
-        timeoutMs: query.timeoutMs
-    });
-    const data = res.data && res.data.data;
+    // By AMLL id first; platform ids (ncmMusicId / qqMusicId, Folia
+    // amllApi buildAmllApiLyricsUrl) as fallback, one id per request
+    // (the API intersects multiple ids of one platform).
+    const attempts = [{ id: item.id }];
+    for (const id of item._ncmIds || []) {attempts.push({ ncmMusicId: id });}
+    for (const id of item._qqIds || []) {attempts.push({ qqMusicId: id });}
+    let data = null;
+    for (const params of attempts) {
+        const res = await httpRequest({
+            url: 'https://api.amll.dev/v1/lyrics/get',
+            params,
+            headers: { 'User-Agent': UA_IDENT },
+            timeoutMs: query.timeoutMs
+        });
+        if (res.status === 200 && res.data && res.data.data && res.data.data.lyrics) {
+            data = res.data.data;
+            break;
+        }
+    }
     const ttml = data && data.lyrics;
     if (!ttml) {throw new Error('AMLL: no TTML for matched item');}
     const lines = parseTtml(ttml);
+    if (!amllLyricsFitDuration(lines, query.durationSec)) {
+        throw new Error('AMLL: lyric timing does not fit song duration (another cut)');
+    }
     const matched = {
         title: (data.musicNames || [])[0] || item.title,
         artist: (data.artistNames || []).join(', ') || item.artist,
+        album: (data.albumNames || [])[0] || item.album || '',
         durationSec: query.durationSec
     };
     return makeResult('AMLL', lines, matched, query);
@@ -994,16 +1243,36 @@ async function amllLyricsForItem(item, query) {
 
 async function fetchAmll(query) {
     const candidates = await amllSearch(query, query.timeoutMs);
-    // Score against every known title/artist alias of each entry.
-    let best = null;
-    for (const c of candidates) {
-        let s = scoreMatch(query, c);
-        for (const t of c._titles || []) {s = Math.max(s, scoreMatch(query, { ...c, title: t }));}
-        for (const a of c._artists || []) {s = Math.max(s, scoreMatch(query, { ...c, artist: a }));}
-        if (!best || s > best._matchScore) {best = { ...c, _matchScore: s };}
+    // Score against every known title/artist alias of each entry
+    // (musicNames/artistNames are one act's names in several
+    // languages, Folia amllDbCandidates); same-cut titles only when
+    // the entry would otherwise win on a version mismatch.
+    const ranked = candidates
+        .map(c => {
+            let score = scoreMatch(query, c);
+            for (const t of c._titles || []) {
+                score = Math.max(score, scoreMatch(query, { ...c, title: t }));
+            }
+            for (const a of c._artists || []) {
+                score = Math.max(score, scoreMatch(query, { ...c, artist: a }));
+            }
+            const sameCut = (c._titles.length ? c._titles : [c.title])
+                .some(t => isSameTitleVersion(query.title, t));
+            return { ...c, _matchScore: sameCut ? score : score - 20 };
+        })
+        .filter(c => c._matchScore >= 45)
+        .sort((a, b) => b._matchScore - a._matchScore)
+        .slice(0, 3);
+    if (!ranked.length) {throw new Error('AMLL: no matching entry');}
+    let lastErr = null;
+    for (const cand of ranked) {
+        try {
+            return await amllLyricsForItem(cand, query);
+        } catch (err) {
+            lastErr = err;
+        }
     }
-    if (!best || best._matchScore < 45) {throw new Error('AMLL: no matching entry');}
-    return amllLyricsForItem(best, query);
+    throw lastErr || new Error('AMLL: no matching entry');
 }
 
 module.exports = {
@@ -1034,5 +1303,12 @@ module.exports = {
     isYtParsingError,
     fetchAmll,
     amllSearch,
-    amllLyricsForItem
+    amllLyricsForItem,
+    // pure helpers, exported for offline tests
+    extractNeteasePayload,
+    normalizeQqLiteSong,
+    dedupeAmllItems,
+    normalizeAmllItem,
+    amllLyricsFitDuration,
+    searchKeyword
 };

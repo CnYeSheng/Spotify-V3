@@ -18,7 +18,16 @@ const {
     scoreCandidate,
     hasWordTiming,
     hasLineTiming,
-    withTimeout
+    withTimeout,
+    isSameTitleVersion,
+    titleSimilarityForMatch,
+    titleVersionMarkers,
+    bracketTitleAliases,
+    normalizeTitleForSearch,
+    buildSearchQuery,
+    buildAmllSearchQueries,
+    isPureMusicText,
+    isPureMusicLines
 } = require('./util');
 
 const DEFAULT_TIMEOUT_MS = 12000;
@@ -229,9 +238,14 @@ async function runProvider(def, query, options) {
 function isExcellentMatch(result, query) {
     if (!result || !Array.isArray(result.lyrics) || result.lyrics.length < 5) {return false;}
     const titleSim = query.title
-        ? similarity(query.title, result.matchedTitle || '')
+        ? titleSimilarityForMatch(query, result.matchedTitle || '', result)
         : 1;
     if (titleSim < 0.85) {return false;}
+    // A different cut (live/karaoke/language version) is never safe to
+    // return early: a slower source may hold the right one (Folia
+    // matchScore version markers; see docs/lyrics-folia-port.md).
+    if (query.title && result.matchedTitle &&
+        !isSameTitleVersion(query.title, result.matchedTitle)) {return false;}
     const artistSim = query.artist
         ? artistSimilarity(query.artist, result.matchedArtist || '')
         : 1;
@@ -642,6 +656,9 @@ module.exports = {
     parseKrc: parsers.parseKrc,
     parseRichsync: parsers.parseRichsync,
     parseTtml: parsers.parseTtml,
+    parseAwlrc: parsers.parseAwlrc,
+    parseVtt: parsers.parseVtt,
+    extractAwlrcContainer: parsers.extractAwlrcContainer,
     plainToLines: parsers.plainToLines,
     mergeTracks: parsers.mergeTracks,
     decryptKrc: parsers.decryptKrc,
@@ -656,6 +673,15 @@ module.exports = {
     scoreCandidate,
     hasWordTiming,
     hasLineTiming,
+    // Folia-ported matching helpers (docs/lyrics-folia-port.md)
+    isSameTitleVersion,
+    titleVersionMarkers,
+    bracketTitleAliases,
+    normalizeTitleForSearch,
+    buildSearchQuery,
+    buildAmllSearchQueries,
+    isPureMusicText,
+    isPureMusicLines,
     // internal, exported for offline mock-provider tests
     _collectResults: collectResults,
     _isExcellentMatch: isExcellentMatch,

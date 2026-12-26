@@ -7,6 +7,19 @@
  *     translation?: string, romanized?: string }
  * Implementations are written from the public format descriptions of
  * LRC / Enhanced LRC / YRC / QRC / KRC / Musixmatch richsync / TTML.
+ *
+ * Folia port (AGPL-3.0): the greedy one-to-one alternate-track pairing
+ * (mergeTracks), QRC trailing-text reading, KRC language-track
+ * robustness, awlrc container/track parsing, VTT parsing, LRC
+ * double-bracket line heads and TTML nested-span / western-syllable
+ * handling are ported/adapted from Folia (chthollyphile/folia-major,
+ * commit 770fe5c) src/utils/lyrics/parserCore.ts, awlrcContainer.ts,
+ * lrcTimestamp.ts and ttmlConversion.ts, reworked to this project's
+ * unified line shape ({time, text, words, translation, romanized},
+ * milliseconds). Folia's interlude insertion, estimated word timing
+ * for line-only lyrics and background-vocal folding are NOT ported
+ * (they would change the API shape / invent timings).
+ * See docs/lyrics-folia-port.md and NOTICE.
  */
 const zlib = require('node:zlib');
 
@@ -44,8 +57,17 @@ function clockToMs(v) {
 }
 
 function sortLines(lines) {
+    const seen = new Set();
     return lines
-        .filter(l => l && typeof l.text === 'string')
+        .filter(l => {
+            if (!l || typeof l.text !== 'string') {return false;}
+            // Exact duplicates (same time + text, e.g. a repeated tag or
+            // a container body echoing its own track) collapse to one.
+            const key = `${l.time}|${l.text}`;
+            if (seen.has(key)) {return false;}
+            seen.add(key);
+            return true;
+        })
         .sort(
             (a, b) => ((a.time === null || a.time === undefined) ? Infinity : a.time) - ((b.time === null || b.time === undefined) ? Infinity : b.time)
         );
@@ -70,6 +92,9 @@ function finalizeWords(lines) {
                 }
             }
         });
+        // Timeline unification: a line never starts after its first word.
+        if ((line.time === null || line.time === undefined) ||
+            line.words[0].time < line.time) {line.time = line.words[0].time;}
         if (!line.text)
         {line.text = line.words
             .map(w => w.text)
@@ -92,7 +117,26 @@ const LRC_TAG = /\[(\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?)\]/g;
 /** Standard LRC. Word tags, if present, are stripped from the text. */
 function parseLrc(text) {
     if (!text) {return [];}
-    const src = String(text).replace(/^\uFEFF/, '');
+    // LX/KuGou exports append an [awlrc:...] container whose tracks are
+    // authoritative; the body is a degraded view (Folia awlrcContainer).
+    const container = extractAwlrcContainer(text);
+    if (container && (container.awlrc || container.lrc)) {
+        const lines = container.awlrc
+            ? parseAwlrc(container.awlrc)
+            : parseLrc(container.lrc);
+        if (lines.length) {
+            if (container.tlrc) {mergeTracks(lines, parseLrc(container.tlrc), null);}
+            if (container.rlrc) {mergeTracks(lines, null, parseLrc(container.rlrc));}
+            return lines;
+        }
+    }
+    const src = String(text)
+        .replace(/^\uFEFF/, '')
+        // Double-bracket line heads [[mm:ss.xx]] and fraction-less heads
+        // (Folia lrcTimestamp.normalizeLrcLineHeads).
+        .replace(/^[ \t]*((?:\[\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]\]|\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\])(?!\]))+/gm,
+            head => head.trim().replace(/\[\[?(\d{1,3}:\d{1,2})([.:]\d{1,3})?\]\]?/g,
+                (_, clock, frac) => `[${clock}${frac || '.00'}]`));
     let offset = 0;
     const off = src.match(/\[offset:\s*([+-]?\d+)\s*\]/i);
     if (off) {offset = Number(off[1]) || 0;}
@@ -220,19 +264,50 @@ function parseQrc(text) {
     for (const raw of src.split(/\r?\n/)) {
         const head = raw.trim().match(/^\[(\d+),(\d+)\](.*)$/);
         if (!head) {continue;}
-        const words = [];
-        const re = /([^(]*)\((\d+),(\d+)\)/g;
-        let m;
-        while ((m = re.exec(head[3]))) {
-            if (m[1] !== '') {words.push({ time: Number(m[2]), text: m[1], duration: Number(m[3]) });}
+        // Folia parseQRC: some payloads put the tag before its text
+        // ((start,dur)word) instead of after it (word(start,dur)).
+        // Decide per line from which end carries text.
+        const tags = [];
+        const tagRe = /\((\d+),(\d+)(?:,\d+)?\)/g;
+        let tm;
+        while ((tm = tagRe.exec(head[3]))) {
+            tags.push({
+                time: Number(tm[1]),
+                duration: Number(tm[2]),
+                start: tm.index,
+                end: tm.index + tm[0].length
+            });
         }
+        const chunks = [];
+        let cursor = 0;
+        for (const tag of tags) {
+            chunks.push(head[3].slice(cursor, tag.start));
+            cursor = tag.end;
+        }
+        chunks.push(head[3].slice(cursor));
+        const leading = chunks[0].trim().length > 0 &&
+            chunks[chunks.length - 1].trim().length === 0;
+        const trailing = chunks[0].trim().length === 0 &&
+            chunks[chunks.length - 1].trim().length > 0;
+        const words = [];
+        tags.forEach((tag, i) => {
+            const before = chunks[i] || '';
+            const after = chunks[i + 1] || '';
+            let text;
+            if (leading) {text = before;}
+            else if (trailing) {text = after;}
+            else if (after.trim() && !before.trim()) {text = after;}
+            else if (before.trim() && !after.trim()) {text = before;}
+            else {text = after.length >= before.length ? after : before;}
+            if (text !== '') {words.push({ time: tag.time, text, duration: tag.duration });}
+        });
         const line = {
             time: Number(head[1]),
             text:
                 words
                     .map(w => w.text)
                     .join('')
-                    .trim() || head[3].replace(/\(\d+,\d+\)/g, '').trim()
+                    .trim() || head[3].replace(/\(\d+,\d+(?:,\d+)?\)/g, '').trim()
         };
         if (words.length) {line.words = words;}
         lines.push(line);
@@ -250,10 +325,12 @@ function parseKrc(text) {
     if (!text) {return [];}
     const src = String(text);
     let langTracks = [];
-    const lang = src.match(/\[language:([A-Za-z0-9+/=]+)\]/);
+    const lang = src.match(/\[language:([^\]]*)\]/);
     if (lang) {
         try {
-            const j = JSON.parse(Buffer.from(lang[1], 'base64').toString('utf8'));
+            let b64 = lang[1].trim();
+            while (b64.length % 4 !== 0) {b64 += '=';}
+            const j = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
             langTracks = Array.isArray(j.content) ? j.content : [];
         } catch (_) {
             langTracks = [];
@@ -265,7 +342,7 @@ function parseKrc(text) {
         if (!head) {continue;}
         const lineTime = Number(head[1]);
         const words = [];
-        const re = /<(\d+),(\d+),\d+>([^<]*)/g;
+        const re = /<(\d+),(\d+)(?:,\d+)?>([^<]*)/g;
         let m;
         while ((m = re.exec(head[3]))) {
             if (m[3] !== '') {
@@ -278,7 +355,7 @@ function parseKrc(text) {
                 words
                     .map(w => w.text)
                     .join('')
-                    .trim() || head[3].replace(/<\d+,\d+,\d+>/g, '').trim()
+                    .trim() || head[3].replace(/<\d+,\d+(?:,\d+)?>/g, '').trim()
         };
         if (words.length) {line.words = words;}
         lines.push(line);
@@ -290,8 +367,8 @@ function parseKrc(text) {
         const field = track.type === 1 ? 'translation' : track.type === 0 ? 'romanized' : null;
         if (!field) {continue;}
         rows.forEach((row, i) => {
-            if (!sorted[i] || !Array.isArray(row)) {return;}
-            const joined = row.join('').trim();
+            if (!sorted[i]) {return;}
+            const joined = (Array.isArray(row) ? row.join('') : String(row || '')).trim();
             if (joined && joined !== '//') {sorted[i][field] = joined;}
         });
     }
@@ -340,105 +417,330 @@ function parseRichsync(body) {
     return finalizeWords(lines);
 }
 
-/** Apple-style TTML: <p begin end><span begin end>word</span>...</p>. */
+/**
+ * Apple-style TTML. Folia ttmlConversion.ts / parserCore.ts adapted:
+ * nested spans (ruby annotations, background vocals wrapping timed
+ * spans), translation/romanization as inline role spans OR separate
+ * role <div>/<p> tracks aligned by itunes:key (then by time), and
+ * western syllables merged back into words (a span not ending in a
+ * space joins the next Latin span, so visualizers do not break
+ * "hel"+"lo" apart). Lines without itunes:key are kept (Folia
+ * ensureTtmlLineKeys: other tools' TTML has none).
+ */
 function parseTtml(xml) {
     if (!xml) {return [];}
     const src = String(xml);
-    const lines = [];
-    const pRe = /<p\b([^>]*)>([\s\S]*?)<\/p>/g;
-    let pm;
-    while ((pm = pRe.exec(src))) {
-        const attrs = pm[1];
-        const inner = pm[2];
-        const begin = attrs.match(/\bbegin="([^"]+)"/);
-        const lineTime = begin ? clockToMs(begin[1]) : null;
-        const words = [];
-        let translation = '';
-        let romanized = '';
-        let text = '';
-        // Walk spans and bare text in document order.
-        const tokenRe = /<span\b([^>]*)>([\s\S]*?)<\/span>|([^<]+)/g;
-        let tm;
-        while ((tm = tokenRe.exec(inner))) {
-            if ((tm[3] !== null && tm[3] !== undefined)) {
-                text += decodeEntities(tm[3]);
-                continue;
+
+    // Lightweight XML tree (tags / attributes / text); enough for TTML.
+    const root = { tag: '#root', attrs: {}, children: [] };
+    const stack = [root];
+    const tokenRe = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+    let tm;
+    while ((tm = tokenRe.exec(src))) {
+        if (tm[5] !== undefined) {
+            stack[stack.length - 1].children.push({ text: decodeEntities(tm[5]) });
+            continue;
+        }
+        const tag = tm[2].split(':').pop().toLowerCase();
+        if (tm[1] === '/') {
+            for (let i = stack.length - 1; i > 0; i -= 1) {
+                if (stack[i].tag === tag) {stack.length = i; break;}
             }
-            const sAttrs = tm[1];
-            const sText = decodeEntities(tm[2].replace(/<[^>]+>/g, ''));
-            const role = (sAttrs.match(/ttm:role="([^"]+)"/) || [])[1] || '';
-            if (/translation/i.test(role)) {
-                translation += sText;
-                continue;
-            }
-            if (/roman/i.test(role)) {
-                romanized += sText;
-                continue;
-            }
-            if (/background|bg-/i.test(role)) {continue;}
-            text += sText;
-            const sb = sAttrs.match(/\bbegin="([^"]+)"/);
-            const se = sAttrs.match(/\bend="([^"]+)"/);
-            if (sb && sText !== '') {
-                const start = clockToMs(sb[1]);
-                const end = se ? clockToMs(se[1]) : null;
-                if ((start !== null && start !== undefined)) {
-                    words.push({
-                        time: start,
-                        text: sText,
-                        duration: (end !== null && end !== undefined) ? Math.max(0, end - start) : undefined
-                    });
+            continue;
+        }
+        const attrs = {};
+        for (const am of (tm[3] || '').matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+            attrs[am[1].split(':').pop().toLowerCase()] =
+                decodeEntities(am[2] !== undefined ? am[2] : am[3]);
+            attrs[am[1].toLowerCase()] = attrs[am[1].split(':').pop().toLowerCase()];
+        }
+        const node = { tag, attrs, children: [] };
+        stack[stack.length - 1].children.push(node);
+        if (tm[4] !== '/') {stack.push(node);}
+    }
+
+    const roleOf = node => {
+        const role = (node.attrs && node.attrs.role) || '';
+        if (/translation/i.test(role)) {return 'translation';}
+        if (/roman/i.test(role)) {return 'romanized';}
+        if (/background|(^|-)bg($|-)|ruby/i.test(role)) {return 'background';}
+        return null;
+    };
+    const textOf = node => (node.children || [])
+        .map(c => (c.text !== undefined ? c.text : textOf(c))).join('');
+
+    // Collect <p> lines with inherited role from ancestor <div>s.
+    const paragraphs = [];
+    const walk = (node, inheritedRole) => {
+        for (const child of node.children || []) {
+            if (child.text !== undefined) {continue;}
+            const role = roleOf(child) || inheritedRole;
+            if (child.tag === 'p') {paragraphs.push({ node: child, role });}
+            else {walk(child, role);}
+        }
+    };
+    walk(root, null);
+
+    const readParagraph = ({ node, role }) => {
+        const begin = node.attrs.begin ? clockToMs(node.attrs.begin) : null;
+        const out = {
+            key: node.attrs.key || null,
+            role,
+            time: begin,
+            text: '',
+            words: [],
+            translation: '',
+            romanized: ''
+        };
+        const visit = (n, currentRole) => {
+            for (const child of n.children || []) {
+                if (child.text !== undefined) {
+                    if (currentRole === 'translation') {out.translation += child.text;}
+                    else if (currentRole === 'romanized') {out.romanized += child.text;}
+                    else if (currentRole !== 'background') {out.text += child.text;}
+                    continue;
                 }
+                const childRole = roleOf(child) || currentRole;
+                if (child.tag === 'br') {
+                    if (!currentRole) {out.text += ' ';}
+                    continue;
+                }
+                if (childRole === 'background') {continue;} // bg vocal / ruby: not main text
+                if (!childRole && child.attrs.begin) {
+                    const start = clockToMs(child.attrs.begin);
+                    const end = child.attrs.end ? clockToMs(child.attrs.end) : null;
+                    const spanText = textOf(child);
+                    out.text += spanText;
+                    if (start !== null && spanText !== '') {
+                        out.words.push({
+                            time: start,
+                            text: spanText,
+                            duration: end !== null ? Math.max(0, end - start) : undefined
+                        });
+                    }
+                    continue;
+                }
+                visit(child, childRole);
+            }
+        };
+        visit(node, role === 'background' ? 'background' : null);
+        if (role === 'translation') {out.translation = textOf(node);}
+        if (role === 'romanized') {out.romanized = textOf(node);}
+        out.text = out.text.trim();
+        out.translation = out.translation.trim();
+        out.romanized = out.romanized.trim();
+        return out;
+    };
+
+    const main = [];
+    const altTracks = { translation: [], romanized: [] };
+    for (const para of paragraphs) {
+        const read = readParagraph(para);
+        if (para.role === 'translation' || para.role === 'romanized') {
+            const text = para.role === 'translation' ? read.translation : read.romanized;
+            if (text) {
+                altTracks[para.role].push({ key: read.key, time: read.time, text });
+            }
+            continue;
+        }
+        if (para.role === 'background') {continue;}
+        if (!read.text && !read.words.length) {continue;}
+        const line = {
+            text: read.text || read.words.map(w => w.text).join('').trim()
+        };
+        if (read.time !== null) {line.time = read.time;}
+        else if (read.words.length) {line.time = read.words[0].time;}
+        if (read.words.length) {line.words = mergeWesternSyllables(read.words);}
+        if (read.translation) {line.translation = read.translation;}
+        if (read.romanized) {line.romanized = read.romanized;}
+        if (read.key) {line._ttmlKey = read.key;}
+        main.push(line);
+    }
+
+    const sorted = finalizeWords(main);
+    // Separate alternate tracks: itunes:key first, then greedy time pairing.
+    for (const field of ['translation', 'romanized']) {
+        const track = altTracks[field];
+        if (!track.length) {continue;}
+        const byKey = new Map(track.filter(t => t.key).map(t => [t.key, t.text]));
+        const rest = [];
+        for (const line of sorted) {
+            if (!line[field] && line._ttmlKey && byKey.has(line._ttmlKey)) {
+                line[field] = byKey.get(line._ttmlKey);
             }
         }
-        text = text.trim();
-        if (!text && !words.length) {continue;}
-        const line = {
-            text:
-                text ||
-                words
-                    .map(w => w.text)
-                    .join('')
-                    .trim()
-        };
-        if ((lineTime !== null && lineTime !== undefined)) {line.time = lineTime;}
-        else if (words.length) {line.time = words[0].time;}
+        for (const t of track) {
+            if (t.time !== null && t.time !== undefined) {
+                rest.push({ time: t.time, text: t.text });
+            }
+        }
+        if (rest.length) {
+            mergeTracks(sorted, field === 'translation' ? rest : null,
+                field === 'romanized' ? rest : null);
+        }
+    }
+    for (const line of sorted) {delete line._ttmlKey;}
+    return sorted;
+}
+
+/** Merge adjacent Latin syllable spans into words (Folia ttmlConversion). */
+function mergeWesternSyllables(words) {
+    const joinable = text => {
+        const t = String(text || '').trim();
+        return t.length > 0 &&
+            !/[㐀-鿿぀-ヿ가-힯]/u.test(t) &&
+            /[\p{Script=Latin}\p{N}'’`-]/u.test(t);
+    };
+    const merged = [];
+    for (const word of words) {
+        const prev = merged[merged.length - 1];
+        if (prev && !/\s$/.test(prev.text) && joinable(prev.text) && joinable(word.text)) {
+            prev.text += word.text;
+            if (prev.duration !== undefined && word.duration !== undefined) {
+                prev.duration = word.time + word.duration - prev.time;
+            } else {
+                prev.duration = undefined;
+            }
+        } else {
+            merged.push({ ...word });
+        }
+    }
+    return merged;
+}
+
+/**
+ * LX Music [awlrc:lrc:B64,tlrc:B64,rlrc:B64,awlrc:B64] container
+ * (Folia awlrcContainer.ts). rlrc that is mostly Han characters is a
+ * transliteration, not romanization, and is dropped.
+ */
+function extractAwlrcContainer(content) {
+    const m = String(content || '').match(/\[awlrc:(.+)\]/);
+    if (!m) {return null;}
+    const tracks = {};
+    let decodedAny = false;
+    for (const segment of m[1].split(',')) {
+        const sep = segment.indexOf(':');
+        if (sep <= 0) {continue;}
+        const key = segment.slice(0, sep);
+        if (!['lrc', 'tlrc', 'rlrc', 'awlrc'].includes(key)) {continue;}
+        try {
+            let b64 = segment.slice(sep + 1).trim();
+            while (b64.length % 4 !== 0) {b64 += '=';}
+            const decoded = Buffer.from(b64, 'base64').toString('utf8');
+            if (decoded.trim()) {
+                tracks[key] = decoded;
+                decodedAny = true;
+            }
+        } catch (_) {
+            /* undecodable track: skip it, keep the rest */
+        }
+    }
+    if (tracks.rlrc) {
+        const cjk = (tracks.rlrc.match(/[㐀-鿿豈-﫿぀-ヿ가-힯]/g) || []).length;
+        const latin = (tracks.rlrc.match(/[A-Za-z]/g) || []).length;
+        if (cjk > latin) {delete tracks.rlrc;}
+    }
+    return decodedAny ? tracks : null;
+}
+
+/**
+ * awlrc word track: [mm:ss.ms]<offsetMs,durationMs>word...
+ * The fraction is a verbatim millisecond remainder, not a decimal
+ * fraction: [02:43.97] is 43s 97ms (Folia parseAwlrcTimestamp).
+ * Zero/backwards syllable markers are repaired with a cursor.
+ */
+function parseAwlrc(text) {
+    if (!text) {return [];}
+    const lines = [];
+    for (const raw of String(text).replace(/^\uFEFF/, '').split(/\r?\n/)) {
+        const head = raw.trim().match(/^\[(\d{1,3}(?::\d{1,3}){0,2})\.(\d{1,3})\](.*)$/);
+        if (!head) {continue;}
+        const parts = head[1].split(':').map(Number);
+        while (parts.length < 3) {parts.unshift(0);}
+        const lineTime =
+            ((parts[0] * 60 + parts[1]) * 60 + parts[2]) * 1000 + Number(head[2]);
+        const words = [];
+        let cursorMs = 0;
+        const re = /<(\d+),(\d+)(?:,\d+)?>([^<]*)/g;
+        let m;
+        while ((m = re.exec(head[3]))) {
+            const offset = Math.max(Number(m[1]), cursorMs);
+            const duration = Math.max(Number(m[2]), 1);
+            if (m[3] !== '') {
+                words.push({ time: lineTime + offset, text: m[3], duration });
+            }
+            cursorMs = offset + duration;
+        }
+        const lineText = words.map(w => w.text).join('').trim() ||
+            head[3].replace(/<\d+,\d+(?:,\d+)?>/g, '').trim();
+        if (!lineText) {continue;}
+        const line = { time: lineTime, text: lineText };
         if (words.length) {line.words = words;}
-        if (translation.trim()) {line.translation = translation.trim();}
-        if (romanized.trim()) {line.romanized = romanized.trim();}
         lines.push(line);
     }
     return finalizeWords(lines);
 }
 
+/** WebVTT cues -> unified lines (Folia parserCore parseVTT). */
+function parseVtt(text) {
+    if (!text) {return [];}
+    const src = String(text).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim();
+    const lines = [];
+    for (const block of src.split(/\n{2,}/)) {
+        const rows = block.split('\n').map(r => r.trim()).filter(Boolean);
+        if (!rows.length || rows[0] === 'WEBVTT' ||
+            rows[0].startsWith('NOTE') || rows[0] === 'STYLE' || rows[0] === 'REGION') {
+            continue;
+        }
+        const timingIdx = rows.findIndex(r =>
+            /^((?:\d{2}:)?\d{2}:\d{2}\.\d{3})\s*-->\s*((?:\d{2}:)?\d{2}:\d{2}\.\d{3})/.test(r));
+        if (timingIdx === -1) {continue;}
+        const start = rows[timingIdx].match(/^((?:\d{2}:)?\d{2}:\d{2}\.\d{3})/)[1];
+        const body = decodeEntities(
+            rows.slice(timingIdx + 1).join(' ').replace(/<[^>]+>/g, '')
+        ).replace(/\s+/g, ' ').trim();
+        if (!body) {continue;}
+        lines.push({ time: clockToMs(start), text: body });
+    }
+    return sortLines(lines);
+}
+
 /**
- * Merge translation / romanization tracks (arrays of unified lines)
- * into main lines by nearest timestamp (within toleranceMs).
+ * Merge translation / romanization tracks into main lines.
+ * Folia parserCore findTranslationsForSortedStartTimes, adapted:
+ * every line and every entry is used at most once and the closest
+ * pairs settle first (greedy by time difference, ties to the earlier
+ * line/entry), so one entry no longer serves every line within the
+ * window and a duet's two lines do not share one translation.
+ * Default window is Folia's +/-1s.
  */
 function mergeTracks(lines, translationLines, romanizedLines, toleranceMs) {
-    const tol = (toleranceMs === null || toleranceMs === undefined) ? 600 : toleranceMs;
+    const tol = (toleranceMs === null || toleranceMs === undefined) ? 1000 : toleranceMs;
     const attach = (track, field) => {
         if (!Array.isArray(track) || !track.length) {return;}
-        for (const line of lines) {
-            if ((line.time === null || line.time === undefined) || line[field]) {continue;}
-            let best = null;
-            let bestDiff = Infinity;
-            for (const t of track) {
-                if ((t.time === null || t.time === undefined) || !t.text) {continue;}
-                const d = Math.abs(t.time - line.time);
-                if (d < bestDiff) {
-                    bestDiff = d;
-                    best = t;
+        const entries = track
+            .filter(t => t && (t.time !== null && t.time !== undefined) &&
+                t.text && t.text.trim() && t.text.trim() !== '//')
+            .slice()
+            .sort((a, b) => a.time - b.time);
+        const candidates = [];
+        lines.forEach((line, li) => {
+            if ((line.time === null || line.time === undefined) || line[field]) {return;}
+            entries.forEach((entry, ei) => {
+                const diff = Math.abs(entry.time - line.time);
+                if (diff <= tol && entry.text.trim() !== line.text.trim()) {
+                    candidates.push({ li, ei, diff });
                 }
-            }
-            if (
-                best &&
-                bestDiff <= tol &&
-                best.text.trim() &&
-                best.text.trim() !== line.text.trim()
-            ) {
-                line[field] = best.text.trim();
-            }
+            });
+        });
+        candidates.sort((a, b) => a.diff - b.diff || a.li - b.li || a.ei - b.ei);
+        const lineTaken = new Set();
+        const entryTaken = new Set();
+        for (const c of candidates) {
+            if (lineTaken.has(c.li) || entryTaken.has(c.ei)) {continue;}
+            lineTaken.add(c.li);
+            entryTaken.add(c.ei);
+            lines[c.li][field] = entries[c.ei].text.trim();
         }
     };
     attach(translationLines, 'translation');
@@ -617,6 +919,9 @@ module.exports = {
     parseKrc,
     parseRichsync,
     parseTtml,
+    parseAwlrc,
+    parseVtt,
+    extractAwlrcContainer,
     mergeTracks,
     decryptKrc,
     decryptQrc,

@@ -26,7 +26,8 @@ lyrics.toLrc(lines); lyrics.toPlainText(lines);           // 供 /lrc /text 路�
 ```
 
 逾時預設每來源 12 秒（`timeoutMs` 可調）；單一來源失敗不影響其他來源。
-自動模式評分：逐字 > 逐行 > 純文字，再比標題/歌手相似度、專輯相似度
+自動模式評分：逐字 > 逐行 > 純文字，再比標題/歌手相似度、版本標記
+（live/karaoke/語言版等錯 cut 扣分，Folia 移植）、專輯相似度
 （`matchedAlbum`，上限 +20 僅作同名同歌手不同專輯的 tie-breaker）、
 時長誤差、翻譯/羅馬音有無。
 
@@ -62,9 +63,13 @@ YouTubeMusic）也立即回傳；高品質逐行/純文字結果則先等一小�
 
 ## 授權注意
 
-Folia（AGPL）、LDDC（GPL）、Mineradio（GPL-3.0，2026-12-27 盤點，
-見 docs/lyric-styles.md）等專案僅參考其公開描述的方法與格式，
-本模組程式碼為自行實作，未複製任何第三方程式碼。AMLL 資料為
+本專案為 AGPL-3.0。歌詞匹配/解析邏輯已移植 Folia
+（chthollyphile/folia-major，AGPL-3.0，commit 770fe5c）的部分
+實作（版本標記、歌手名鍵、貪婪翻譯配對、awlrc/VTT/TTML 處理、
+NetEase ytlrc、QQ lite 搜尋 fallback、AMLL 結構化搜尋等），
+各段落帶來源標頭，對照表見 `docs/lyrics-folia-port.md`，
+授權清單見根目錄 `NOTICE`。LDDC（GPL）、Mineradio（GPL-3.0）
+僅參考其公開描述的方法與格式，未複製程式碼。AMLL 資料為
 CC0 社群資料庫，預設關閉、由部署者自行決定是否啟用。
 
 ## 測試

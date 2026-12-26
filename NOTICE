@@ -61,6 +61,25 @@ Folia (chthollyphile/folia-major)
     (geometric drift/rise keyframes from GeometricBackground.css)
   - public/script.js / public/index.html — background mode wiring
     and picker UI
+  Ported files (Folia lyrics search/matching, wave 1 — version
+  markers, bracket title aliases, artist name key/token share,
+  search-query building, pure-music detection, greedy one-to-one
+  alternate-track pairing, QRC trailing-text reading, KRC language
+  robustness, awlrc container/track, VTT, TTML nested spans and
+  western-syllable merging, NetEase payload extraction, QQ lite
+  search fallback, Kugou title-only fallback, AMLL DB structured
+  search chain/platform-id dedupe/duration fit; adapted from
+  src/utils/lyrics/{matchScore,matchSimilarity,searchQuery,
+  amllDbCandidates,pureMusic,parserCore,awlrcContainer,
+  lrcTimestamp,ttmlConversion,neteaseProcessing,autoMatchBestLyric}.ts,
+  src/utils/lyrics/providers/{amllApi,amllDbProvider}.ts,
+  sources/qq/core/qqLyricProvider.ts and
+  sources/kugou/core/kugouProvider.ts at Folia commit 770fe5c):
+  - lyrics/util.js, lyrics/parsers.js, lyrics/providers.js,
+    lyrics/index.js — each ported section carries its own header
+  - docs/lyrics-folia-port.md — comparison table and limitations
+  Folia's dependencies (OpenCC, wanakana, AMLL TTML parser) and
+  account-backed sources are NOT included.
   Folia's third-party shader dependencies (@paper-design/shaders,
   twgl.js) and the MIT-licensed livingAscii glyph renderer are NOT
   included; those effects are re-created with native WebGL/Canvas
