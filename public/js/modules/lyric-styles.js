@@ -1,0 +1,289 @@
+/**
+ * lyric-styles.js — 舞台歌詞樣式系統的純邏輯核心（UMD：瀏覽器 global + Node require）
+ *
+ * 授權說明：Folia 為 AGPL-3.0 專案，本專案只參考「歌詞可以有多種舞台樣式」
+ * 這個概念與樣式名稱；所有視覺、動畫、概念描述與程式碼皆為原創，
+ * 未複製任何 Folia 的程式碼、CSS 或美術素材。
+ *
+ * 盤點口徑：使用者截圖顯示 Folia 樣式總數 44，其中 22 種名稱已確認
+ * （換景…靜止）、22 種名稱待確認（不編造，註冊表以 unknown-* 佔位）。
+ * 「經典列表」是本專案既有的列表樣式，不在 Folia 的 44 種之內，
+ * 因此本模組的 ALL_STYLES 共 45 列 = 經典列表 + Folia 盤點 44 列。
+ *
+ * 這裡只放與 DOM 無關的邏輯（註冊表、段落切分、強度參數、設定驗證），
+ * 可直接用 node --test 驗證；script.js 負責 DOM 渲染與事件。
+ */
+(function (global, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  if (global) {
+    global.LyricStyles = api;
+  }
+})(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null, function () {
+  'use strict';
+
+  var GROUPS = ['列表系', '舞台大字系', '粒子光效系', '紙感拼貼系', '3D透視系', '場景系'];
+  var INTENSITIES = ['calm', 'normal', 'chaotic'];
+  var STORAGE_KEY = 'lyric-style-settings-v1';
+  var DEFAULT_STYLE_ID = 'classic';
+  var DEFAULT_INTENSITY = 'normal';
+
+  // 本專案既有樣式（不在 Folia 44 種盤點內）
+  var CLASSIC_STYLE = {
+    id: 'classic',
+    name: '經典列表',
+    concept: '整首歌詞直向列表捲動，目前句放大清晰、遠句漸糊漸淡，逐字軟邊填色。',
+    status: 'implemented',
+    group: '列表系',
+    origin: 'project'
+  };
+
+  // Folia 盤點 44 列：22 種已知名稱（概念描述為原創）+ 22 列名稱待確認。
+  // status: implemented = 本批已實作；planned = 已盤點、尚未實作（面板顯示「即將推出」）。
+  var STYLES = [
+    { id: 'backdrop', name: '換景', concept: '復古紙感舞台，段落切換時更換布景（橫線紙、線場、剪報拼貼輪換），大字逐字點亮。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-name' },
+    { id: 'lumen-flow', name: '流光', concept: '大字置中，逐字以流動光澤填色並帶光暈，整行緩慢呼吸浮動，背景有光帶掃過。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
+    { id: 'mindscape', name: '心象', concept: '單字錯落散布如思緒碎片，目前字放大發光，背景脈動光暈隨唱句起伏。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'cloud-steps', name: '雲階', concept: '詞塊沿階梯錯落下行，目前句登上亮階，前後句停在淡色階面上。', status: 'implemented', group: '3D透視系', origin: 'folia-name' },
+    { id: 'metaphor', name: '隱喻', concept: '雜誌拼貼式大字壓在色塊與半調網點上，硬切轉場，逐字反色標示進度。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-name' },
+    { id: 'tuning', name: '調諧', concept: '把唱句想成調音：字列隨音高感上下微調，波形刻度在背景對齊。', status: 'planned', group: '粒子光效系', origin: 'folia-name' },
+    { id: 'sonnet', name: '商籟', concept: '十四行詩的紙面排版，句末留白與編號，逐字如墨跡逐漸落定。', status: 'planned', group: '紙感拼貼系', origin: 'folia-name' },
+    { id: 'condensed-color', name: '凝彩', concept: '色彩由霧面凝聚成字，唱過的字留下飽和色痕，未唱處仍是淡霧。', status: 'planned', group: '粒子光效系', origin: 'folia-name' },
+    { id: 'light-painting', name: '繪光', concept: '逐字如光筆劃過夜空，筆觸拖尾在句末緩緩散去。', status: 'planned', group: '粒子光效系', origin: 'folia-name' },
+    { id: 'fireworks', name: '花火', concept: '句首字點火、句末字綻放，火花粒子隨節奏在字後散開。', status: 'planned', group: '粒子光效系', origin: 'folia-name' },
+    { id: 'townscape', name: '町景', concept: '街道小景的場景舞台，歌詞掛在招牌與窗光之間逐句亮起。', status: 'planned', group: '場景系', origin: 'folia-name' },
+    { id: 'mist-note', name: '霧箋', concept: '霧面信箋上的手寫感排版，字跡由淡轉濃，邊緣帶水氣暈染。', status: 'planned', group: '紙感拼貼系', origin: 'folia-name' },
+    { id: 'teleprompter', name: '提示詞', concept: '提詞機式超大字，只留目前句與下一句，逐字以底線推進。', status: 'planned', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'kinetic-lab', name: '動字實驗台', concept: '動態字體實驗場：拉伸、彈跳、旋轉等字效依句輪番上場。', status: 'planned', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'floating-name', name: '浮名', concept: '字如名牌在水面浮沉，目前字浮上水面放大，其餘半沉待唱。', status: 'planned', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'monet', name: '莫奈', concept: '印象派色面場景，歌詞浮在點描色塊之上，逐字點亮如光斑。', status: 'planned', group: '場景系', origin: 'folia-name' },
+    { id: 'chorus', name: '群唱', concept: '多聲部列表並排，各聲部目前句同時高亮，合唱句整排齊亮。', status: 'planned', group: '列表系', origin: 'folia-name' },
+    { id: 'confide', name: '傾訴', concept: '近距離獨白式大字，字距收緊、呼吸感強，像貼耳輕聲說話。', status: 'planned', group: '舞台大字系', origin: 'folia-name' },
+    { id: 'loop', name: '回環', concept: '歌詞沿環形軌道排列，目前句轉到正前方，唱過的繞到環後。', status: 'planned', group: '3D透視系', origin: 'folia-name' },
+    { id: 'mirror-stage', name: '鏡台', concept: '舞台如鏡面檯面，大字下方有倒影，逐字點亮同步映在鏡中。', status: 'planned', group: '3D透視系', origin: 'folia-name' },
+    { id: 'clockwork', name: '時計', concept: '時鐘場景舞台，秒針掃過字列，整點句以鐘面刻度標示。', status: 'planned', group: '場景系', origin: 'folia-name' },
+    { id: 'stillness', name: '靜止', concept: '幾乎不動的靜態列表，只以明暗標示目前句，給想專心讀詞的人。', status: 'planned', group: '列表系', origin: 'folia-name' }
+  ];
+
+  // 22 列名稱待確認：只佔位、不編造名稱與概念，等使用者截圖/清單確認後再填。
+  for (var i = 1; i <= 22; i++) {
+    STYLES.push({
+      id: 'unknown-' + (i < 10 ? '0' : '') + i,
+      name: '名稱待確認',
+      concept: '名稱待確認（截圖總數 44，扣除已確認 22 種後的佔位列）。',
+      status: 'planned',
+      group: null,
+      origin: 'folia-name'
+    });
+  }
+
+  var ALL_STYLES = [CLASSIC_STYLE].concat(STYLES);
+
+  function getStyle(id) {
+    for (var i = 0; i < ALL_STYLES.length; i++) {
+      if (ALL_STYLES[i].id === id) return ALL_STYLES[i];
+    }
+    return null;
+  }
+
+  function isImplemented(id) {
+    var style = getStyle(id);
+    return Boolean(style && style.status === 'implemented');
+  }
+
+  /**
+   * 強度參數：calm / normal / chaotic。
+   * motionScale：位移/旋轉幅度倍率；transitionMs：轉場時間；
+   * scatter：散布樣式（心象）的錯落幅度；glow：光暈強度 0..1；
+   * floatPx：呼吸浮動幅度；enterScale：進場縮放起點。
+   * 未知強度一律退回 normal，保證永遠有可用參數。
+   */
+  function intensityParams(intensity) {
+    var level = INTENSITIES.indexOf(intensity) >= 0 ? intensity : DEFAULT_INTENSITY;
+    var table = {
+      calm:    { motionScale: 0.45, transitionMs: 720, scatter: 0.5,  glow: 0.45, floatPx: 3,  enterScale: 0.985, rotateDeg: 1.2 },
+      normal:  { motionScale: 1,    transitionMs: 480, scatter: 1,    glow: 0.75, floatPx: 6,  enterScale: 0.96,  rotateDeg: 2.6 },
+      chaotic: { motionScale: 1.7,  transitionMs: 300, scatter: 1.6,  glow: 1,    floatPx: 11, enterScale: 0.92,  rotateDeg: 5 }
+    };
+    var p = table[level];
+    return {
+      intensity: level,
+      motionScale: p.motionScale,
+      transitionMs: p.transitionMs,
+      scatter: p.scatter,
+      glow: p.glow,
+      floatPx: p.floatPx,
+      enterScale: p.enterScale,
+      rotateDeg: p.rotateDeg
+    };
+  }
+
+  /**
+   * 段落切分：依間奏行與時間間隔把歌詞切成段落（換景布景輪換的依據）。
+   * lines: [{ time?, endTime?, isInterlude?, text? }]，時間單位毫秒。
+   * 規則：
+   *  - isInterlude 行是分隔符：不屬於任何段落，且強制斷段；
+   *  - 空白文字行同樣視為分隔符；
+   *  - 與上一句的間隔（本句 time − 上一句 endTime，沒有 endTime 用 time）
+   *    超過 gapMs（預設 7000）時斷段；
+   *  - 沒有時間的歌詞（未同步）不因間隔斷段，只看間奏/空行。
+   * 回傳 [{ startIndex, endIndex, lineIndexes }]（索引對應輸入陣列）。
+   */
+  function splitSections(lines, options) {
+    var gapMs = options && Number.isFinite(Number(options.gapMs)) ? Number(options.gapMs) : 7000;
+    var sections = [];
+    if (!Array.isArray(lines)) return sections;
+    var current = null;
+    var prevLine = null;
+
+    function closeCurrent() {
+      if (current && current.lineIndexes.length > 0) sections.push(current);
+      current = null;
+    }
+
+    lines.forEach(function (line, index) {
+      var text = line && typeof line.text === 'string' ? line.text.trim() : '';
+      var isSeparator = !line || line.isInterlude === true || text === '';
+      if (isSeparator) {
+        closeCurrent();
+        prevLine = null;
+        return;
+      }
+      var gap = null;
+      if (prevLine && Number.isFinite(Number(line.time)) && Number.isFinite(Number(prevLine.time))) {
+        var prevEnd = Number.isFinite(Number(prevLine.endTime)) ? Number(prevLine.endTime) : Number(prevLine.time);
+        gap = Number(line.time) - prevEnd;
+      }
+      if (!current || (gap !== null && gap > gapMs)) {
+        closeCurrent();
+        current = { startIndex: index, endIndex: index, lineIndexes: [] };
+      }
+      current.endIndex = index;
+      current.lineIndexes.push(index);
+      prevLine = line;
+    });
+    closeCurrent();
+    return sections;
+  }
+
+  /** 某行屬於第幾段；間奏/空行/超出範圍回傳 -1。 */
+  function sectionIndexAt(sections, lineIndex) {
+    if (!Array.isArray(sections)) return -1;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].lineIndexes.indexOf(lineIndex) >= 0) return i;
+    }
+    return -1;
+  }
+
+  /**
+   * 換景布景輪換：段落序號 → 布景編號（0 橫線紙 / 1 線場 / 2 剪報拼貼）
+   * 與轉場型式（偶數段斜切、奇數段淡入）。段落未知（-1）退回布景 0。
+   */
+  function backdropForSection(sectionIndex) {
+    var idx = Number.isFinite(Number(sectionIndex)) && Number(sectionIndex) > 0
+      ? Math.floor(Number(sectionIndex)) : 0;
+    return {
+      backdrop: idx % 3,
+      transition: idx % 2 === 0 ? 'diagonal' : 'fade'
+    };
+  }
+
+  /**
+   * 穩定的偽隨機散布（心象用）：同一個字序永遠得到同一個位置，
+   * 不會每幀跳動。回傳 x/y（-1..1）、rotate（度）、scale（0.9..1.15）。
+   * seed 可帶入行索引，讓不同句的散布不同但各自穩定。
+   */
+  function seededScatter(index, seed) {
+    var n = (Math.floor(Number(index) || 0) + 1) * 2654435761 +
+      (Math.floor(Number(seed) || 0) + 1) * 40503;
+    function rand(salt) {
+      var x = Math.sin(n * 0.000001 + salt * 127.1) * 43758.5453;
+      return x - Math.floor(x); // 0..1
+    }
+    return {
+      x: rand(1) * 2 - 1,
+      y: rand(2) * 2 - 1,
+      rotate: (rand(3) * 2 - 1) * 6,
+      scale: 0.9 + rand(4) * 0.25
+    };
+  }
+
+  /** 逐字進度量化：把 0..1 夾住並量化到 steps 格，DOM 只在格子變化時更新。 */
+  function quantizeProgress(progress, steps) {
+    var n = Number(progress);
+    if (!Number.isFinite(n)) return 0;
+    var clamped = Math.min(1, Math.max(0, n));
+    var grid = Number.isFinite(Number(steps)) && Number(steps) > 0 ? Math.floor(Number(steps)) : 20;
+    return Math.round(clamped * grid) / grid;
+  }
+
+  /**
+   * 設定驗證：任何輸入都正規化成可用設定。
+   * styleId 必須是已實作樣式（planned/未知一律退回 classic，避免選到做不出來的樣式）；
+   * intensity 必須是三種強度之一；transparentBackdrop 只接受布林 true。
+   */
+  function validateSettings(input) {
+    var raw = input && typeof input === 'object' ? input : {};
+    return {
+      styleId: isImplemented(raw.styleId) ? raw.styleId : DEFAULT_STYLE_ID,
+      intensity: INTENSITIES.indexOf(raw.intensity) >= 0 ? raw.intensity : DEFAULT_INTENSITY,
+      transparentBackdrop: raw.transparentBackdrop === true
+    };
+  }
+
+  function parseSettings(json) {
+    if (typeof json !== 'string' || !json) return validateSettings(null);
+    try {
+      return validateSettings(JSON.parse(json));
+    } catch (e) {
+      return validateSettings(null);
+    }
+  }
+
+  /** 從 storage（localStorage 或測試替身）讀設定；讀不到/壞掉都退回預設。 */
+  function loadSettings(storage) {
+    try {
+      if (!storage || typeof storage.getItem !== 'function') return validateSettings(null);
+      return parseSettings(storage.getItem(STORAGE_KEY));
+    } catch (e) {
+      return validateSettings(null);
+    }
+  }
+
+  /** 寫設定（先驗證再寫）；回傳實際寫入的正規化設定。 */
+  function saveSettings(storage, settings) {
+    var normalized = validateSettings(settings);
+    try {
+      if (storage && typeof storage.setItem === 'function') {
+        storage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      }
+    } catch (e) { /* 儲存失敗不影響當下套用 */ }
+    return normalized;
+  }
+
+  return {
+    GROUPS: GROUPS,
+    INTENSITIES: INTENSITIES,
+    STORAGE_KEY: STORAGE_KEY,
+    DEFAULT_STYLE_ID: DEFAULT_STYLE_ID,
+    DEFAULT_INTENSITY: DEFAULT_INTENSITY,
+    CLASSIC_STYLE: CLASSIC_STYLE,
+    STYLES: STYLES,
+    ALL_STYLES: ALL_STYLES,
+    getStyle: getStyle,
+    isImplemented: isImplemented,
+    intensityParams: intensityParams,
+    splitSections: splitSections,
+    sectionIndexAt: sectionIndexAt,
+    backdropForSection: backdropForSection,
+    seededScatter: seededScatter,
+    quantizeProgress: quantizeProgress,
+    validateSettings: validateSettings,
+    parseSettings: parseSettings,
+    loadSettings: loadSettings,
+    saveSettings: saveSettings
+  };
+});

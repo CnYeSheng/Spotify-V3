@@ -1,0 +1,177 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const LyricStyles = require('../public/js/modules/lyric-styles.js');
+const {
+  GROUPS,
+  STYLES,
+  ALL_STYLES,
+  getStyle,
+  isImplemented,
+  intensityParams,
+  splitSections,
+  sectionIndexAt,
+  backdropForSection,
+  seededScatter,
+  quantizeProgress,
+  validateSettings,
+  parseSettings,
+  loadSettings,
+  saveSettings,
+  STORAGE_KEY
+} = LyricStyles;
+
+test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，6 種 implemented，id 唯一', () => {
+  assert.equal(STYLES.length, 44, 'Folia 盤點應為 44 列');
+  assert.equal(ALL_STYLES.length, 45, '加上本專案經典列表共 45 列');
+
+  const ids = ALL_STYLES.map(s => s.id);
+  assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
+
+  const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
+  assert.equal(implemented.length, 6, '第一批共 6 種可選（經典列表 + 5 種舞台）');
+  assert.deepEqual(
+    implemented.map(s => s.id).sort(),
+    ['backdrop', 'classic', 'cloud-steps', 'lumen-flow', 'metaphor', 'mindscape']
+  );
+
+  const known = STYLES.filter(s => s.name !== '名稱待確認');
+  const unknown = STYLES.filter(s => s.name === '名稱待確認');
+  assert.equal(known.length, 22, '已知名稱 22 種');
+  assert.equal(unknown.length, 22, '名稱待確認 22 列，不編造');
+  assert.ok(unknown.every(s => s.status === 'planned' && s.group === null));
+
+  for (const style of ALL_STYLES) {
+    assert.ok(style.id && style.name && style.concept, `${style.id} 缺欄位`);
+    assert.ok(['implemented', 'planned'].includes(style.status), `${style.id} 狀態不合法`);
+    if (style.name !== '名稱待確認') {
+      assert.ok(GROUPS.includes(style.group), `${style.id} 分組不在六組內：${style.group}`);
+    }
+  }
+  assert.equal(getStyle('classic').name, '經典列表');
+  assert.equal(getStyle('backdrop').name, '換景');
+  assert.equal(getStyle('nope'), null);
+  assert.ok(isImplemented('lumen-flow'));
+  assert.ok(!isImplemented('fireworks'), 'planned 不可選');
+  assert.ok(!isImplemented('unknown-01'));
+});
+
+test('段落切分：間奏/空行斷段、時間間隔斷段、未同步不亂切', () => {
+  const lines = [
+    { time: 0, endTime: 3000, text: '第一句' },
+    { time: 3000, endTime: 6000, text: '第二句' },
+    { time: 6000, endTime: 10000, text: '間奏', isInterlude: true },
+    { time: 10000, endTime: 13000, text: '第三句' },
+    { time: 13000, endTime: 16000, text: '第四句' },
+    // 間隔 14 秒 > 7 秒門檻，斷段
+    { time: 30000, endTime: 33000, text: '第五句' },
+    { time: 33000, endTime: 36000, text: '' },
+    { time: 36000, endTime: 39000, text: '第六句' }
+  ];
+  const sections = splitSections(lines);
+  assert.deepEqual(sections.map(s => s.lineIndexes), [[0, 1], [3, 4], [5], [7]]);
+  assert.equal(sectionIndexAt(sections, 0), 0);
+  assert.equal(sectionIndexAt(sections, 4), 1);
+  assert.equal(sectionIndexAt(sections, 2), -1, '間奏行不屬於任何段落');
+  assert.equal(sectionIndexAt(sections, 99), -1);
+
+  // 自訂門檻：間隔 14 秒在 gapMs=20000 時不斷段（間奏/空行仍斷）
+  const relaxed = splitSections(lines, { gapMs: 20000 });
+  assert.deepEqual(relaxed.map(s => s.lineIndexes), [[0, 1], [3, 4, 5], [7]]);
+
+  // 沒有時間的歌詞：只看間奏/空行
+  const plain = splitSections([{ text: 'a' }, { text: 'b' }, { text: '', isInterlude: true }, { text: 'c' }]);
+  assert.deepEqual(plain.map(s => s.lineIndexes), [[0, 1], [3]]);
+
+  assert.deepEqual(splitSections([]), []);
+  assert.deepEqual(splitSections(null), []);
+  assert.deepEqual(splitSections([{ text: '間奏', isInterlude: true }]), []);
+});
+
+test('換景布景輪換：三布景循環、轉場交替、未知段落退回布景 0', () => {
+  assert.deepEqual(backdropForSection(0), { backdrop: 0, transition: 'diagonal' });
+  assert.deepEqual(backdropForSection(1), { backdrop: 1, transition: 'fade' });
+  assert.deepEqual(backdropForSection(2), { backdrop: 2, transition: 'diagonal' });
+  assert.deepEqual(backdropForSection(3), { backdrop: 0, transition: 'fade' });
+  assert.deepEqual(backdropForSection(-1), { backdrop: 0, transition: 'diagonal' });
+  assert.deepEqual(backdropForSection(undefined), { backdrop: 0, transition: 'diagonal' });
+});
+
+test('強度參數：calm < normal < chaotic，未知值退回 normal', () => {
+  const calm = intensityParams('calm');
+  const normal = intensityParams('normal');
+  const chaotic = intensityParams('chaotic');
+  assert.ok(calm.motionScale < normal.motionScale && normal.motionScale < chaotic.motionScale);
+  assert.ok(calm.transitionMs > normal.transitionMs && normal.transitionMs > chaotic.transitionMs);
+  assert.ok(calm.scatter < normal.scatter && normal.scatter < chaotic.scatter);
+  assert.ok(calm.glow < normal.glow && normal.glow < chaotic.glow);
+  assert.equal(intensityParams('wild').intensity, 'normal');
+  assert.equal(intensityParams(undefined).intensity, 'normal');
+  for (const p of [calm, normal, chaotic]) {
+    for (const key of ['motionScale', 'transitionMs', 'scatter', 'glow', 'floatPx', 'enterScale', 'rotateDeg']) {
+      assert.ok(Number.isFinite(p[key]), `${p.intensity}.${key} 必須是有限數`);
+    }
+  }
+});
+
+test('設定驗證：預設 classic、planned/未知樣式退回、強度與透明開關正規化', () => {
+  assert.deepEqual(validateSettings(null), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false });
+  assert.deepEqual(validateSettings({}), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false });
+  assert.deepEqual(
+    validateSettings({ styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true }),
+    { styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true }
+  );
+  assert.equal(validateSettings({ styleId: 'fireworks' }).styleId, 'classic', 'planned 不可被選入設定');
+  assert.equal(validateSettings({ styleId: 'unknown-01' }).styleId, 'classic');
+  assert.equal(validateSettings({ styleId: 'nope' }).styleId, 'classic');
+  assert.equal(validateSettings({ intensity: 'wild' }).intensity, 'normal');
+  assert.equal(validateSettings({ transparentBackdrop: 'yes' }).transparentBackdrop, false, '只接受布林 true');
+  assert.equal(validateSettings({ transparentBackdrop: 1 }).transparentBackdrop, false);
+
+  assert.deepEqual(parseSettings('{"styleId":"mindscape","intensity":"calm"}'),
+    { styleId: 'mindscape', intensity: 'calm', transparentBackdrop: false });
+  assert.equal(parseSettings('not json').styleId, 'classic');
+  assert.equal(parseSettings('').styleId, 'classic');
+  assert.equal(parseSettings(null).styleId, 'classic');
+});
+
+test('設定讀寫：localStorage key、往返一致、壞 storage 不丟例外', () => {
+  const store = new Map();
+  const storage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v)
+  };
+  assert.equal(loadSettings(storage).styleId, 'classic', '未存過時用預設');
+  const saved = saveSettings(storage, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true });
+  assert.deepEqual(saved, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true });
+  assert.ok(store.has(STORAGE_KEY));
+  assert.deepEqual(loadSettings(storage), saved);
+
+  // 存入 planned 樣式會被正規化成 classic
+  saveSettings(storage, { styleId: 'monet' });
+  assert.equal(loadSettings(storage).styleId, 'classic');
+
+  const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
+  assert.equal(loadSettings(broken).styleId, 'classic');
+  assert.equal(saveSettings(broken, { styleId: 'metaphor' }).styleId, 'metaphor');
+  assert.equal(loadSettings(null).styleId, 'classic');
+});
+
+test('散布穩定且有界、進度量化夾住範圍', () => {
+  const a = seededScatter(3, 10);
+  const b = seededScatter(3, 10);
+  assert.deepEqual(a, b, '同字序同種子必須穩定');
+  assert.notDeepEqual(seededScatter(4, 10), a);
+  for (let i = 0; i < 50; i++) {
+    const s = seededScatter(i, 7);
+    assert.ok(s.x >= -1 && s.x <= 1 && s.y >= -1 && s.y <= 1);
+    assert.ok(s.rotate >= -6 && s.rotate <= 6);
+    assert.ok(s.scale >= 0.9 && s.scale <= 1.15);
+  }
+  assert.equal(quantizeProgress(0.512, 20), 0.5);
+  assert.equal(quantizeProgress(1.4, 20), 1);
+  assert.equal(quantizeProgress(-0.2, 20), 0);
+  assert.equal(quantizeProgress(NaN, 20), 0);
+});

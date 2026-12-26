@@ -171,6 +171,12 @@ class SpotifyLyricsPlayer {
         this._manualScrollUntil = 0; // 手動滾動後暫停自動滾動的截止時間
         this._expectedScrollTop = null; // 程式自己設定的 scrollTop，用來分辨手動滾動
         this._lyricFxInitialized = false;
+        // 舞台歌詞樣式狀態（lyric-styles.js 純邏輯 + 本檔 DOM 渲染）
+        this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop}
+        this._lyricStyleInitialized = false;
+        this._stageSections = [];
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], lineBucket: -1, interlude: null };
+        this._stageLastTime = 0;
         this.fontSize = 'medium';
         this.updateInterval = null;
         this.lyricsUpdateTimeout = null;
@@ -2034,6 +2040,8 @@ class SpotifyLyricsPlayer {
 
         // 歌詞動畫：手動滾動偵測與尺寸變化失效處理
         this._initLyricAnimation();
+        // 舞台歌詞樣式：選擇面板、設定持久化、舞台層開關
+        this._initLyricStyles();
 
         // 字體大小按鈕
         this.fontSizeBtn?.addEventListener('click', () => {
@@ -5341,6 +5349,10 @@ class SpotifyLyricsPlayer {
                 <p style="white-space: pre-line;">${text}</p>
             </div>
         `;
+        // 舞台模式下列表被隱藏，佔位訊息改顯示在舞台上
+        if (this._isLyricStageActive()) {
+            this._renderStagePlaceholder(String(text).replace(/<[^>]*>/g, ''));
+        }
     }
 
     showLyricsError(errorMsg) {
@@ -5384,6 +5396,7 @@ class SpotifyLyricsPlayer {
             this.lyricsContent.lyrics = braccatoLyrics;
             this.lyricsContent.currentTime = Math.max(0, this.getCurrentProgress() / 1000);
             this.lyricsContent.playing = Boolean(this.currentTrack?.isPlaying);
+            this._onLyricsChangedForStage();
             return;
         }
 
@@ -5455,6 +5468,7 @@ class SpotifyLyricsPlayer {
         this._appliedStyleRange = null;
         this._expectedScrollTop = this.lyricsContent.scrollTop;
         this._syncLyricScrollPad();
+        this._onLyricsChangedForStage();
     }
 
     updateLyricsHighlight(currentTime) {
@@ -5465,6 +5479,11 @@ class SpotifyLyricsPlayer {
                 this.lyricsContent.currentTime = Math.max(0, Number(currentTime) / 1000);
             }
             this.lyricsContent.playing = Boolean(this.currentTrack?.isPlaying);
+            // 舞台模式：braccato 列表被隱藏，改餵舞台層（索引自行以時間掃描）
+            if (this._isLyricStageActive() && Number.isFinite(Number(currentTime))) {
+                this.currentLyricIndex = this._stageIndexForTime(Number(currentTime));
+                this._updateLyricStage(Number(currentTime));
+            }
             return;
         }
 
@@ -5538,6 +5557,14 @@ class SpotifyLyricsPlayer {
             if (this.currentLyricIndex !== targetIndex) {
                 this.currentLyricIndex = targetIndex;
             }
+        }
+
+        // 舞台模式：列表隱藏，只餵舞台層（目前句/前後句/逐字/翻譯/間奏/時間），
+        // 不做列表 DOM 更新；切回 classic 時會強制重套列表樣式。
+        // classic 模式完全不進這裡，列表行為與先前版本一致。
+        if (this._isLyricStageActive()) {
+            this._updateLyricStage(Number.isFinite(Number(currentTime)) ? Number(currentTime) : this._stageLastTime);
+            return;
         }
 
         // 以下只做有變化的 DOM 更新：行元素與逐字 span 都走快取，
@@ -5614,6 +5641,433 @@ class SpotifyLyricsPlayer {
     // ---- 歌詞動畫（逐字填色＋彈簧滾動＋遠近模糊）----
     // 數學在 public/js/modules/lyric-animation.js（純函數、可單元測試），
     // 這裡只負責快取、事件與把數值套到 DOM。
+
+    // ---- 舞台歌詞樣式（換景/流光/心象/雲階/隱喻 + 經典列表）----
+    // 純邏輯（註冊表/段落切分/強度/設定驗證）在 js/modules/lyric-styles.js，
+    // 這裡只負責面板 UI、舞台 DOM 渲染與把播放狀態餵進舞台。
+    // 視覺與動畫皆為原創，只參考樣式名稱與「多種舞台樣式」的概念。
+
+    _isLyricStageActive() {
+        return Boolean(this._lyricStyleSettings &&
+            this._lyricStyleSettings.styleId !== 'classic' &&
+            window.LyricStyles && window.LyricStyles.isImplemented(this._lyricStyleSettings.styleId));
+    }
+
+    _initLyricStyles() {
+        if (this._lyricStyleInitialized || !window.LyricStyles) return;
+        this._lyricStyleInitialized = true;
+        this._lyricStyleSettings = window.LyricStyles.loadSettings(window.localStorage);
+        this._stageContainer = document.querySelector('.lyrics-container');
+        this._stageEl = document.getElementById('lyric-stage');
+        this._stagePanel = document.getElementById('lyric-style-panel');
+        this._stageOpenBtn = document.getElementById('lyric-style-open-btn');
+        if (!this._stageEl || !this._stagePanel) return;
+
+        this._renderLyricStylePanel();
+
+        this._stageOpenBtn?.addEventListener('click', () => {
+            const opening = this._stagePanel.hidden;
+            this._stagePanel.hidden = !opening;
+            this._stageOpenBtn.setAttribute('aria-expanded', String(opening));
+            if (opening) this._syncLyricStylePanel();
+        });
+        document.getElementById('lyric-style-close-btn')?.addEventListener('click', () => this._closeLyricStylePanel());
+        // Esc / 點面板外關閉
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !this._stagePanel.hidden) this._closeLyricStylePanel();
+        });
+        document.addEventListener('click', (e) => {
+            if (this._stagePanel.hidden) return;
+            if (e.target.closest('#lyric-style-panel') || e.target.closest('#lyric-style-open-btn')) return;
+            this._closeLyricStylePanel();
+        });
+        this._stagePanel.querySelectorAll('[data-intensity]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this._lyricStyleSettings.intensity = btn.dataset.intensity;
+                this._applyLyricStyleSettings(true);
+            });
+        });
+        document.getElementById('lyric-style-transparent-backdrop')?.addEventListener('change', (e) => {
+            this._lyricStyleSettings.transparentBackdrop = e.target.checked;
+            this._applyLyricStyleSettings(true);
+        });
+
+        this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
+        this._applyLyricStyleSettings(false);
+    }
+
+    _closeLyricStylePanel() {
+        if (this._stagePanel) this._stagePanel.hidden = true;
+        this._stageOpenBtn?.setAttribute('aria-expanded', 'false');
+    }
+
+    _renderLyricStylePanel() {
+        const grid = document.getElementById('lyric-style-grid');
+        if (!grid || !window.LyricStyles) return;
+        const groupSlug = { '列表系': 'list', '舞台大字系': 'bigtext', '粒子光效系': 'glow', '紙感拼貼系': 'paper', '3D透視系': 'perspective', '場景系': 'scene' };
+        grid.innerHTML = '';
+        window.LyricStyles.ALL_STYLES.forEach(style => {
+            const planned = style.status !== 'implemented';
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'lyric-style-card' + (planned ? ' is-planned' : '');
+            card.dataset.styleId = style.id;
+            card.disabled = planned;
+            card.setAttribute('aria-pressed', 'false');
+            card.title = style.concept;
+            const preview = document.createElement('span');
+            preview.className = `lyric-style-preview preview-${style.id} preview-group-${groupSlug[style.group] || 'unknown'}`;
+            preview.setAttribute('aria-hidden', 'true');
+            preview.innerHTML = '<i></i><i></i><i></i>';
+            const name = document.createElement('span');
+            name.className = 'lyric-style-card-name';
+            name.textContent = style.name;
+            const meta = document.createElement('span');
+            meta.className = 'lyric-style-card-meta';
+            meta.textContent = planned ? '即將推出' : (style.group || '');
+            card.append(preview, name, meta);
+            if (!planned) {
+                card.addEventListener('click', () => {
+                    this._lyricStyleSettings.styleId = style.id;
+                    this._applyLyricStyleSettings(true);
+                });
+            }
+            grid.appendChild(card);
+        });
+    }
+
+    _syncLyricStylePanel() {
+        if (!this._stagePanel || !this._lyricStyleSettings) return;
+        const { styleId, intensity, transparentBackdrop } = this._lyricStyleSettings;
+        this._stagePanel.querySelectorAll('.lyric-style-card').forEach(card => {
+            const selected = card.dataset.styleId === styleId;
+            card.classList.toggle('is-selected', selected);
+            card.setAttribute('aria-pressed', String(selected));
+        });
+        this._stagePanel.querySelectorAll('[data-intensity]').forEach(btn => {
+            const selected = btn.dataset.intensity === intensity;
+            btn.classList.toggle('is-selected', selected);
+            btn.setAttribute('aria-pressed', String(selected));
+        });
+        const checkbox = document.getElementById('lyric-style-transparent-backdrop');
+        if (checkbox) checkbox.checked = Boolean(transparentBackdrop);
+    }
+
+    _applyLyricStyleSettings(save) {
+        if (!window.LyricStyles || !this._stageEl) return;
+        this._lyricStyleSettings = save
+            ? window.LyricStyles.saveSettings(window.localStorage, this._lyricStyleSettings)
+            : window.LyricStyles.validateSettings(this._lyricStyleSettings);
+        const settings = this._lyricStyleSettings;
+        const params = window.LyricStyles.intensityParams(settings.intensity);
+        const stageActive = this._isLyricStageActive();
+
+        this._stageContainer?.classList.toggle('lyric-stage-active', stageActive);
+        this._stageEl.hidden = !stageActive;
+        this._stageEl.dataset.style = settings.styleId;
+        this._stageEl.dataset.intensity = settings.intensity;
+        this._stageEl.classList.toggle('stage-transparent-backdrop', settings.transparentBackdrop);
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this._stageEl.classList.toggle('stage-reduced-motion', Boolean(reduced));
+        this._stageEl.style.setProperty('--stage-motion', String(params.motionScale));
+        this._stageEl.style.setProperty('--stage-transition-ms', `${params.transitionMs}ms`);
+        this._stageEl.style.setProperty('--stage-scatter', String(params.scatter));
+        this._stageEl.style.setProperty('--stage-glow', String(params.glow));
+        this._stageEl.style.setProperty('--stage-float', `${params.floatPx}px`);
+        this._stageEl.style.setProperty('--stage-enter-scale', String(params.enterScale));
+        this._stageEl.style.setProperty('--stage-rotate', `${params.rotateDeg}deg`);
+        this._syncLyricStylePanel();
+
+        // 切換即時生效：舞台強制重繪目前句；切回 classic 強制重套列表樣式
+        this._stageState.key = '';
+        if (stageActive) {
+            if (this.lyrics && this.lyrics.length > 0) {
+                this._updateLyricStage(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
+            } else {
+                this._renderStagePlaceholder('等待播放音樂...');
+            }
+        } else if (this.lyrics && this.lyrics.length > 0) {
+            this._highlightedIndex = -999;
+            this._appliedStyleRange = null;
+            this.updateLyricsHighlight(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
+        }
+    }
+
+    _onLyricsChangedForStage() {
+        if (!window.LyricStyles) return;
+        this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], lineBucket: -1, interlude: null };
+        if (this._isLyricStageActive()) {
+            this._updateLyricStage(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
+        }
+    }
+
+    // braccato 列表模式下舞台需要的索引掃描（與列表同步邏輯相同的 200ms 提前量）
+    _stageIndexForTime(currentTime) {
+        if (!this.lyrics || this.lyrics.length === 0) return -1;
+        if (this.lyricsType === 'synced') {
+            let index = -1;
+            for (let i = 0; i < this.lyrics.length; i++) {
+                if (Number.isFinite(Number(this.lyrics[i].time)) && Number(this.lyrics[i].time) <= currentTime + 200) {
+                    index = i;
+                }
+            }
+            return index;
+        }
+        if (this.currentTrack && this.currentTrack.duration > 0) {
+            const ratio = Math.max(0, (currentTime - 500) / this.currentTrack.duration);
+            return Math.min(this.lyrics.length - 1, Math.floor(ratio * this.lyrics.length));
+        }
+        return this.currentLyricIndex;
+    }
+
+    _stageLineText(line) {
+        if (!line) return '';
+        let text = typeof line === 'string' ? line : (line.text || '');
+        try {
+            if (typeof convertToTraditional === 'function') text = convertToTraditional(text);
+        } catch (e) { /* 轉換失敗用原文 */ }
+        return String(text).trim();
+    }
+
+    // 逐字文字保留前後空白（英文詞間空格），只做繁體轉換不 trim
+    _stageWordText(text) {
+        let value = String(text || '');
+        try {
+            if (typeof convertToTraditional === 'function') value = convertToTraditional(value);
+        } catch (e) { /* 轉換失敗用原文 */ }
+        return value;
+    }
+
+    _renderStagePlaceholder(text) {
+        if (!this._stageEl) return;
+        const current = this._stageEl.querySelector('.lyric-stage-current');
+        const prev = this._stageEl.querySelector('.lyric-stage-prev');
+        const next = this._stageEl.querySelector('.lyric-stage-next');
+        const translation = this._stageEl.querySelector('.lyric-stage-translation');
+        const interlude = this._stageEl.querySelector('.lyric-stage-interlude');
+        if (current) current.textContent = text || '';
+        if (prev) prev.textContent = '';
+        if (next) next.textContent = '';
+        if (translation) translation.textContent = '';
+        if (interlude) interlude.hidden = true;
+        this._stageState.key = 'placeholder';
+        this._stageState.words = [];
+    }
+
+    // 舞台每幀入口：只在句/段落/間奏狀態變化時重建 DOM，
+    // 逐字進度量化後才寫入，避免每幀無謂重繪。
+    _updateLyricStage(currentTime) {
+        if (!this._stageEl || !window.LyricStyles) return;
+        const now = Number.isFinite(Number(currentTime)) ? Number(currentTime) : 0;
+        this._stageLastTime = now;
+        if (!this.lyrics || this.lyrics.length === 0) {
+            if (this._stageState.key !== 'placeholder') this._renderStagePlaceholder('等待播放音樂...');
+            return;
+        }
+
+        const index = Math.max(-1, Math.min(this.lyrics.length - 1, this.currentLyricIndex ?? -1));
+        const line = index >= 0 ? this.lyrics[index] : null;
+        const nextLine = this.lyrics[index + 1] || null;
+        const isInterlude = !line || line.isInterlude === true ||
+            (Number.isFinite(Number(line.endTime)) && now > Number(line.endTime) &&
+             nextLine && Number(nextLine.time) - now > 3000);
+        let sectionIndex = window.LyricStyles.sectionIndexAt(this._stageSections, index);
+        if (sectionIndex < 0) {
+            // 間奏時布景先換到下一段（沒有下一段就停在最後一段）
+            const upcoming = this._stageSections.findIndex(s => s.startIndex > index);
+            sectionIndex = upcoming >= 0 ? upcoming : Math.max(0, this._stageSections.length - 1);
+        }
+
+        const key = [this._lyricStyleSettings.styleId, index, isInterlude ? 'i' : 'l',
+            sectionIndex, this._lyricStyleSettings.intensity,
+            this._lyricStyleSettings.transparentBackdrop ? 't' : ''].join('|');
+        if (key !== this._stageState.key) {
+            this._stageState.key = key;
+            this._stageState.index = index;
+            this._stageState.sectionIndex = sectionIndex;
+            this._stageState.interlude = isInterlude;
+            this._stageState.lineBucket = -1;
+            this._renderStageLine(index, line, isInterlude, sectionIndex);
+        }
+        if (!isInterlude && line) this._updateStageProgress(now, line, index);
+    }
+
+    _renderStageLine(index, line, isInterlude, sectionIndex) {
+        const stage = this._stageEl;
+        const styleId = this._lyricStyleSettings.styleId;
+        const current = stage.querySelector('.lyric-stage-current');
+        const prev = stage.querySelector('.lyric-stage-prev');
+        const next = stage.querySelector('.lyric-stage-next');
+        const translation = stage.querySelector('.lyric-stage-translation');
+        const interludeEl = stage.querySelector('.lyric-stage-interlude');
+        if (!current) return;
+
+        // 前/後句：跳過間奏行，取最近一句有文字的
+        const neighbourText = (from, step) => {
+            for (let i = from; i >= 0 && i < this.lyrics.length; i += step) {
+                const candidate = this.lyrics[i];
+                if (candidate && !candidate.isInterlude && this._stageLineText(candidate)) {
+                    return this._stageLineText(candidate);
+                }
+            }
+            return '';
+        };
+        if (prev) prev.textContent = neighbourText(index - 1, -1);
+        if (next) next.textContent = neighbourText(index + 1, 1);
+
+        // 換景布景：依段落輪換三布景與轉場型式
+        const backdrop = window.LyricStyles.backdropForSection(sectionIndex);
+        stage.dataset.backdrop = String(backdrop.backdrop);
+        stage.dataset.transition = backdrop.transition;
+        stage.classList.toggle('stage-is-interlude', Boolean(isInterlude));
+        if (interludeEl) interludeEl.hidden = !isInterlude;
+
+        const text = isInterlude ? '' : this._stageLineText(line);
+        const translationText = !isInterlude && line && line.translation
+            ? this._stageLineText({ text: line.translation }) : '';
+        if (translation) {
+            translation.textContent = translationText;
+            translation.hidden = !translationText;
+        }
+
+        // 長句自動縮字：字數越多字級越小（平方根曲線，避免縮過頭）
+        const length = Math.max(1, Array.from(text).length);
+        const fontScale = Math.min(1, Math.max(0.42, Math.sqrt(13 / length)));
+        stage.style.setProperty('--stage-font-scale', fontScale.toFixed(3));
+        stage.style.setProperty('--stage-line-progress', '0');
+
+        current.innerHTML = '';
+        this._stageState.words = [];
+        if (text) {
+            const words = Array.isArray(line.words)
+                ? line.words.filter(w => w && String(w.text || '').trim() !== '' || (w && w.text))
+                : [];
+            const hasWords = words.length > 0 && words.some(w => Number.isFinite(Number(w.time)));
+            if (styleId === 'cloud-steps') {
+                this._renderStageSteps(current, text, hasWords ? words : null);
+            } else if (styleId === 'mindscape') {
+                this._renderStageScatter(current, text, hasWords ? words : null, index);
+            } else if (hasWords) {
+                words.forEach((word, i) => {
+                    const span = document.createElement('span');
+                    span.className = 'stage-word waiting';
+                    span.textContent = this._stageWordText(word.text);
+                    current.appendChild(span);
+                    this._stageState.words.push(this._stageWordState(span, words, i));
+                });
+            } else {
+                // 無逐字資料：退化整行，以 --stage-line-progress 表現整行進度
+                const span = document.createElement('span');
+                span.className = 'stage-word stage-whole-line';
+                span.textContent = text;
+                current.appendChild(span);
+            }
+        }
+
+        // 進場轉場只在換句/換段時觸發一次
+        current.classList.remove('stage-enter');
+        void current.offsetWidth;
+        current.classList.add('stage-enter');
+    }
+
+    _stageWordState(span, words, i) {
+        const time = Number(words[i].time) || 0;
+        let duration = Number(words[i].duration) || 0;
+        if (duration <= 0 && words[i + 1] && Number(words[i + 1].time) > time) {
+            duration = Number(words[i + 1].time) - time;
+        }
+        return { el: span, time, duration, state: 'waiting', bucket: -1 };
+    }
+
+    // 雲階：詞塊階梯錯落下行（有逐字依字分塊、無逐字依字數分塊整行高亮）
+    _renderStageSteps(current, text, words) {
+        const chunks = [];
+        if (words) {
+            let chunk = [];
+            let chars = 0;
+            words.forEach((word, i) => {
+                chunk.push({ word, index: i });
+                chars += Array.from(String(word.text || '')).length;
+                if (chars >= 4 || /\s$/.test(String(word.text || ''))) {
+                    chunks.push(chunk); chunk = []; chars = 0;
+                }
+            });
+            if (chunk.length) chunks.push(chunk);
+        } else {
+            const chars = Array.from(text.replace(/\s+/g, ''));
+            for (let i = 0; i < chars.length; i += 4) chunks.push(chars.slice(i, i + 4).join(''));
+        }
+        chunks.forEach((chunk, stepIndex) => {
+            const step = document.createElement('span');
+            step.className = 'stage-step';
+            step.style.setProperty('--step', String(stepIndex));
+            if (words) {
+                chunk.forEach(({ word, index }) => {
+                    const span = document.createElement('span');
+                    span.className = 'stage-word waiting';
+                    span.textContent = this._stageWordText(word.text);
+                    step.appendChild(span);
+                    this._stageState.words.push(this._stageWordState(span, words, index));
+                });
+            } else {
+                step.textContent = chunk;
+                step.classList.add('stage-whole-line');
+            }
+            current.appendChild(step);
+        });
+    }
+
+    // 心象：單字錯落散布，位置由字序種子決定（穩定不跳動）
+    _renderStageScatter(current, text, words, lineIndex) {
+        const tokens = words
+            ? words.map((word, i) => ({ text: this._stageWordText(word.text), word, index: i }))
+            : Array.from(text.replace(/\s+/g, '')).map(ch => ({ text: ch, word: null, index: -1 }));
+        tokens.forEach((token, i) => {
+            const span = document.createElement('span');
+            span.className = 'stage-word stage-scatter-token' + (words ? ' waiting' : ' stage-whole-line');
+            span.textContent = token.text;
+            const scatter = window.LyricStyles.seededScatter(i, lineIndex);
+            span.style.setProperty('--sx', scatter.x.toFixed(3));
+            span.style.setProperty('--sy', scatter.y.toFixed(3));
+            span.style.setProperty('--sr', scatter.rotate.toFixed(2));
+            span.style.setProperty('--ss', scatter.scale.toFixed(3));
+            current.appendChild(span);
+            if (words) this._stageState.words.push(this._stageWordState(span, words, token.index));
+        });
+    }
+
+    _updateStageProgress(now, line, index) {
+        const words = this._stageState.words;
+        if (words.length > 0) {
+            words.forEach(word => {
+                const progress = window.LyricAnimation
+                    ? window.LyricAnimation.wordProgress(now, word.time, word.duration)
+                    : (now >= word.time ? 1 : 0);
+                const state = word.duration > 0 && now >= word.time + word.duration ? 'passed'
+                    : now >= word.time ? 'active' : 'waiting';
+                const bucket = Math.round(window.LyricStyles.quantizeProgress(progress, 20) * 20);
+                if (word.state === state && word.bucket === bucket) return;
+                word.state = state;
+                word.bucket = bucket;
+                word.el.classList.remove('waiting', 'active', 'passed');
+                word.el.classList.add(state);
+                word.el.style.setProperty('--word-fill', `${bucket * 5}%`);
+            });
+            return;
+        }
+        // 整行退化：以本句到下一句的時間算整行進度，量化到 5% 才寫 DOM
+        const start = Number.isFinite(Number(line.time)) ? Number(line.time) : now;
+        const nextLine = this.lyrics[index + 1];
+        const end = Number.isFinite(Number(line.endTime)) && Number(line.endTime) > start
+            ? Number(line.endTime)
+            : (nextLine && Number.isFinite(Number(nextLine.time)) && Number(nextLine.time) > start
+                ? Number(nextLine.time) : start + 4000);
+        const bucket = Math.round(window.LyricStyles.quantizeProgress((now - start) / (end - start), 20) * 20);
+        if (bucket === this._stageState.lineBucket) return;
+        this._stageState.lineBucket = bucket;
+        this._stageEl.style.setProperty('--stage-line-progress', String(bucket / 20));
+    }
 
     _initLyricAnimation() {
         if (this._lyricFxInitialized || !this.lyricsContent) return;

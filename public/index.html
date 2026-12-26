@@ -300,6 +300,7 @@
                             <div class="home-theme-import-status" id="theme-import-status" role="status" aria-live="polite"></div>
                         </form>
                         <button id="theme-system-open-btn" class="lyrics-control-btn" type="button" title="主題設定">主題</button>
+                        <button id="lyric-style-open-btn" class="lyrics-control-btn" type="button" title="歌詞樣式" aria-haspopup="true" aria-expanded="false">樣式</button>
                         <section class="theme-system-panel" id="theme-system-panel" hidden aria-label="主題設定">
                             <div class="theme-system-header">
                                 <h3>主題</h3>
@@ -393,6 +394,37 @@
                         <p>等待播放音樂...</p>
                     </div>
                 </div>
+
+                <!-- 舞台歌詞層：選非「經典列表」樣式時顯示，列表隱藏（預設隱藏） -->
+                <div id="lyric-stage" class="lyric-stage" hidden aria-live="off">
+                    <div class="lyric-stage-backdrop" aria-hidden="true"></div>
+                    <div class="lyric-stage-prev" aria-hidden="true"></div>
+                    <div class="lyric-stage-current"></div>
+                    <div class="lyric-stage-translation"></div>
+                    <div class="lyric-stage-next" aria-hidden="true"></div>
+                    <div class="lyric-stage-interlude" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+                </div>
+
+                <!-- 歌詞樣式選擇面板（格狀：名稱＋CSS 小預覽；planned 顯示「即將推出」不可選） -->
+                <section class="lyric-style-panel" id="lyric-style-panel" hidden aria-label="歌詞樣式設定">
+                    <div class="lyric-style-panel-header">
+                        <h3>歌詞樣式</h3>
+                        <button type="button" id="lyric-style-close-btn" class="lyric-style-panel-btn">關閉</button>
+                    </div>
+                    <div class="lyric-style-panel-row">
+                        <span class="lyric-style-panel-label">強度</span>
+                        <div class="lyric-style-intensity" role="group" aria-label="舞台強度">
+                            <button type="button" data-intensity="calm" aria-pressed="false">平靜</button>
+                            <button type="button" data-intensity="normal" aria-pressed="true">標準</button>
+                            <button type="button" data-intensity="chaotic" aria-pressed="false">混亂</button>
+                        </div>
+                        <label class="lyric-style-transparent">
+                            <input type="checkbox" id="lyric-style-transparent-backdrop">
+                            換景透明背景
+                        </label>
+                    </div>
+                    <div class="lyric-style-grid" id="lyric-style-grid"></div>
+                </section>
             </div>
 
             <!-- 手機版第三頁：搜尋歌曲頁面 -->
@@ -924,6 +956,7 @@
     <script src="js/modules/enhanced-lyrics-parser.js"></script>
     <!-- 歌詞動畫純函數（逐字填色/彈簧滾動/遠近模糊），script.js 會用到，須先載入 -->
     <script src="js/modules/lyric-animation.js"></script>
+    <script src="js/modules/lyric-styles.js"></script>
     <script src="script.js"></script>
     <script src="lyrics-search.js"></script>
     <script src="lyrics-manager.js"></script>
