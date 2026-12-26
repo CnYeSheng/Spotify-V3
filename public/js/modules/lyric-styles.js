@@ -12,11 +12,12 @@
  * 原 44 列盤點（內建 19 + 模組 25）已全數 implemented；
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
- * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8），
- * 全數為 planned（面板顯示「即將推出」、不可選入），
+ * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
+ * 第十批已實作其中 6 種（52Hz/虹光/花箋/多巴胺/MiSide 掉落/
+ * IronTime），其餘 61 種 planned（面板顯示「即將推出」、不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 45 / planned 67）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 51 / planned 61）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -116,17 +117,18 @@
   // 擴充盤點 67 種（2026-12-26，Folium 模組市場公開清單歌詞動畫分類
   // 與 Folia 官方 Folium 文件；LIZI 系列 59 + 非 LIZI 8：52Hz/虹光/
   // 花箋/多巴胺/MiSide 掉落/IronTime/JIZURA 文字 PV/阿虞）。
-  // 全數 planned：面板顯示「即將推出」、不可選入設定（validateSettings
-  // 只接受 implemented）；概念皆為依名稱推想的原創方向，未複製任何
-  // 程式碼/CSS/資產/文案。分批計畫見 docs/lyric-styles.md（第十至
-  // 第二十一批，每批 5-6 種）。
+  // 第十批實作前 6 種（52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime），
+  // 其餘 61 種 planned：面板顯示「即將推出」、不可選入設定
+  // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
+  // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
+  // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
   var EXPANSION_STYLES = [
-    { id: 'hz52', name: '52Hz', concept: '推想：低頻年輪自字形輪廓一圈圈擴散，節拍越強波紋越亮。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'aurora', name: '虹光', concept: '推想：極光色帶斜掃過大字，逐字依序被虹色光澤點亮。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'huajian', name: '花箋', concept: '推想：花箋信紙上襯線字逐字落墨，邊緣綴淡花影與壓紋。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'dopamine', name: '多巴胺', concept: '推想：高飽和糖果色塊與彈跳大字，逐字蹦出多巴胺式快感。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'miside-drop', name: 'MiSide 掉落', concept: '推想：打字機逐字浮現，整句唱完如重物墜地彈跳後淡出。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'iron-time', name: 'IronTime', concept: '推想：鍛打舞台：字詞被錘擊落定，火花與衝擊波隨逐字濺開。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'hz52', name: '52Hz', concept: '低頻年輪自字形輪廓一圈圈擴散，節拍越強波紋越亮。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'aurora', name: '虹光', concept: '極光色帶斜掃過大字，逐字依序被虹色光澤點亮。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'huajian', name: '花箋', concept: '花箋信紙上襯線字逐字落墨，邊緣綴淡花影與壓紋。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'dopamine', name: '多巴胺', concept: '高飽和糖果色塊與彈跳大字，逐字蹦出多巴胺式快感。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'miside-drop', name: 'MiSide 掉落', concept: '打字機逐字浮現，整句唱完如重物墜地彈跳後淡出（只取掉落概念原創詮釋）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'iron-time', name: 'IronTime', concept: '鍛打舞台：字詞被錘擊落定，火花與衝擊波隨逐字濺開。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'jizura-pv', name: 'JIZURA 文字 PV', concept: '推想：文字 PV 排版引擎感：多風格構圖逐句切換、鏡頭跟唱。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'ayu', name: '阿虞', concept: '推想：封面與同步歌詞並排的沉浸版面，逐詞高亮可捲覽前後句。', status: 'planned', group: '列表系', origin: 'folia-mod' },
     { id: 'sent', name: '已發送', concept: '推想：訊息氣泡逐字點亮上浮，靈動島與語音條隨節奏起伏。', status: 'planned', group: '列表系', origin: 'folia-mod' },
@@ -401,15 +403,16 @@
     };
   }
 
-  // 第八/九批 Canvas 樣式（與花火共用同一張畫布、同一條 rAF，
+  // 第八/九/十批 Canvas 樣式（與花火共用同一張畫布、同一條 rAF，
   // 同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/流麻閃粉是常駐
-  // 環境粒子，粒子歌詞是目前字觸發的小綻放。其餘樣式純 CSS，
-  // 不在此列、預算歸零，保證不會無謂啟動 Canvas 迴圈。
+  // 環境粒子，粒子歌詞/IronTime 是目前字觸發的綻放（IronTime
+  // 另帶一圈衝擊波）。其餘樣式純 CSS，不在此列、預算歸零，
+  // 保證不會無謂啟動 Canvas 迴圈。
   var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow'];
-  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow'];
+  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time'];
 
   /**
-   * 環境粒子預算（第八/九批 Canvas 用，比照花火 particleBudget 模式）：
+   * 環境粒子預算（第八/九/十批 Canvas 用，比照花火 particleBudget 模式）：
    * 常駐型（代碼雨字元柱/靜雪雪花/餘燼火星/流麻閃粉微片）整場都在跑，上限比
    * 花火的一次性綻放更低；粒子歌詞是綻放型，另給 burstParticles。
    * 窄螢幕（<768px）降載至 55%，DPR 上限 calm 1.5 / 其餘 2，
@@ -442,6 +445,11 @@
         calm: { maxParticles: 34, burstParticles: 0 },
         normal: { maxParticles: 58, burstParticles: 0 },
         chaotic: { maxParticles: 92, burstParticles: 0 }
+      },
+      'iron-time': {
+        calm: { maxParticles: 70, burstParticles: 16 },
+        normal: { maxParticles: 120, burstParticles: 28 },
+        chaotic: { maxParticles: 190, burstParticles: 44 }
       }
     };
     var table = tables[styleId];
