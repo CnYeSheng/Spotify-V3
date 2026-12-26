@@ -57,8 +57,8 @@ test('第十九批註冊表：五種 implemented（origin folia-mod）、累計 
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
       `${style.id} planned 不可被選入設定`);
   }
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 30,
-    '互動樣式 = 第十七批 5 + 第十八批 6 + 第十九批 5 + 第二十批 6 + 第二十一批 5 + 流光/花火/黑膠唱片');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 54,
+    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 = 54');
 });
 
 test('第十九批接線：五種都在拆字揭示清單（上限 240）、互動餵入沿用第十七批', () => {

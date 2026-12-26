@@ -86,17 +86,22 @@ test('互動機制純函數：脈衝參數三段封頂、手機降載、reduced-
   assert.deepEqual([0, 0.24, 0.25, 0.5, 0.75, 0.99, 1, -1, NaN].map(linePhaseForProgress),
     [0, 0, 1, 2, 3, 3, 3, 0, 0], '整行四等分相位 0..3');
   assert.deepEqual([...LyricStyles.INTERACTIVE_STYLE_IDS].sort(),
-    ['abyss-specimen', 'bopo-white-paper', 'color-newspaper',
-      'convex-lens-theatre', 'dada-collage', 'dark-industrial-archive',
-      'fireworks', 'fl-track-deck', 'flipbook-theatre', 'four-seasons-path',
-      'glow-emoji-pile', 'handwriting', 'kinetic-typesetting', 'lumen-flow',
-      'macro-terminal-cinema', 'neon-rain-alley', 'optical-slit',
-      'perler-workshop', 'pixel-odyssey', 'polarity-typesetting',
-      'raster-word-realm', 'signal-tear', 'soundtrack-lockmirror',
-      'spatial-wandering-line', 'suspended-balance', 'swiss-collage',
-      'timebreak-blade', 'vinyl', 'washi-poem-mirror',
-      'weightless-architecture'],
-    '互動樣式 = 第十七批五種 + 第十八批六種 + 第十九批五種 + 第二十批六種 + 第二十一批五種 + 流光/花火/黑膠唱片');
+    [
+      'abyss-specimen', 'backdrop', 'bopo-white-paper', 'chorus',
+      'clockwork', 'cloud-steps', 'color-newspaper', 'condensed-color',
+      'confide', 'convex-lens-theatre', 'dada-collage', 'dark-industrial-archive',
+      'fireworks', 'fl-track-deck', 'flipbook-theatre', 'floating-name',
+      'four-seasons-path', 'glow-emoji-pile', 'handwriting', 'huayu',
+      'kinetic-lab', 'kinetic-typesetting', 'letterpress', 'light-painting',
+      'loop', 'lumen-flow', 'macro-terminal-cinema', 'mega-screen',
+      'metaphor', 'mindscape', 'mirror-stage', 'mist-note',
+      'monet', 'neon-rain-alley', 'optical-slit', 'perler-workshop',
+      'pixel-odyssey', 'polarity-typesetting', 'raster-word-realm', 'signal-tear',
+      'sonnet', 'soundtrack-lockmirror', 'spatial-wandering-line', 'stargazing',
+      'suspended-balance', 'swiss-collage', 'teleprompter', 'timebreak-blade',
+      'townscape', 'tuning', 'vinyl', 'washi-poem-mirror',
+      'wave-glow', 'weightless-architecture'],
+    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 = 54');
   assert.ok(!LyricStyles.isInteractiveStyleId('stillness'), '靜止不加互動（安靜閱讀）');
   assert.ok(!LyricStyles.isInteractiveStyleId('clean-screen'), '淨屏不加互動');
 });

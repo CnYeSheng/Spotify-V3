@@ -654,7 +654,14 @@
     'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey',
     'raster-word-realm', 'handwriting', 'spatial-wandering-line',
     'dark-industrial-archive', 'signal-tear',
-    'lumen-flow', 'fireworks', 'vinyl'];
+    'lumen-flow', 'fireworks', 'vinyl',
+    // 互動推廣第一波（24 種，累計 54 種）
+    'backdrop', 'mindscape', 'cloud-steps', 'metaphor', 'tuning',
+    'sonnet', 'condensed-color', 'light-painting', 'townscape',
+    'mist-note', 'teleprompter', 'kinetic-lab', 'floating-name',
+    'monet', 'chorus', 'confide', 'loop', 'mirror-stage',
+    'clockwork', 'huayu', 'mega-screen', 'stargazing', 'wave-glow',
+    'letterpress'];
 
   function isInteractiveStyleId(id) {
     return INTERACTIVE_STYLE_IDS.indexOf(id) >= 0;
