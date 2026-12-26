@@ -79,7 +79,8 @@
   ];
 
   // 本次盤點補齊的 22 種（Folium 模組市場公開清單名稱，概念原創）：
-  // 第六批實作 6 種（話語/黑膠唱片/巨幕/摘星/波光/活字），其餘 16 種 planned。
+  // 第六批實作 6 種（話語/黑膠唱片/巨幕/摘星/波光/活字）、
+  // 第七批實作 5 種（字潮/文閃/流動字幕/彈簧詩行/淨屏），其餘 11 種 planned。
   var MARKET_STYLES = [
     { id: 'huayu', name: '話語', concept: '整首歌如一段聊天記錄：目前句是發出的訊息氣泡逐字點亮，前後句是上下訊息，底部有輸入框感的節奏。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'vinyl', name: '黑膠唱片', concept: '封面作碟心的黑膠舞台：唱片紋路環繞、唱臂斜落，歌詞沿碟面弧線逐字亮起。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
@@ -87,22 +88,22 @@
     { id: 'stargazing', name: '摘星', concept: '銀河星塵舞台：星點沿旋臂緩轉，目前字如星光聚攏發亮，唱過的字留下星軌。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'wave-glow', name: '波光', concept: '左右同心圓波紋隨封面主色呼吸擴散，歌詞與超大水印詞置中逐字泛光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'letterpress', name: '活字', concept: '鉛字字盤舞台：字詞如活字模逐個壓印上紙，帶墨色邊框與印刷錯位感。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'word-tide', name: '字潮', concept: '字詞如潮汐逐波湧入畫面，逐詞構圖隨句意起伏（待實作）。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'text-flash', name: '文閃', concept: '整句鏈式排版快速閃切，純色塊與鏤空字交替（待實作）。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'word-tide', name: '字潮', concept: '深海潮汐舞台：字詞沿波峰波谷起伏，目前字如浪尖泛起泡沫光，背景雙層潮帶緩慢橫移。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'text-flash', name: '文閃', concept: '海報色塊舞台：實心字與鏤空字鏈式交替，目前字翻成強調色塊，換句硬切進場不頻閃。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'star-tide', name: '星潮·銀河', concept: '星海流星背景中，歌詞字在隨機位置放大浮現再淡出（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'moon-steps', name: '月落星階', concept: '沿螺旋階梯穿過月相與星海，歌詞沿弧逐字點亮（待實作）。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
     { id: 'glitter-flow', name: '流麻閃粉', concept: '流體顏料與閃粉微片漂浮，逐字入場帶景深（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'candy-flight', name: '糖果飛行', concept: '糖衣立體字在分層糖果場景中失重漫遊（待實作）。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
     { id: 'glitch-channel', name: '失真頻道', concept: '電視塔與故障切換的頻道舞台，歌詞分屏閃爍（待實作）。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'pixel-journey', name: '像素旅途', concept: '像素風景間穿行，踩著歌詞字前進的冒險舞台（待實作）。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'flowing-captions', name: '流動字幕', concept: '動態排版字幕：多種文字構圖與進場動畫逐詞跟拍（待實作）。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'clean-screen', name: '淨屏', concept: '不渲染歌詞、只留背景畫面的淨屏模式（待實作）。', status: 'planned', group: '列表系', origin: 'folia-mod' },
+    { id: 'flowing-captions', name: '流動字幕', concept: '動態排版字幕：四種構圖逐句輪換（置中/靠左/靠右/錯落），逐字跟拍點亮並帶字幕底線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'clean-screen', name: '淨屏', concept: '淨屏模式：全螢幕不渲染歌詞與翻譯、只留封面背景與一條細進度線，嵌入列表仍可讀全部歌詞。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'code-rain', name: '代碼雨', concept: '字元如雨落下，歌詞在代碼瀑布中逐字浮現（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'quiet-snow', name: '靜雪', concept: '雪花靜落的透明舞台，歌詞在雪幕後逐字清晰（待實作）。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'embers', name: '餘燼', concept: '餘燼火星緩升，歌詞字帶燃燒邊緣逐字亮起（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'interstellar', name: '星際歌詞', concept: '星際空間中歌詞字漂浮遠近，逐字如訊號亮起（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'particle-lyrics', name: '粒子歌詞', concept: '歌詞由粒子聚散成形，唱到的字粒子綻放（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'spring-verse', name: '彈簧詩行', concept: '詩行如彈簧伸縮彈跳，字詞隨節奏回彈落定（待實作）。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' }
+    { id: 'spring-verse', name: '彈簧詩行', concept: '詩行如彈簧：字詞沿螺旋相位錯落，目前字彈跳過衝再回彈落定，兩側有彈簧軌線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' }
   ];
   STYLES = STYLES.concat(MARKET_STYLES);
 
@@ -410,6 +411,19 @@
     });
   }
 
+  /**
+   * 流動字幕構圖輪換（第七批）：依句序＋段落序號決定四種構圖之一
+   * （0 置中 / 1 靠左 / 2 靠右 / 3 錯落），同句永遠同構圖、不隨
+   * 進度跳動；段落切換時相位錯開，副歌重複句也不會每段同版。
+   * 非有限數視為 0、負數取模回繞，永遠回傳 0..3 的整數。
+   */
+  function captionLayoutForLine(lineIndex, sectionIndex) {
+    var line = Number.isFinite(Number(lineIndex)) ? Math.floor(Number(lineIndex)) : 0;
+    var section = Number.isFinite(Number(sectionIndex)) ? Math.floor(Number(sectionIndex)) : 0;
+    var n = line + section;
+    return ((n % 4) + 4) % 4;
+  }
+
   /** 是否為已實作的舞台樣式（classic 與 planned/未知皆否）。 */
   function isStageStyleId(id) {
     return id !== DEFAULT_STYLE_ID && isImplemented(id);
@@ -615,6 +629,7 @@
     clockAngles: clockAngles,
     needsWordSpace: needsWordSpace,
     wordTokenTexts: wordTokenTexts,
+    captionLayoutForLine: captionLayoutForLine,
     isStageStyleId: isStageStyleId,
     settingsForFullscreenToggle: settingsForFullscreenToggle,
     isFullscreenStageActive: isFullscreenStageActive,

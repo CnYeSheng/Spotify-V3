@@ -6315,8 +6315,11 @@ class SpotifyLyricsPlayer {
             }
             return found;
         };
-        const prevTexts = neighbourTexts(index - 1, -1);
-        const nextTexts = neighbourTexts(index + 1, 1);
+        // 淨屏：全螢幕不渲染任何歌詞文字（目前句/上下句/翻譯皆不寫入 DOM，
+        // 只留封面背景＋細進度線＋間奏點）；嵌入列表仍顯示全部歌詞。
+        const cleanScreen = styleId === 'clean-screen';
+        const prevTexts = cleanScreen ? [] : neighbourTexts(index - 1, -1);
+        const nextTexts = cleanScreen ? [] : neighbourTexts(index + 1, 1);
         if (prev) prev.textContent = prevTexts[0] || '';
         if (prev2) prev2.textContent = prevTexts[1] || '';
         if (next) next.textContent = nextTexts[0] || '';
@@ -6332,11 +6335,15 @@ class SpotifyLyricsPlayer {
         const lineNo = String((posInSection >= 0 ? posInSection : Math.max(0, index)) + 1).padStart(2, '0');
         stage.dataset.lineNo = lineNo;
         current.dataset.lineNo = lineNo;
+        // 流動字幕構圖：句序＋段落決定四種構圖輪換（純函數，可測）
+        stage.dataset.captionLayout = String(
+            typeof window.LyricStyles.captionLayoutForLine === 'function'
+                ? window.LyricStyles.captionLayoutForLine(index, sectionIndex) : 0);
         stage.classList.toggle('stage-is-interlude', Boolean(isInterlude));
         if (interludeEl) interludeEl.hidden = !isInterlude;
 
         const text = isInterlude ? '' : this._stageLineText(line);
-        const translationText = !isInterlude && line && line.translation
+        const translationText = !cleanScreen && !isInterlude && line && line.translation
             ? this._stageLineText({ text: line.translation }) : '';
         if (translation) {
             translation.textContent = translationText;
@@ -6353,7 +6360,9 @@ class SpotifyLyricsPlayer {
         this._stageState.words = [];
         this._stageState.chars = [];
         this._stageState.charRevealed = -1;
-        if (text) {
+        // 淨屏不建歌詞 DOM；words/chars 留空，_updateStageProgress
+        // 會走整行進度分支更新 --stage-line-progress（細進度線）。
+        if (text && !cleanScreen) {
             const words = Array.isArray(line.words)
                 ? line.words.filter(w => w && String(w.text || '').trim() !== '' || (w && w.text))
                 : [];
@@ -6363,7 +6372,10 @@ class SpotifyLyricsPlayer {
             const charStyles = ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab',
                 'tuning', 'condensed-color', 'light-painting', 'fireworks',
                 'mist-note', 'townscape', 'monet', 'clockwork', 'chorus', 'loop', 'mirror-stage',
-                'huayu', 'vinyl', 'mega-screen', 'stargazing', 'wave-glow', 'letterpress'];
+                'huayu', 'vinyl', 'mega-screen', 'stargazing', 'wave-glow', 'letterpress',
+                // 第七批：字潮/文閃/流動字幕/彈簧詩行同樣拆字元揭示（上限 240）；
+                // 淨屏刻意不渲染歌詞，不在此列（見下方 clean-screen 分支）
+                'word-tide', 'text-flash', 'flowing-captions', 'spring-verse'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';

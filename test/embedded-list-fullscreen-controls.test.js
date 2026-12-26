@@ -41,13 +41,13 @@ test('lyricPresentationMode：classic 列表 / 嵌入列表 / 全螢幕舞台三
     'fullscreen-stage', '全螢幕舞台只顯示目前句');
   assert.equal(lyricPresentationMode({ styleId: 'mirror-stage', fullscreenStage: true }, hidden),
     'embedded-list', '播放器未顯示不套全螢幕，退回嵌入列表不藏登入卡');
-  assert.equal(lyricPresentationMode({ styleId: 'word-tide', fullscreenStage: true }, visible),
+  assert.equal(lyricPresentationMode({ styleId: 'star-tide', fullscreenStage: true }, visible),
     'classic-list', 'planned 樣式退回 classic');
   assert.equal(lyricPresentationMode(null, visible), 'classic-list');
-  // 28 種已實作舞台樣式三態都成立
+  // 33 種已實作舞台樣式三態都成立
   const stageStyles = LyricStyles.ALL_STYLES
     .filter(s => s.status === 'implemented' && s.id !== 'classic');
-  assert.equal(stageStyles.length, 28);
+  assert.equal(stageStyles.length, 33);
   for (const style of stageStyles) {
     assert.equal(lyricPresentationMode({ styleId: style.id, fullscreenStage: false }, visible),
       'embedded-list', `${style.id} 非全螢幕應嵌入列表`);
@@ -106,7 +106,7 @@ test('嵌入列表 CSS：全列表顯示、可捲動、目前句高亮，舞台�
     '舞台盒只在全螢幕顯示');
 });
 
-test('28 種樣式都有嵌入換裝且背景互不相同（配色/背景有區別）', () => {
+test('33 種樣式都有嵌入換裝且背景互不相同（配色/背景有區別）', () => {
   const stageStyles = LyricStyles.ALL_STYLES
     .filter(s => s.status === 'implemented' && s.id !== 'classic');
   const backgrounds = new Set();
@@ -122,7 +122,7 @@ test('28 種樣式都有嵌入換裝且背景互不相同（配色/背景有區�
     assert.ok(/--embedded-accent:/.test(body), `${style.id} 應定義強調色`);
     assert.ok(/--embedded-current-bg:/.test(body), `${style.id} 應定義目前句效果`);
   }
-  assert.equal(backgrounds.size, 28, '28 種嵌入背景應互不相同');
+  assert.equal(backgrounds.size, 33, '33 種嵌入背景應互不相同');
 });
 
 test('全螢幕浮動按鈕組含查歌詞/調快/偏移顯示/調慢且標籤可辨識', () => {
