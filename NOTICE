@@ -127,8 +127,54 @@ LDDC (chenmozhijin/LDDC)
   translation and desktop GUI are NOT included. LDDC assets and
   dependencies (PySide6, httpx, etc.) are NOT included.
 
+Mineradio (XxHuberrr/Mineradio)
+  https://github.com/XxHuberrr/Mineradio
+  Copyright (C) 2026 XxHuberrr
+  Licensed under the GNU General Public License, version 3.
+
+  Visual-preset and lyrics-matching material was ported with the
+  project owner's approval (2026-12-27, wave 3). Section 13 of
+  GPL-3.0 permits combining a GPL-3.0 covered work with a work
+  licensed under AGPL-3.0 into a single combined work: the GPL-3.0
+  terms continue to apply to the ported parts, and the AGPL-3.0
+  section 13 network-interaction requirements apply to the
+  combination as such. Each ported section carries its own header
+  noting the Mineradio origin file and the GPL-3.0 license.
+
+  Ported files (Mineradio visual presets / lyric display / lyrics
+  matching, wave 3 — 13 preset geometry/color formulas and display
+  order, fx default tunings, lyric display-mode offsets, lyric
+  motion profiles, derivative-version markers, cross-source
+  translation grafting adapted from its NetEase translation
+  fallback; adapted from public/js/modules/07-fx/00-preset-archive-
+  data.js, 00-state/04-fx-defaults.js, 02-visual/00-pointer-cover-
+  particles.js, 02-visual/08-lyrics-display-modes.js,
+  05-playback/07-search.js and 06-lyrics/00-lyrics-fetch-parse.js
+  at Mineradio commit 649c787):
+  - public/js/modules/visual-presets.js, visual-layer.js — preset
+    registry/geometry/budgets and Canvas overlay renderer/panel
+  - public/index.html, public/script.js, public/styles.css —
+    visual-preset panel wiring and overlay layer
+  - lyrics/util.js, lyrics/index.js — derivative markers and
+    alternate-track grafting sections
+  - docs/mineradio-port.md — comparison table, name mapping and
+    limitations
+
+  Reserved rights: the Mineradio name, MR Logo, interface visual
+  design and original visual expression remain the author's
+  (Mineradio README/NOTICE). No logo, name, interface or visual-
+  identity assets are included; distinctive preset names were
+  replaced with neutral names (mapping in docs/mineradio-port.md)
+  and panel icons are original geometric drawings.
+  Third-party presets are NOT covered by Mineradio's license and
+  are NOT copied: the two Sonic-Topography/Wallpaper-Engine
+  presets by Ajin and CmzYa, and the skull model credited to
+  YUI7W (assets/skull-*.bin), are re-created as original
+  approximations only. Mineradio's account-backed sources (Qishui,
+  Spotify lyrics), Electron desktop shell, Three.js/GSAP and other
+  dependencies and assets are NOT included.
+
 Other references (concepts/methods only, no code copied):
-  - Mineradio (XxHuberrr/Mineradio), GPL-3.0 — visual stage concepts.
   Folium market modules and visual presets by their respective authors
   (e.g. Ajin, CmzYa) are NOT included and remain under their own terms.
 

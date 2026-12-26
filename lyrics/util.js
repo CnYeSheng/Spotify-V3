@@ -474,7 +474,16 @@ const TITLE_VERSION_MARKERS = [
     ['edit', /\bedit(?:ed)?\b/u],
     ['arrange', /arrange|アレンジ/u],
     ['orchestra', /orchestra|symphonic|オーケストラ|管弦/u],
-    ['tempo', /sped\s*up|speed\s*up|slowed|nightcore/u],
+    // Mineradio searchLooksLikeDerivative (07-search.js, GPL-3.0,
+    // wave 3): sped/slowed Chinese tags name a different cut too.
+    ['tempo', /sped\s*up|speed\s*up|slowed|nightcore|加速|慢速|变速|變速/u],
+    // Mineradio derivative tags not covered above: gender-vocal,
+    // douyin/DJ/chorus/rearranged/medley/fragment/fan-edit/tribute
+    // versions are different takes from the plain song. Niche tags
+    // (超燃/硬曲/氛围/浴室/节奏版/进行曲) are NOT ported: they also
+    // appear in legitimate titles/genres (false positives).
+    ['vocal-gender', /女声|男声|女聲|男聲/u],
+    ['derivative', /抖音|dj\s*版|合唱版|改编|改編|串烧|串燒|片段|二创|二創|剪辑|剪輯|tribute|made\s*famous\s*by/u],
     ['demo', /\bdemo\b/u],
     // LDDC TITLE_TAG_PATTERN solo/size tags: a solo or full-size
     // cut is a different take from the plain song (and from TV size).
@@ -798,6 +807,21 @@ function scoreMatch(query, candidate) {
     // the query names a sung cut: its words are not the song's.
     if (c.instrumental && !wordsVersionMarkers(q.title).has('instrumental')) {
         score -= 35;
+    }
+    // Mineradio sourceCandidateRejectReason checks title+artist+album
+    // for derivative tags (07-search.js, GPL-3.0, wave 3); a hard
+    // reject is too strong here (the album may be a compilation), so
+    // derivative markers that appear only in the candidate album
+    // cost a smaller penalty instead.
+    if (c.album) {
+        const albumMarkers = titleVersionMarkers(c.album);
+        const knownMarkers = new Set([
+            ...titleVersionMarkers(q.title),
+            ...titleVersionMarkers(q.album || '')
+        ]);
+        const extra = [...albumMarkers].filter(m =>
+            !knownMarkers.has(m) && !m.startsWith('ver:') && !m.startsWith('lang:'));
+        if (extra.length) {score -= 12;}
     }
     return Math.round(score * 10) / 10;
 }

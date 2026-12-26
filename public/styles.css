@@ -23481,3 +23481,43 @@ html:not([data-background-mode="theme"]) .lyric-stage-cover { display: none !imp
     .geometric-drift, .geometric-rise { animation: none; }
     .folia-bg-common-base { transition: none; }
 }
+
+/* ============================================================
+   視覺預設可疊加層（Mineradio 13 種移植，GPL-3.0 併入 AGPL-3.0；
+   見 docs/mineradio-port.md、NOTICE）
+   優先序：#visual-preset-layer 固定整頁、插在背景模式層之後
+   （同 z-index 後者覆蓋）→ 疊在主題/Folia 背景之上、歌詞容器
+   （z-index 1）之下；preset=off（預設）時 hidden，既有外觀不變。
+   ============================================================ */
+#visual-preset-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+#visual-preset-layer[hidden] { display: none; }
+.visual-preset-canvas { width: 100%; height: 100%; display: block; }
+.visual-preset-glyph { display: inline-flex; }
+.visual-preset-glyph svg { width: 26px; height: 26px; }
+
+/* 歌詞顯示行數（Mineradio lyricDisplayMode 移植；預設 cinema 五句
+   與既有舞台一致，single/dual/triple 才隱藏上下文句） */
+html[data-lyric-display="single"] .lyric-stage-prev,
+html[data-lyric-display="single"] .lyric-stage-next,
+html[data-lyric-display="single"] .lyric-stage-prev2,
+html[data-lyric-display="single"] .lyric-stage-next2,
+html[data-lyric-display="dual"] .lyric-stage-prev,
+html[data-lyric-display="dual"] .lyric-stage-prev2,
+html[data-lyric-display="dual"] .lyric-stage-next2,
+html[data-lyric-display="triple"] .lyric-stage-prev2,
+html[data-lyric-display="triple"] .lyric-stage-next2 { display: none !important; }
+
+/* 歌詞動態曲線（Mineradio lyricMotionProfile 移植；未選時跟隨樣式，
+   選了才以 --vp-lyric-* 變數覆蓋進場時長與漂移幅度） */
+html[data-lyric-motion] .lyric-stage-current.stage-enter {
+    animation-duration: var(--vp-lyric-enter-ms, 480ms);
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-lyric-motion] .lyric-stage-current.stage-enter { animation: none; }
+}

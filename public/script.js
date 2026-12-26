@@ -186,6 +186,11 @@ class SpotifyLyricsPlayer {
         this._backgroundSettings = null;
         this._backgroundLayer = null;
         this._backgroundPanel = null;
+        // 視覺預設狀態（visual-presets.js 純邏輯 + visual-layer.js 渲染；
+        // 可疊加視覺層，與主題/歌詞樣式/背景類型分開切換，localStorage 持久化）
+        this._visualSettings = null;
+        this._visualLayer = null;
+        this._visualPanel = null;
         // 舞台 Canvas 粒子引擎狀態（花火＋第八批代碼雨/靜雪/餘燼/粒子歌詞
         // 共用同一張畫布與同一條 rAF，mode 記錄目前是哪種樣式在跑；
         // 其餘樣式完全不跑 rAF）
@@ -5881,6 +5886,7 @@ class SpotifyLyricsPlayer {
             },
             isDaylight: document.documentElement.dataset.themeMode === 'light',
             paused: !(this.currentTrack && this.currentTrack.isPlaying),
+            lyricIndex: this.currentLyricIndex,
             presentation: this._lyricPresentationMode()
         };
     }
@@ -5924,6 +5930,7 @@ class SpotifyLyricsPlayer {
                 ?.setAttribute('aria-expanded', String(opening));
             if (opening) {
                 this._closeLyricStylePanel();
+                if (this._visualPanel) this._visualPanel.hidden = true;
                 renderPanel();
             }
         };
@@ -5963,6 +5970,77 @@ class SpotifyLyricsPlayer {
                 new MutationObserver(() => {
                     if (this._backgroundLayer && this._backgroundSettings) {
                         this._backgroundLayer.apply(this._backgroundSettings);
+                    }
+                }).observe(albumImage, { attributes: true, attributeFilter: ['src'] });
+            }
+        }
+    }
+
+
+    _initVisualPresets() {
+        if (this._visualLayer || !window.VisualPresets || !window.VisualLayer) return;
+        this._visualPanel = document.getElementById('visual-preset-panel');
+        const panelBody = document.getElementById('visual-preset-panel-body');
+        if (!this._visualPanel || !panelBody) return;
+        this._visualSettings = window.VisualPresets.loadSettings(window.localStorage);
+        this._visualLayer = window.VisualLayer.create({
+            getContext: () => this._backgroundContext()
+        });
+        let applyTimer = 0;
+        const renderPanel = () => window.VisualLayer.renderPanel(
+            panelBody, this._visualSettings, (next) => {
+                const presetChanged = !this._visualSettings ||
+                    this._visualSettings.preset !== next.preset;
+                this._visualSettings = window.VisualPresets.saveSettings(
+                    window.localStorage, next);
+                window.clearTimeout(applyTimer);
+                if (presetChanged) {
+                    this._visualLayer.apply(this._visualSettings);
+                } else {
+                    applyTimer = window.setTimeout(() => {
+                        this._visualLayer.apply(this._visualSettings);
+                    }, 120);
+                }
+            });
+        renderPanel();
+        this._visualLayer.apply(this._visualSettings);
+
+        const togglePanel = () => {
+            const opening = this._visualPanel.hidden;
+            this._visualPanel.hidden = !opening;
+            document.getElementById('visual-preset-open-btn')
+                ?.setAttribute('aria-expanded', String(opening));
+            document.getElementById('stage-fab-visual')
+                ?.setAttribute('aria-expanded', String(opening));
+            if (opening) {
+                this._closeLyricStylePanel();
+                if (this._backgroundPanel) this._backgroundPanel.hidden = true;
+                renderPanel();
+            }
+        };
+        document.getElementById('visual-preset-open-btn')
+            ?.addEventListener('click', togglePanel);
+        document.getElementById('stage-fab-visual')
+            ?.addEventListener('click', togglePanel);
+        document.getElementById('visual-preset-close-btn')
+            ?.addEventListener('click', () => {
+                this._visualPanel.hidden = true;
+            });
+        document.addEventListener('click', (e) => {
+            if (!this._visualPanel || this._visualPanel.hidden) return;
+            if (e.target.closest('#visual-preset-panel') ||
+                e.target.closest('#visual-preset-open-btn') ||
+                e.target.closest('#stage-fab-group')) return;
+            this._visualPanel.hidden = true;
+        });
+        // 封面換了（換歌）視覺層封面取樣跟著更新
+        if (typeof MutationObserver !== 'undefined') {
+            const albumImage = document.getElementById('album-image');
+            if (albumImage) {
+                new MutationObserver(() => {
+                    if (this._visualLayer && this._visualSettings &&
+                        this._visualSettings.preset !== 'off') {
+                        this._visualLayer.refresh();
                     }
                 }).observe(albumImage, { attributes: true, attributeFilter: ['src'] });
             }
@@ -6147,6 +6225,7 @@ class SpotifyLyricsPlayer {
 
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
         this._initBackgroundModes();
+        this._initVisualPresets();
         this._applyLyricStyleSettings(false);
     }
 

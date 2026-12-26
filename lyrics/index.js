@@ -11,8 +11,11 @@
  *
  * Wave 1 ported Folia (AGPL-3.0) matching/parsing; wave 2 ported
  * LDDC (GPL-3.0-only sections) multi-track LRC, alternate-track
- * alignment, title-tag/artist handling and provider fallbacks.
- * See docs/lyrics-folia-port.md, docs/lyrics-lddc-port.md, NOTICE.
+ * alignment, title-tag/artist handling and provider fallbacks;
+ * wave 3 ported Mineradio (GPL-3.0 sections) derivative-version
+ * markers and cross-source translation grafting.
+ * See docs/lyrics-folia-port.md, docs/lyrics-lddc-port.md,
+ * docs/mineradio-port.md, NOTICE.
  */
 const parsers = require('./parsers');
 const providers = require('./providers');
@@ -357,6 +360,79 @@ function collectResults(query, defs, options) {
     });
 }
 
+
+/**
+ * Cross-source alternate-track grafting (Mineradio wave 3, GPL-3.0):
+ * Mineradio fetches a NetEase translation fallback when the playing
+ * source has lyrics but no translation (06-lyrics/00-lyrics-fetch-
+ * parse.js fetchNeteaseLyricTranslationFallback /
+ * mergeNeteaseFallbackTranslationsIntoCurrent). Our parallel
+ * collection already holds other sources' results, so instead of a
+ * second waterfall request we graft translation/romanized tracks
+ * from an already-collected donor onto the winning result when the
+ * winner lacks them. No extra waiting: donors that arrive after an
+ * early return are not used (no latency regression).
+ *
+ * Guards against grafting another cut's translation: donor must name
+ * the same title version as the winner, durations must agree within
+ * 5s when both known, and the graft must attach to at least 40% of
+ * eligible lines (and at least 3) or it is reverted.
+ */
+function graftAlternateTracks(best, others) {
+    if (!best || !Array.isArray(best.lyrics) || !best.lyrics.length) {return best;}
+    const donors = (others || []).filter(d => d && d !== best &&
+        Array.isArray(d.lyrics) && d.lyrics.length);
+    if (!donors.length) {return best;}
+    let lines = null;
+    for (const field of ['translation', 'romanized']) {
+        const source = lines || best.lyrics;
+        const eligible = source.filter(l => l && l.text && l.text.trim());
+        const covered = eligible.filter(l => l[field]).length;
+        if (!eligible.length || covered / eligible.length >= 0.2) {continue;}
+        for (const donor of donors) {
+            if (best.matchedTitle && donor.matchedTitle &&
+                !isSameTitleVersion(best.matchedTitle, donor.matchedTitle)) {
+                continue;
+            }
+            if (best.durationSec && donor.durationSec &&
+                Math.abs(Number(best.durationSec) - Number(donor.durationSec)) > 5) {
+                continue;
+            }
+            const track = donor.lyrics
+                .filter(l => l && l[field] && String(l[field]).trim())
+                .map(l => ({ time: l.time, text: String(l[field]).trim() }));
+            if (track.length < 3) {continue;}
+            // Timed donor tracks must actually align in time first:
+            // mergeTracks' equal-count index pairing would otherwise
+            // attach a systematically shifted track line-by-line.
+            const timedTrack = track.filter(e => typeof e.time === 'number');
+            if (timedTrack.length >= 3) {
+                const lineTimes = eligible
+                    .map(l => l.time)
+                    .filter(t => typeof t === 'number');
+                const aligned = timedTrack.filter(e =>
+                    lineTimes.some(t => Math.abs(t - e.time) <= 1000)).length;
+                if (aligned < Math.max(3, Math.ceil(eligible.length * 0.4))) {
+                    continue;
+                }
+            }
+            const trial = source.map(l => ({ ...l }));
+            parsers.mergeTracks(
+                trial,
+                field === 'translation' ? track : null,
+                field === 'romanized' ? track : null
+            );
+            const attached = trial.filter(l => l && l[field]).length - covered;
+            if (attached >= Math.max(3, Math.ceil(eligible.length * 0.4))) {
+                lines = trial;
+                break;
+            }
+        }
+    }
+    if (lines) {best.lyrics = lines;}
+    return best;
+}
+
 /**
  * Fetch lyrics. With a provider name, queries only that source.
  * Without one (or 'auto'), queries every enabled provider in parallel
@@ -394,7 +470,7 @@ async function fetchLyrics(opts) {
     const results = await collectResults(query, PROVIDER_DEFS.filter(isEnabled), {
         earlyReturn: true
     });
-    if (results.length) {return results[0];}
+    if (results.length) {return graftAlternateTracks(results[0], results.slice(1));}
     return {
         success: false,
         error: '所有歌詞來源都查不到這首歌',
@@ -651,6 +727,7 @@ module.exports = {
     listProviders,
     fetchLyrics,
     searchAll,
+    graftAlternateTracks,
     searchCandidates,
     getBySourceId,
     // parsers & scoring (exported for tests / reuse)

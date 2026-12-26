@@ -302,6 +302,7 @@
                         <button id="theme-system-open-btn" class="lyrics-control-btn" type="button" title="主題設定">主題</button>
                         <button id="lyric-style-open-btn" class="lyrics-control-btn" type="button" title="歌詞樣式" aria-haspopup="true" aria-expanded="false">樣式</button>
                         <button id="background-mode-open-btn" class="lyrics-control-btn" type="button" title="背景類型" aria-haspopup="true" aria-expanded="false">背景</button>
+                        <button id="visual-preset-open-btn" class="lyrics-control-btn" type="button" title="視覺預設" aria-haspopup="true" aria-expanded="false">視覺</button>
                         <section class="theme-system-panel" id="theme-system-panel" hidden aria-label="主題設定">
                             <div class="theme-system-header">
                                 <h3>主題</h3>
@@ -454,6 +455,15 @@
                     </div>
                     <div id="background-mode-panel-body"></div>
                 </section>
+
+                <!-- 視覺預設選擇面板（Mineradio 13 種移植為可疊加視覺層；與主題/歌詞樣式/背景類型分開切換） -->
+                <section class="background-mode-panel visual-preset-panel" id="visual-preset-panel" hidden aria-label="視覺預設設定">
+                    <div class="background-mode-panel-header">
+                        <h3>視覺預設</h3>
+                        <button type="button" id="visual-preset-close-btn" class="lyric-style-panel-btn">關閉</button>
+                    </div>
+                    <div id="visual-preset-panel-body"></div>
+                </section>
             </div>
 
             <!-- 全螢幕舞台浮動入口：只在全螢幕版面顯示（查歌詞/調快/偏移/調慢/主題/樣式/退出） -->
@@ -481,6 +491,9 @@
                 </button>
                 <button type="button" id="stage-fab-background" class="stage-fab" title="背景類型" aria-label="背景類型" aria-haspopup="true" aria-expanded="false">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                </button>
+                <button type="button" id="stage-fab-visual" class="stage-fab" title="視覺預設" aria-label="視覺預設" aria-haspopup="true" aria-expanded="false">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM19 15l.9 3.1L23 19l-3.1.9L19 23l-.9-3.1L15 19l3.1-.9z"/></svg>
                 </button>
                 <button type="button" id="stage-fab-exit" class="stage-fab" title="退出全螢幕舞台（Esc）" aria-label="退出全螢幕舞台">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
@@ -1020,6 +1033,9 @@
     <!-- 背景類型：background-modes.js（純邏輯/預設參數）須在 background-layer.js（渲染/面板）之前 -->
     <script src="js/modules/background-modes.js"></script>
     <script src="js/modules/background-layer.js"></script>
+    <!-- 視覺預設：visual-presets.js（純邏輯/幾何）須在 visual-layer.js（渲染/面板）之前 -->
+    <script src="js/modules/visual-presets.js"></script>
+    <script src="js/modules/visual-layer.js"></script>
     <!-- 播放控制純邏輯（seek clamp/路徑/續播保底），script.js 會用到，須先載入 -->
     <script src="js/modules/playback-logic.js"></script>
     <script src="script.js"></script>
