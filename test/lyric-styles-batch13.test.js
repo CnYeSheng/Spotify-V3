@@ -67,9 +67,9 @@ test('第十三批純 CSS：ambientParticleBudget 五種歸零、Canvas 清單�
       `${id} 純 CSS 不應啟用 Canvas`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'hanabi-lizi', 'iron-time', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
+    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'hanabi-lizi', 'iron-time', 'light-painting', 'mirror-stage', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
-    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow', 'underwater-classroom']);
+    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'light-painting', 'mirror-stage', 'quiet-snow', 'underwater-classroom']);
 });
 
 test('第十三批全套 CSS：舞台/嵌入列表/music-card/面板預覽五種齊全', () => {

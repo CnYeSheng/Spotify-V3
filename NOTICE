@@ -23,13 +23,27 @@ Folia (chthollyphile/folia-major)
   https://github.com/chthollyphile/folia-major
   Licensed under the GNU Affero General Public License, version 3.
 
-  This project is being relicensed to AGPL-3.0 so that Folia's
-  built-in lyric styles and background modes can be ported faithfully.
-  Ported/adapted files will be listed here as they land, and each such
-  file carries its own copyright/license header noting the Folia origin.
+  This project is licensed under AGPL-3.0 so that Folia's built-in
+  lyric styles can be ported faithfully (approved by the project
+  owner, 2026-12-27). Each ported section carries its own
+  copyright/license header noting the Folia origin file.
 
-  Ported files:
-  - (none yet — port pending; see docs/lyric-styles.md)
+  Ported files: ported/adapted material (Folia built-in 19 lyric styles:
+  classic, cadenza, partita, fume, monet, cappella, tilt, claddagh,
+  diorama, pendolo, sonnet, tempera, lumiere, hanabi, still, nebbia,
+  machi, metaphor, tune — layout, color palettes, animation logic
+  and tuning parameters adapted to this project's native stage):
+  - public/styles.css — "Folia built-in 19 styles port layer"
+    (stage/backdrop/word-state/preview rules per style, each section
+    citing its Folia source file under
+    src/components/visualizer/<style>/)
+  - public/script.js — hanabi spark palette (hanabi/color.ts),
+    diorama corridor dots and lumiere motes ambient particles
+  - public/js/modules/lyric-styles.js — style registry concepts and
+    ambient particle budgets for the ported styles
+  - docs/lyric-styles.md — port notes, differences and limitations
+  Folia assets (fonts, images, emoji/avatar packs, pixel-font files)
+  are NOT included; visuals are re-created with CSS/Canvas.
 
 Other references (concepts/methods only, no code copied):
   - LDDC (chenmozhijin/LDDC), GPL-3.0 — lyrics provider methods.

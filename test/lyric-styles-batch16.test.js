@@ -103,9 +103,9 @@ test('第十六批其餘五種純 CSS：ambientParticleBudget 歸零、Canvas �
       `${id} 純 CSS 不應啟用 Canvas`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'hanabi-lizi', 'iron-time', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
+    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'hanabi-lizi', 'iron-time', 'light-painting', 'mirror-stage', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
-    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow', 'underwater-classroom'],
+    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'light-painting', 'mirror-stage', 'quiet-snow', 'underwater-classroom'],
     '煙花是升空彈型非常駐，ambient 清單不新增');
 });
 

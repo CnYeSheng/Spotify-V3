@@ -120,7 +120,7 @@ test('互動推廣第一波效能：無新 keyframes、只動 transform/opacity�
     }
   }
   const { ambientParticleBudget } = LyricStyles;
-  for (const id of WAVE1) {
+  for (const id of WAVE1.filter(id => !['mirror-stage', 'light-painting'].includes(id))) {
     for (const intensity of ['calm', 'normal', 'chaotic']) {
       assert.deepEqual(ambientParticleBudget(id, intensity, 1280, false),
         { maxParticles: 0, burstParticles: 0, dprCap: 1 },
@@ -129,7 +129,7 @@ test('互動推廣第一波效能：無新 keyframes、只動 transform/opacity�
     assert.equal(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-canvas`).length, 0,
       `${id} 不應啟用 Canvas`);
   }
-  assert.equal(LyricStyles.STAGE_CANVAS_STYLE_IDS.length, 12, 'Canvas 清單維持 12 種');
+  assert.equal(LyricStyles.STAGE_CANVAS_STYLE_IDS.length, 14, 'Canvas 清單 14 種（Folia 移植加鏡台/繪光常駐）');
 });
 
 test('互動推廣第一波 reduced-motion 全停、手機降載', () => {

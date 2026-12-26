@@ -179,7 +179,7 @@ test('互動推廣第二波效能：只動 transform/opacity、Canvas 預算封�
         `${id} 不應啟用 Canvas`);
     }
   }
-  assert.equal(LyricStyles.STAGE_CANVAS_STYLE_IDS.length, 12, 'Canvas 清單維持 12 種');
+  assert.equal(LyricStyles.STAGE_CANVAS_STYLE_IDS.length, 14, 'Canvas 清單 14 種（Folia 移植加鏡台/繪光常駐）');
 });
 
 test('互動推廣第二波 reduced-motion 全停、手機降載', () => {

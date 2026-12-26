@@ -150,7 +150,7 @@ test('第二十一批純 CSS：ambientParticleBudget 歸零、Canvas 清單不�
     assert.equal(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-canvas`).length, 0,
       `${id} 純 CSS 不應啟用 Canvas`);
   }
-  assert.equal(LyricStyles.STAGE_CANVAS_STYLE_IDS.length, 12, 'Canvas 清單維持 12 種');
+  assert.equal(LyricStyles.STAGE_CANVAS_STYLE_IDS.length, 14, 'Canvas 清單 14 種（Folia 移植加鏡台/繪光常駐）');
 });
 
 test('第二十一批全套 CSS：舞台/嵌入列表/music-card/面板預覽五種齊全', () => {

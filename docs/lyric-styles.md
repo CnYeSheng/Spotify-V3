@@ -2,10 +2,13 @@
 
 ## 授權與原創聲明
 
-Folia 為 AGPL-3.0 專案。本專案**只盤點名稱、概念與效果方向等事實資訊**
-（公開 README、更新記錄、Folium 模組市場公開清單）；
-所有視覺設計、動畫、概念描述與程式碼皆為原創，未複製任何 Folia 或
-模組作者的程式碼、CSS、美術素材或主題 JSON 原文。
+Folia 為 AGPL-3.0 專案，本專案同為 AGPL-3.0。盤點階段只取名稱、
+概念與效果方向等事實資訊；2026-12-27 經使用者明確核准，Folia
+**內建 19 種**已照原版原始碼移植（見文末「Folia 內建 19 種移植」
+節與 NOTICE 移植清單）。Folium 模組樣式（Ajin/CmzYa 等作者）
+仍只盤點名稱、視覺與程式碼皆原創，未複製模組作者的程式碼、
+CSS、美術素材或主題 JSON 原文；Folia 的字體/圖片/表情包等資產
+亦未收錄，視覺以 CSS/Canvas 重現。
 
 ## 盤點口徑（2026-12-26 公開來源查證）
 
@@ -1362,8 +1365,8 @@ Folia 為 AGPL-3.0 專案。本專案**只盤點名稱、概念與效果方向�
   `LICENSE`（AGPL-3.0 全文）、`NOTICE`（Folia 來源/授權/移植清單）、
   README 授權章節、頁面原始碼連結（AGPL 第 13 條）、
   `package.json` license 改 `AGPL-3.0-only`。
-- **移植尚未執行**：Folia clone 內容未通過執行風險檢查，依安全通知
-  不得複製其檔案進 repo，待使用者明確核准後再進行移植與背景盤點。
+- **移植已執行（2026-12-27）**：使用者明確核准讀 Folia 原始碼並
+  移植內建 19 種，成果與差異見下方「Folia 內建 19 種移植」節。
 - 背景類型（通用、莫奈、漫遊、隱現、嵌入、空、粒子、音域回響）
   待核准後查 Folia 原始碼確認內建/模組：內建者忠實移植為背景模式
   選擇（與主題/樣式分開切換、持久化），非內建/模組者只登記不複製。
@@ -1372,3 +1375,70 @@ Folia 為 AGPL-3.0 專案。本專案**只盤點名稱、概念與效果方向�
   疑為模組，嵌入待確認——皆待原始碼查證，不先下結論。
 - Folium 模組樣式與視覺預設（Ajin/CmzYa 等作者）不在本批範圍，
   不複製。
+
+## Folia 內建 19 種移植（2026-12-27 完成）
+
+移植方式：讀 Folia 原始碼（`src/components/visualizer/<style>/`，
+合計約 11 萬行 React/Pixi/WebGL/Three），把每種的排版、配色、
+動畫邏輯與 tuning 參數搬到本專案原生舞台 DOM——
+`public/styles.css` 檔尾「移植層」取代這 19 種先前的原創版本
+（舊規則仍在檔中但被移植層同特異性後寫覆蓋）、
+`public/script.js` 補拆字名單（流光/心象/隱喻無逐字時拆字揭示）、
+花火粒子色盤、鏡台點陣走廊與繪光浮塵常駐粒子；
+`lyric-styles.js` 更新註冊表概念與 Canvas 預算。
+主題色映射：Folia primary→`--lyric-active`、accent→`--accent`、
+secondary→`--text-dim`、background→`--surface`。
+保留：互動機制（109 種不減少、靜止不互動）、全螢幕目前句正中間、
+嵌入列表換裝、music-card 變體、面板預覽（19 種預覽同步換移植意象）、
+逐字/拆字/翻譯/間奏/強度、Canvas 粒子預算封頂、手機降載、
+reduced-motion、光敏安全。SW `static-v36`。
+
+逐種移植要點（Folia 目錄 → 本專案 id）：
+
+| Folia | 樣式 | 移植要點 |
+|---|---|---|
+| classic | 流光 lumen-flow | 單行大字 clamp(2.25rem,6vw,4.5rem) 700；GlowWord 三態：待唱 opacity 0/blur10/scale.5/rotate+20、目前字 accent 雙層光暈 20/40px 放大、唱過 primary opacity.82 緩旋；逐字偽隨機錯位 ±14px/±5deg；整行呼吸浮動 14px/7s；FluidBackground 對角漸層＋三團光暈；底部字幕字級/blur |
+| cadenza | 心象 mindscape | 版寬 72%、fontScale 1.12、hero 字強調 1.46×（以距句中心近似）、目前字 ×1.3＋±4% 脈動、唱過向外漂移緩旋 ±6deg；移除舊散布 token 渲染 |
+| partita | 雲階 cloud-steps | 詞塊逐塊左右 stagger（±58px 近似 20–100px）、chunk scale .92–1.26、交替 L 形引導線（active accent/passed 白.22）、字級 clamp(2.5rem,5.5vw,4.5rem)、呼吸浮動 |
+| fume | 浮名 floating-name | 滿屏文章層：目前句 hero 大標、鄰句 body 欄塊模糊錯欄、prev2/next2 更遠層；鏡頭推移以整行進度 translate/scale 近似；幾何背景關（沿用 FluidBackground） |
+| monet | 莫奈 monet | 海報版面：左歌詞軌（鄰行 scale.74–.86＋模糊）、右肖像虛線圓角框、底部頻譜線隨進度漲落；全螢幕收斂置中 |
+| cappella | 群唱 chorus | 聊天氣泡：目前句右 accent 氣泡（字色 surface）、鄰句左 secondary→accent 氣泡、rounded-3xl＋一角 6px、字 18px 級距、active padding 20/16、逐字淡入 220ms、105deg 光澤隨進度掃過；頭像/表情包資產未收錄（以氣泡層次近似） |
+| tilt | 傾訴 confide | 字級 clamp(3.125rem,6.875vw,5.625rem)；normal 段 primary 400 字距.08em、斜體強調段 accent 300 字距.15em 上下交錯 ±1/6em、目前字脈衝 1.15/1.18 |
+| claddagh | 回環 loop | 橢圓環軌道（88%×1.414 比例、-4deg）、中央軸線 300×4px 45deg 漸層隨進度伸展、字沿弧下沉旋轉、未唱 primary .55、唱過 accent 輝光、鄰行透明度 .3/.14 |
+| diorama | 鏡台 mirror-stage | 點陣走廊 Canvas 常駐點（徑向外流、近大遠小、預算 40/72/110）＋CSS 透視點陣地面與同心環；鄰行透明度 -1:.3/-2:.1/+1:.34/+2:.16、霧面 vignette、目前句隨進度推近 |
+| pendolo | 時計 clockwork | 左側表盤 60/12 刻度環＋三針（沿用 clockAngles）、歌詞沿弧下沉旋轉、目前字 ×1.25 擒縱跳格感、鄰句弧線淡字 |
+| sonnet | 商籟 sonnet | 外框＋內框、鏤空巨字 SONNET、十字引導標記、襯線大字、段內行號直書、首字放大 accent |
+| tempera | 凝彩 condensed-color | duo 色塊（accent/secondary/ink 三段 118deg）＋9px 半調網點、角標框、色塊隨目前字橫移、歌詞 difference 差值反色 |
+| lumiere | 繪光 light-painting | 暗場底、體積光束斜掃隨進度移動、浮塵 Canvas 常駐（26/46/72）、未唱 opacity.22、目前字暖白刻字輝光、襯線字 |
+| hanabi | 花火 fireworks | night 角色色塊 #1d2b7a/#5b3cc4/#d62f74＋星空＋城市剪影、放射環、唱過字輪換 sparks 色（#ff6fa5/#7bdff2/#b79cff）、目前字 #ffd166、粒子色盤改 Folia sparks |
+| still | 靜止 stillness | 無背景、中央三行（目前 2.5rem 700、鄰句 1.875rem opacity.3）、徑向暗角、無動畫不互動 |
+| nebbia | 霧箋 mist-note | 雨夜霓虹窗外＋霧面玻璃＋雨絲＋車窗框、待唱字 blur7 近隱形、目前字抹開霧面發光、唱過字 4s 重新起霧（refog） |
+| machi | 町景 townscape | 夜空 #0e1524→#26324a、便利店招牌三色帶＋暖窗光、道路透視與標線、歌詞廣告屏（深底框＋目前字 #ffc861 亮燈） |
+| metaphor | 隱喻 metaphor | 半調網點＋accent/secondary 融球（border-radius 變形、multiply、隨進度移動）、大字 difference 反色、換句 steps 硬切 |
+| tune | 調諧 tuning | 等寬像素字＋3px 硬陰影、ASCII 星空/山丘字符畫背景漂移、整行隨進度橫漂、間奏點像素化 |
+
+與原版差異及原因：
+
+- **渲染引擎**：原版多數為 Pixi/WebGL/Three 即時場景（商籟/凝彩/
+  繪光/花火/霧箋/町景/鏡台/時計齒輪/浮名鏡頭/莫奈肖像等），
+  本專案以 CSS 漸層/網點/剪影＋既有 Canvas 粒子預算近似同一
+  構圖、配色與動畫節奏，不逐幀重現 shader/3D 運鏡；町景只做
+  便利店夜景一景（原版另有車站/九龍場景與自由取景），霧箋只做
+  雨夜＋雨窗（原版另有雪夜/水族窗外與凝露/融雪玻璃、手寫筆順），
+  調諧不含像素字體檔與小角色動畫（以等寬字＋字符畫近似），
+  群唱不含頭像/表情包資產，莫奈肖像框以主題色漸層代替封面肖像。
+- **逐字量測間距**：流光/心象/雲階原版以量測字寬算間距、目前字
+  放大 1.54–1.82 倍；本專案無量測排版，放大封頂 1.4 並加大詞距，
+  避免英文重疊（既有修復口徑）。
+- **全螢幕**：保留本專案「目前句正中間、上下句隱藏」；原版鄰行
+  在場的樣式（靜止/群唱/莫奈/浮名/回環/鏡台）鄰行只在非全螢幕顯示。
+- **音訊反應**：原版多種吃 audioPower/節拍（回環軸線、時計鼓點、
+  繪光光強等），本專案無音訊分析餵入，改以整行進度/目前字比例
+  （互動機制）驅動同一視覺參數。
+- **光敏安全**：原版硬切/閃光（隱喻 smash、凝彩/商籟轉場、花火
+  綻放）一律封頂亮度與頻率：硬切只做位移/透明度 steps、無全屏
+  閃白，粒子沿用既有預算與節流；與原版衝突時以安全優先。
+- **強度/手機/reduced-motion**：沿用既有 calm/normal/chaotic
+  （--stage-motion/--stage-glow 與粒子預算）、手機降載與
+  reduced-motion 全停移植層動畫；原版 tuning 面板參數不另開 UI，
+  取原版預設值寫死於 CSS 參數。
