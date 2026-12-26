@@ -33,10 +33,10 @@ lyrics.toLrc(lines); lyrics.toPlainText(lines);           // 供 /lrc /text 路�
 
 | 來源 | 狀態 | 說明 |
 |---|---|---|
-| QQMusic | 部分 | 搜尋取 songmid，逐行 LRC＋翻譯（`fcg_query_lyric_new`）；QRC 逐字 parser 已實作，但 QQ 用的是自訂 DES 變體（非標準 3DES，實測標準 `des-ede3-ecb` 解不出 zlib 頭），解密尚未破解，成功時會自動升級逐字 |
+| QQMusic | 完成 | 搜尋取 songmid，`GetPlayLyricInfo`（qrc/trans/roma/crypt=1）取 hex 密文，QQ 自訂 DES 變體（rev4 重排＋PC-2 差一位＋兩處 S-box 差異）解密＋zlib，QRC 逐字＋翻譯（LRC）/羅馬音（XML）；逐行 LRC 備援。實測〈晴天〉63 行逐字 |
 | NetEase | 完成 | `NeteaseCloudMusicApi` cloudsearch + lyric_new（YRC 逐字、tlyric、romalrc）；缺套件時直連 music.163.com 公開端點 |
 | Kugou | 完成 | lyrics.kugou.com search/download，KRC 解密（跳 `krc1`、XOR、zlib），language 段翻譯/羅馬音 |
-| Musixmatch | 完成（可能被封） | apic-desktop 匿名 token 快取、macro.subtitles.get、richsync 逐字；401/captcha/全零 token 時退避 5 分鐘 |
+| Musixmatch | 完成 | apic-appmobile 閘道（`mac-ios-v2.0`）匿名 token 快取，matcher.track.get 後 track.richsync.get 逐字、subtitle/純文字備援；桌面閘道（apic-desktop）現回全零 token 故不採用。實測 Adele〈Hello〉48 行逐字；401/captcha 時退避 5 分鐘 |
 | Lrclib | 完成 | lrclib.net `/api/get`（帶 duration）或 `/api/search`，識別 User-Agent，逐行 |
 | Kuwo | 部分 | search.kuwo.cn 搜尋＋m.kuwo.cn 逐行歌詞；LRCX 逐字未實作 |
 | Deezer | 完成 | api.deezer.com 搜尋＋匿名 JWT、pipe.deezer.com GraphQL `SynchronizedLyrics` 逐行 |

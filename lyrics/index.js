@@ -26,9 +26,9 @@ const DEFAULT_TIMEOUT_MS = 12000;
 const PROVIDER_DEFS = [
     {
         name: 'QQMusic',
-        wordByWord: false,
+        wordByWord: true,
         fetch: providers.fetchQQMusic,
-        note: '逐行 LRC＋翻譯；QRC 逐字 parser 已實作，但 QQ 自訂 DES 變體（非標準 3DES）尚未破解，解密成功時自動升級逐字'
+        note: 'QRC 逐字（QQ 自訂 DES 變體解密）＋翻譯/羅馬音，逐行 LRC 備援'
     },
     {
         name: 'NetEase',
@@ -46,7 +46,7 @@ const PROVIDER_DEFS = [
         name: 'Musixmatch',
         wordByWord: true,
         fetch: providers.fetchMusixmatch,
-        note: '桌面 API 匿名 token；richsync 逐字，401/captcha 時退避 5 分鐘'
+        note: '行動閘道匿名 token；richsync 逐字，401/captcha 時退避 5 分鐘'
     },
     {
         name: 'Lrclib',
@@ -514,6 +514,8 @@ module.exports = {
     mergeTracks: parsers.mergeTracks,
     decryptKrc: parsers.decryptKrc,
     decryptQrc: parsers.decryptQrc,
+    encryptQrcHex: parsers.encryptQrcHex,
+    qqTripleDes: parsers.qqTripleDes,
     toLrc: parsers.toLrc,
     toPlainText: parsers.toPlainText,
     similarity,

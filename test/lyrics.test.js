@@ -3,7 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
-const crypto = require('node:crypto');
 
 const L = require('../lyrics');
 
@@ -162,19 +161,13 @@ test('decryptKrc: round-trip through XOR + zlib with krc1 magic', () => {
     assert.equal(L.parseKrc(L.decryptKrc(blob))[0].text, '你好');
 });
 
-test('decryptQrc: round-trip through 3DES-ECB + zlib', () => {
+test('decryptQrc: QQ DES variant round-trip + known vector', () => {
     const plain = '[1000,1000]你好(1000,1000)';
-    const compressed = zlib.deflateSync(Buffer.from(plain, 'utf8'));
-    const pad = (8 - (compressed.length % 8)) % 8;
-    const padded = Buffer.concat([compressed, Buffer.alloc(pad)]);
-    const cipher = crypto.createCipheriv(
-        'des-ede3-ecb',
-        Buffer.from('!@#)(*$%123ZXC!@!@#)(NHL', 'ascii'),
-        null
-    );
-    cipher.setAutoPadding(false);
-    const hex = Buffer.concat([cipher.update(padded), cipher.final()]).toString('hex');
-    assert.equal(L.decryptQrc(hex), plain);
+    assert.equal(L.decryptQrc(L.encryptQrcHex(plain)), plain);
+    // Known vector from a real payload (周杰倫〈晴天〉GetPlayLyricInfo):
+    // first cipher block decrypts to a block starting with zlib header 78 9c.
+    const block = L.qqTripleDes(Buffer.from('E5D94A70C91F7022', 'hex'), true);
+    assert.equal(block.toString('hex'), '789c4d9a5baf56d7');
 });
 
 test('parseRichsync: chunks, offsets, durations', () => {

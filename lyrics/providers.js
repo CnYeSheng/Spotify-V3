@@ -462,107 +462,137 @@ async function fetchNetEase(query) {
 }
 
 /* -------------------------------------------------------------- Musixmatch */
-const MXM_ROOT = 'https://apic-desktop.musixmatch.com/ws/1.1/';
-const MXM_APP_ID = 'web-desktop-app-v1.0';
+/*
+ * The desktop gateway (apic-desktop, web-desktop-app-v1.0) now hands out
+ * all-zero user tokens from many IPs, which makes matcher return wrong
+ * tracks. The mobile gateway (apic-appmobile, mac-ios-v2.0) still issues
+ * real anonymous tokens; macro.subtitles.get there does not include the
+ * richsync call, so richsync is fetched separately by track_id.
+ */
+const MXM_ROOT = 'https://apic-appmobile.musixmatch.com/ws/1.1/';
+const MXM_APP_ID = 'mac-ios-v2.0';
+const MXM_HEADERS = {
+    'User-Agent': 'Musixmatch/2024010101 CFNetwork/1494.0.7 Darwin/23.4.0'
+};
 let mxmTokenCache = null; // { token, at }
 let mxmBackoffUntil = 0;
 
 async function mxmToken(timeoutMs, force) {
+    // Escape hatch: a user-supplied token (e.g. copied from the official
+    // app) skips the anonymous token.get entirely.
+    if (process.env.MUSIXMATCH_USER_TOKEN) {return process.env.MUSIXMATCH_USER_TOKEN;}
     if (!force && mxmTokenCache && Date.now() - mxmTokenCache.at < 10 * 60 * 1000) {
         return mxmTokenCache.token;
     }
     if (Date.now() < mxmBackoffUntil) {
         throw new Error('Musixmatch: backing off after 401/captcha response');
     }
-    const res = await httpRequest({
-        url: `${MXM_ROOT}token.get`,
-        params: { app_id: MXM_APP_ID, t: Math.random().toString(36).slice(2, 12) },
-        timeoutMs
-    });
-    const token =
-        res.data && res.data.message && res.data.message.body && res.data.message.body.user_token;
-    if (!token || /^0+$/.test(token)) {
-        mxmBackoffUntil = Date.now() + 5 * 60 * 1000;
-        throw new Error('Musixmatch: anonymous token unavailable (possible captcha/rate limit)');
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+            const res = await httpRequest({
+                url: `${MXM_ROOT}token.get`,
+                params: { app_id: MXM_APP_ID, user_language: 'en', t: Date.now() },
+                headers: MXM_HEADERS,
+                timeoutMs
+            });
+            const header = res.data && res.data.message && res.data.message.header;
+            const token =
+                res.data &&
+                res.data.message &&
+                res.data.message.body &&
+                res.data.message.body.user_token;
+            if (token && !/^0+$/.test(token) && !/^UpgradeOnly/.test(token)) {
+                mxmTokenCache = { token, at: Date.now() };
+                return token;
+            }
+            if (header && (header.status_code === 401 || header.hint === 'captcha')) {
+                mxmBackoffUntil = Date.now() + 5 * 60 * 1000;
+                throw new Error('Musixmatch: anonymous token blocked (401/captcha)');
+            }
+            lastErr = new Error('Musixmatch: anonymous token unavailable');
+        } catch (err) {
+            lastErr = err;
+            if (/401\/captcha/.test(err.message)) {throw err;}
+        }
+        if (attempt < 2) {await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));}
     }
-    mxmTokenCache = { token, at: Date.now() };
-    return token;
+    throw lastErr || new Error('Musixmatch: anonymous token unavailable');
 }
 
-function mxmCheckHeader(data) {
-    const header = data && data.message && data.message.header;
+async function mxmCall(method, params, token, timeoutMs) {
+    const res = await httpRequest({
+        url: `${MXM_ROOT}${method}`,
+        params: { format: 'json', app_id: MXM_APP_ID, usertoken: token, ...params },
+        headers: MXM_HEADERS,
+        timeoutMs
+    });
+    const header = res.data && res.data.message && res.data.message.header;
     if (header && (header.status_code === 401 || header.hint === 'captcha')) {
         mxmTokenCache = null;
         mxmBackoffUntil = Date.now() + 5 * 60 * 1000;
         throw new Error('Musixmatch: 401/captcha, backing off');
     }
-    return header;
+    return (res.data && res.data.message && res.data.message.body) || {};
 }
 
 async function fetchMusixmatch(query) {
     const token = await mxmToken(query.timeoutMs);
-    const params = {
-        format: 'json',
-        namespace: 'lyrics_richsynched',
-        subtitle_format: 'lrc',
-        app_id: MXM_APP_ID,
-        usertoken: token,
-        q_track: query.title || '',
-        q_artist: query.artist || '',
-        t: Math.random().toString(36).slice(2, 12)
+    const matchParams = { q_track: query.title || '', q_artist: query.artist || '' };
+    if (query.album) {matchParams.q_album = query.album;}
+    if (query.durationSec) {matchParams.q_duration = Math.round(query.durationSec);}
+    const matchBody = await mxmCall('matcher.track.get', matchParams, token, query.timeoutMs);
+    const track = matchBody.track;
+    if (!track || !track.track_id) {throw new Error('Musixmatch: no matching track');}
+    const matched = {
+        title: track.track_name || query.title,
+        artist: track.artist_name || query.artist,
+        durationSec: track.track_length || query.durationSec
     };
-    if (query.album) {params.q_album = query.album;}
-    if (query.durationSec) {
-        params.q_duration = Math.round(query.durationSec);
-        params.f_subtitle_length = Math.round(query.durationSec);
-        params.f_subtitle_length_max_deviation = 40;
+    if (scoreMatch(query, matched) < 35) {
+        throw new Error('Musixmatch: matched track too different');
     }
-    const res = await httpRequest({
-        url: `${MXM_ROOT}macro.subtitles.get`,
-        params,
-        timeoutMs: query.timeoutMs
-    });
-    mxmCheckHeader(res.data);
-    const macro =
-        res.data && res.data.message && res.data.message.body && res.data.message.body.macro_calls;
-    if (!macro) {throw new Error('Musixmatch: no matching track');}
-
-    let matched = { title: query.title, artist: query.artist, durationSec: query.durationSec };
-    const trackMsg = macro['matcher.track.get'] && macro['matcher.track.get'].message;
-    const track = trackMsg && trackMsg.body && trackMsg.body.track;
-    if (track) {
-        matched = {
-            title: track.track_name || query.title,
-            artist: track.artist_name || query.artist,
-            durationSec: track.track_length || query.durationSec
-        };
-        if (scoreMatch(query, matched) < 35)
-        {throw new Error('Musixmatch: matched track too different');}
-    }
+    const idParams = { track_id: track.track_id };
 
     // 1) richsync (word-by-word)
-    const richMsg = macro['track.richsync.get'] && macro['track.richsync.get'].message;
-    const richBody =
-        richMsg && richMsg.body && richMsg.body.richsync && richMsg.body.richsync.richsync_body;
-    if (richBody && query.wbw !== false) {
-        const lines = parseRichsync(richBody);
-        if (lines.length) {return makeResult('Musixmatch', lines, matched, query);}
+    if (query.wbw !== false && track.has_richsync) {
+        try {
+            const body = await mxmCall('track.richsync.get', idParams, token, query.timeoutMs);
+            const richBody = body.richsync && body.richsync.richsync_body;
+            if (richBody) {
+                const lines = parseRichsync(richBody);
+                if (lines.length) {return makeResult('Musixmatch', lines, matched, query);}
+            }
+        } catch (_) {
+            /* fall through to subtitle */
+        }
     }
     // 2) subtitle (line-synced LRC)
-    const subMsg = macro['track.subtitles.get'] && macro['track.subtitles.get'].message;
-    const subList = subMsg && subMsg.body && subMsg.body.subtitle_list;
-    const subBody =
-        Array.isArray(subList) &&
-        subList[0] &&
-        subList[0].subtitle &&
-        subList[0].subtitle.subtitle_body;
-    if (subBody) {
-        const lines = parseLrc(subBody);
-        if (lines.length) {return makeResult('Musixmatch', lines, matched, query);}
+    if (track.has_subtitles) {
+        try {
+            const body = await mxmCall(
+                'track.subtitles.get',
+                { ...idParams, subtitle_format: 'lrc' },
+                token,
+                query.timeoutMs
+            );
+            const subList = body.subtitle_list;
+            const subBody =
+                Array.isArray(subList) &&
+                subList[0] &&
+                subList[0].subtitle &&
+                subList[0].subtitle.subtitle_body;
+            if (subBody) {
+                const lines = parseLrc(subBody);
+                if (lines.length) {return makeResult('Musixmatch', lines, matched, query);}
+            }
+        } catch (_) {
+            /* fall through to plain lyrics */
+        }
     }
     // 3) plain lyrics
-    const lyrMsg = macro['track.lyrics.get'] && macro['track.lyrics.get'].message;
-    const lyrBody = lyrMsg && lyrMsg.body && lyrMsg.body.lyrics && lyrMsg.body.lyrics.lyrics_body;
+    const body = await mxmCall('track.lyrics.get', idParams, token, query.timeoutMs);
+    const lyrBody = body.lyrics && body.lyrics.lyrics_body;
     if (lyrBody) {
         const cleaned = lyrBody.replace(/\*{3}.*$/s, '').trim();
         const lines = plainToLines(cleaned);
