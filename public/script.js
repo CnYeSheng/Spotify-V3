@@ -172,13 +172,15 @@ class SpotifyLyricsPlayer {
         this._expectedScrollTop = null; // 程式自己設定的 scrollTop，用來分辨手動滾動
         this._lyricFxInitialized = false;
         // 舞台歌詞樣式狀態（lyric-styles.js 純邏輯 + 本檔 DOM 渲染）
-        this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop}
+        this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop, fullscreenStage}
         this._lyricStyleInitialized = false;
         this._stageSections = [];
         this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null, clockKey: '' };
         this._stageLastTime = 0;
         this._stageReducedMotion = false;
         this._stageClockTimer = null; // 舞台自驅時鐘（不依賴進度 rAF 迴圈）
+        this._stageCoverUrl = null; // 全螢幕封面背景目前 URL（換歌才交叉淡化）
+        this._stageCoverLayer = -1; // 目前顯示的封面層索引（雙層交替）
         // 花火 Canvas 粒子引擎狀態（只在花火樣式啟用，其餘樣式完全不跑 rAF）
         this._stageFx = { canvas: null, ctx: null, rafId: 0, particles: [], lastTs: 0, width: 0, height: 0, dpr: 1 };
         this.fontSize = 'medium';
@@ -4721,6 +4723,8 @@ class SpotifyLyricsPlayer {
         }
 
         this.albumImage.src = this.currentTrack.image || '';
+        // 全螢幕舞台封面背景跟著換歌（未初始化時 _syncStageCover 自行略過）
+        if (this._lyricStyleInitialized) this._syncStageCover();
 
         // 效能優化：原本每次更新都對 convertToTraditional 做最多 6 次 typeof 檢查，
         // 這個判斷結果在同一次呼叫裡不會變，改成只判斷一次並快取轉換函式。
@@ -5695,6 +5699,71 @@ class SpotifyLyricsPlayer {
             window.LyricStyles && window.LyricStyles.isImplemented(this._lyricStyleSettings.styleId));
     }
 
+    // 全螢幕舞台版面是否啟用：開關開＋舞台樣式（純判斷）且播放器
+    // 已顯示。未登入時播放器 inline display:none，絕不能套全螢幕
+    // 版面把登入卡藏掉；可見性看 inline style 而非 computed style，
+    // 因為全螢幕 CSS 本身會把 player-section 強制 display:block，
+    // 用 computed 判斷會在登出後誤判仍可見而困在全螢幕。
+    _isFullscreenStageActive() {
+        if (!this._lyricStyleSettings || !window.LyricStyles ||
+            typeof window.LyricStyles.isFullscreenStageActive !== 'function' ||
+            !window.LyricStyles.isFullscreenStageActive(this._lyricStyleSettings)) {
+            return false;
+        }
+        const playerSection = this.playerSection || document.getElementById('player-section');
+        if (!playerSection || playerSection.style.display === 'none') return false;
+        const authSection = this.authSection || document.getElementById('auth-section');
+        if (authSection && authSection.style.display && authSection.style.display !== 'none') return false;
+        return true;
+    }
+
+    // 退出全螢幕舞台：關閉開關並持久化，完全恢復原版面。
+    // 重新開啟在樣式面板的「全螢幕舞台」開關。
+    _exitFullscreenStage() {
+        if (!this._lyricStyleSettings) return;
+        this._lyricStyleSettings.fullscreenStage = false;
+        this._closeLyricStylePanel();
+        this._applyLyricStyleSettings(true);
+    }
+
+    // 全螢幕封面背景同步：目前歌曲封面模糊鋪滿＋暗化（CSS），
+    // 換歌時雙層交叉淡化；無封面退回主題背景（CSS 漸層）。
+    _syncStageCover() {
+        if (!this._stageEl || !window.LyricStyles) return;
+        const layers = this._stageEl.querySelectorAll('.lyric-stage-cover-layer');
+        if (!layers.length) return;
+        let src = (this.currentTrack && this.currentTrack.image) || '';
+        if (!src) {
+            const img = document.getElementById('album-image');
+            src = img ? (img.currentSrc || img.src || '') : '';
+        }
+        if (src === window.location.href) src = '';
+        const css = typeof window.LyricStyles.cssUrlValue === 'function'
+            ? window.LyricStyles.cssUrlValue(src) : '';
+        const url = css ? src : '';
+        this._stageEl.classList.toggle('stage-has-cover', Boolean(url));
+        if (url === this._stageCoverUrl) return;
+        this._stageCoverUrl = url;
+        const nextIndex = (this._stageCoverLayer + 1) % layers.length;
+        const next = layers[nextIndex];
+        const prev = layers[this._stageCoverLayer];
+        next.style.backgroundImage = css;
+        // 先讓新層以 opacity 0 就位再啟用，交叉淡化才成立
+        void next.offsetWidth;
+        next.classList.add('is-active');
+        if (prev && prev !== next) prev.classList.remove('is-active');
+        this._stageCoverLayer = nextIndex;
+    }
+
+    _toggleLyricStylePanel() {
+        if (!this._stagePanel) return;
+        const opening = this._stagePanel.hidden;
+        this._stagePanel.hidden = !opening;
+        this._stageOpenBtn?.setAttribute('aria-expanded', String(opening));
+        document.getElementById('stage-fab-style')?.setAttribute('aria-expanded', String(opening));
+        if (opening) this._syncLyricStylePanel();
+    }
+
     _initLyricStyles() {
         if (this._lyricStyleInitialized || !window.LyricStyles) return;
         this._stageContainer = document.querySelector('.lyrics-container');
@@ -5726,22 +5795,60 @@ class SpotifyLyricsPlayer {
             }, { passive: true });
         }
 
+        // 登入/登出切換播放器可見性時，全螢幕版面要跟著開/關；
+        // 封面圖換了（換歌）全螢幕背景要跟著換。
+        if (typeof MutationObserver !== 'undefined') {
+            const visibilityObserver = new MutationObserver(() => {
+                const active = this._isFullscreenStageActive();
+                const shown = document.documentElement.dataset.lyricFullscreen === 'on';
+                if (active !== shown) this._applyLyricStyleSettings(false);
+            });
+            const playerSection = document.getElementById('player-section');
+            const authSection = document.getElementById('auth-section');
+            if (playerSection) visibilityObserver.observe(playerSection, { attributes: true, attributeFilter: ['style'] });
+            if (authSection) visibilityObserver.observe(authSection, { attributes: true, attributeFilter: ['style'] });
+            const albumImage = document.getElementById('album-image');
+            if (albumImage) {
+                new MutationObserver(() => this._syncStageCover())
+                    .observe(albumImage, { attributes: true, attributeFilter: ['src'] });
+            }
+        }
+
         this._renderLyricStylePanel();
 
-        this._stageOpenBtn?.addEventListener('click', () => {
-            const opening = this._stagePanel.hidden;
-            this._stagePanel.hidden = !opening;
-            this._stageOpenBtn.setAttribute('aria-expanded', String(opening));
-            if (opening) this._syncLyricStylePanel();
-        });
+        this._stageOpenBtn?.addEventListener('click', () => this._toggleLyricStylePanel());
         document.getElementById('lyric-style-close-btn')?.addEventListener('click', () => this._closeLyricStylePanel());
-        // Esc / 點面板外關閉
+        // 全螢幕浮動入口：樣式面板 / 主題面板 / 退出全螢幕
+        document.getElementById('stage-fab-style')?.addEventListener('click', () => this._toggleLyricStylePanel());
+        document.getElementById('stage-fab-theme')?.addEventListener('click', () => {
+            this._closeLyricStylePanel();
+            const themeOpenBtn = document.getElementById('theme-system-open-btn');
+            if (themeOpenBtn) {
+                themeOpenBtn.click();
+            } else {
+                const themePanel = document.getElementById('theme-system-panel');
+                if (themePanel) themePanel.hidden = !themePanel.hidden;
+            }
+        });
+        document.getElementById('stage-fab-exit')?.addEventListener('click', () => this._exitFullscreenStage());
+        // Esc：先關面板（樣式/主題/彈窗開啟時不退出），否則退出全螢幕
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !this._stagePanel.hidden) this._closeLyricStylePanel();
+            if (e.key !== 'Escape') return;
+            if (!this._stagePanel.hidden) {
+                this._closeLyricStylePanel();
+                return;
+            }
+            const themePanel = document.getElementById('theme-system-panel');
+            if (themePanel && !themePanel.hidden) return;
+            const openModal = Array.from(document.querySelectorAll('.modal'))
+                .some(modal => modal.style.display && modal.style.display !== 'none');
+            if (openModal) return;
+            if (this._isFullscreenStageActive()) this._exitFullscreenStage();
         });
         document.addEventListener('click', (e) => {
             if (this._stagePanel.hidden) return;
-            if (e.target.closest('#lyric-style-panel') || e.target.closest('#lyric-style-open-btn')) return;
+            if (e.target.closest('#lyric-style-panel') || e.target.closest('#lyric-style-open-btn') ||
+                e.target.closest('#stage-fab-group')) return;
             this._closeLyricStylePanel();
         });
         this._stagePanel.querySelectorAll('[data-intensity]').forEach(btn => {
@@ -5754,6 +5861,10 @@ class SpotifyLyricsPlayer {
             this._lyricStyleSettings.transparentBackdrop = e.target.checked;
             this._applyLyricStyleSettings(true);
         });
+        document.getElementById('lyric-style-fullscreen-stage')?.addEventListener('change', (e) => {
+            this._lyricStyleSettings.fullscreenStage = e.target.checked;
+            this._applyLyricStyleSettings(true);
+        });
 
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
         this._applyLyricStyleSettings(false);
@@ -5762,6 +5873,7 @@ class SpotifyLyricsPlayer {
     _closeLyricStylePanel() {
         if (this._stagePanel) this._stagePanel.hidden = true;
         this._stageOpenBtn?.setAttribute('aria-expanded', 'false');
+        document.getElementById('stage-fab-style')?.setAttribute('aria-expanded', 'false');
     }
 
     _renderLyricStylePanel() {
@@ -5801,7 +5913,7 @@ class SpotifyLyricsPlayer {
 
     _syncLyricStylePanel() {
         if (!this._stagePanel || !this._lyricStyleSettings) return;
-        const { styleId, intensity, transparentBackdrop } = this._lyricStyleSettings;
+        const { styleId, intensity, transparentBackdrop, fullscreenStage } = this._lyricStyleSettings;
         this._stagePanel.querySelectorAll('.lyric-style-card').forEach(card => {
             const selected = card.dataset.styleId === styleId;
             card.classList.toggle('is-selected', selected);
@@ -5814,6 +5926,8 @@ class SpotifyLyricsPlayer {
         });
         const checkbox = document.getElementById('lyric-style-transparent-backdrop');
         if (checkbox) checkbox.checked = Boolean(transparentBackdrop);
+        const fullscreenCheckbox = document.getElementById('lyric-style-fullscreen-stage');
+        if (fullscreenCheckbox) fullscreenCheckbox.checked = fullscreenStage !== false;
     }
 
     _applyLyricStyleSettings(save) {
@@ -5831,6 +5945,13 @@ class SpotifyLyricsPlayer {
         // music-card 等全域元件依此同步換裝（CSS 見 styles.css 檔尾分節）
         document.documentElement.dataset.lyricStyle = settings.styleId;
         if (document.body) document.body.dataset.lyricStyle = settings.styleId;
+        // 全螢幕舞台版面開關（CSS 見 styles.css 檔尾分節）：
+        // 開關開＋舞台樣式＋播放器已顯示才啟用，其餘完全原版面。
+        const fullscreenActive = this._isFullscreenStageActive();
+        document.documentElement.dataset.lyricFullscreen = fullscreenActive ? 'on' : 'off';
+        if (document.body) document.body.dataset.lyricFullscreen = fullscreenActive ? 'on' : 'off';
+        this._stageEl.classList.toggle('stage-fullscreen', fullscreenActive);
+        if (fullscreenActive) this._syncStageCover();
         this._stageEl.dataset.intensity = settings.intensity;
         this._stageEl.classList.toggle('stage-transparent-backdrop', settings.transparentBackdrop);
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -6999,6 +7120,9 @@ class SpotifyLyricsPlayer {
     // 手機頁面切換 (支援 3 頁：音樂資訊 / 歌詞 / 歌曲搜尋)
     switchMobilePage(page) {
         if (!this.isMobile) return;
+        // 全螢幕舞台版面自己吃滿畫面，手機分頁切換暫停，
+        // 避免 inline display 把舞台/藥丸控制條藏掉；退出後恢復。
+        if (this._isFullscreenStageActive && this._isFullscreenStageActive()) return;
 
         this.currentMobilePage = page;
         document.body.classList.toggle('mobile-lyrics-active', page === 'lyrics');

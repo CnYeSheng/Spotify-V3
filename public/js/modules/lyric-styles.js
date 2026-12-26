@@ -30,6 +30,7 @@
   var STORAGE_KEY = 'lyric-style-settings-v1';
   var DEFAULT_STYLE_ID = 'classic';
   var DEFAULT_INTENSITY = 'normal';
+  var DEFAULT_FULLSCREEN_STAGE = true;
 
   // 本專案既有樣式（不在 Folia 44 種盤點內）
   var CLASSIC_STYLE = {
@@ -385,16 +386,43 @@
   }
 
   /**
+   * 全螢幕舞台是否應啟用（純判斷，不含播放器可見性等 DOM 狀態）：
+   * 開關開（預設開）且目前為已實作的舞台樣式（非 classic）。
+   * classic 或開關關閉時完全恢復原版面。
+   */
+  function isFullscreenStageActive(settings) {
+    var normalized = validateSettings(settings);
+    return normalized.fullscreenStage && normalized.styleId !== DEFAULT_STYLE_ID;
+  }
+
+  /**
+   * 封面圖 CSS url() 值：只接受 http(s)/data:image/blob 與站內路徑，
+   * 跳脫引號/反斜線/換行，避免把任意字串拼進 CSS。無效回傳 ''，
+   * 呼叫端退回主題背景。空字串與頁面本身 URL 由呼叫端先擋。
+   */
+  function cssUrlValue(url) {
+    var value = typeof url === 'string' ? url.trim() : '';
+    if (!value) return '';
+    var allowed = /^https?:\/\//i.test(value) || /^data:image\//i.test(value) ||
+      /^blob:/i.test(value) || /^\/(?!\/)/.test(value) || /^\.\//.test(value);
+    if (!allowed) return '';
+    return 'url("' + value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+      .replace(/[\r\n\f]/g, '') + '")';
+  }
+
+  /**
    * 設定驗證：任何輸入都正規化成可用設定。
    * styleId 必須是已實作樣式（planned/未知一律退回 classic，避免選到做不出來的樣式）；
-   * intensity 必須是三種強度之一；transparentBackdrop 只接受布林 true。
+   * intensity 必須是三種強度之一；transparentBackdrop 只接受布林 true；
+   * fullscreenStage 預設開（舊設定缺欄位視為開），只有布林 false 關閉。
    */
   function validateSettings(input) {
     var raw = input && typeof input === 'object' ? input : {};
     return {
       styleId: isImplemented(raw.styleId) ? raw.styleId : DEFAULT_STYLE_ID,
       intensity: INTENSITIES.indexOf(raw.intensity) >= 0 ? raw.intensity : DEFAULT_INTENSITY,
-      transparentBackdrop: raw.transparentBackdrop === true
+      transparentBackdrop: raw.transparentBackdrop === true,
+      fullscreenStage: raw.fullscreenStage !== false
     };
   }
 
@@ -434,6 +462,7 @@
     STORAGE_KEY: STORAGE_KEY,
     DEFAULT_STYLE_ID: DEFAULT_STYLE_ID,
     DEFAULT_INTENSITY: DEFAULT_INTENSITY,
+    DEFAULT_FULLSCREEN_STAGE: DEFAULT_FULLSCREEN_STAGE,
     CLASSIC_STYLE: CLASSIC_STYLE,
     STYLES: STYLES,
     ALL_STYLES: ALL_STYLES,
@@ -451,6 +480,8 @@
     clockAngles: clockAngles,
     needsWordSpace: needsWordSpace,
     wordTokenTexts: wordTokenTexts,
+    isFullscreenStageActive: isFullscreenStageActive,
+    cssUrlValue: cssUrlValue,
     validateSettings: validateSettings,
     parseSettings: parseSettings,
     loadSettings: loadSettings,

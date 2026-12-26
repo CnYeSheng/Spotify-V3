@@ -21,6 +21,9 @@ const {
   clockAngles,
   needsWordSpace,
   wordTokenTexts,
+  isFullscreenStageActive,
+  cssUrlValue,
+  DEFAULT_FULLSCREEN_STAGE,
   stageIndexForTime,
   validateSettings,
   parseSettings,
@@ -137,11 +140,11 @@ test('強度參數：calm < normal < chaotic，未知值退回 normal', () => {
 });
 
 test('設定驗證：預設 classic、planned/未知樣式退回、強度與透明開關正規化', () => {
-  assert.deepEqual(validateSettings(null), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false });
-  assert.deepEqual(validateSettings({}), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false });
+  assert.deepEqual(validateSettings(null), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false, fullscreenStage: true });
+  assert.deepEqual(validateSettings({}), { styleId: 'classic', intensity: 'normal', transparentBackdrop: false, fullscreenStage: true });
   assert.deepEqual(
-    validateSettings({ styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true }),
-    { styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true }
+    validateSettings({ styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true, fullscreenStage: true }),
+    { styleId: 'backdrop', intensity: 'chaotic', transparentBackdrop: true, fullscreenStage: true }
   );
   for (const id of ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab']) {
     assert.equal(validateSettings({ styleId: id, intensity: 'chaotic' }).styleId, id, `第二批 ${id} 可選入設定`);
@@ -162,7 +165,7 @@ test('設定驗證：預設 classic、planned/未知樣式退回、強度與透�
   assert.equal(validateSettings({ transparentBackdrop: 1 }).transparentBackdrop, false);
 
   assert.deepEqual(parseSettings('{"styleId":"mindscape","intensity":"calm"}'),
-    { styleId: 'mindscape', intensity: 'calm', transparentBackdrop: false });
+    { styleId: 'mindscape', intensity: 'calm', transparentBackdrop: false, fullscreenStage: true });
   assert.equal(parseSettings('not json').styleId, 'classic');
   assert.equal(parseSettings('').styleId, 'classic');
   assert.equal(parseSettings(null).styleId, 'classic');
@@ -175,8 +178,8 @@ test('設定讀寫：localStorage key、往返一致、壞 storage 不丟例外'
     setItem: (k, v) => store.set(k, v)
   };
   assert.equal(loadSettings(storage).styleId, 'classic', '未存過時用預設');
-  const saved = saveSettings(storage, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true });
-  assert.deepEqual(saved, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true });
+  const saved = saveSettings(storage, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true, fullscreenStage: true });
+  assert.deepEqual(saved, { styleId: 'cloud-steps', intensity: 'calm', transparentBackdrop: true, fullscreenStage: true });
   assert.ok(store.has(STORAGE_KEY));
   assert.deepEqual(loadSettings(storage), saved);
 
@@ -340,4 +343,62 @@ test('詞間空白：英文 token 拼接還原含空白整句、中文逐字不�
   assert.equal(needsWordSpace('word', ','), false);
   assert.equal(needsWordSpace('', 'word'), false);
   assert.equal(needsWordSpace('word', ''), false);
+});
+
+test('全螢幕舞台設定：預設開、舊設定缺欄位視為開、只有布林 false 關閉', () => {
+  assert.equal(DEFAULT_FULLSCREEN_STAGE, true);
+  assert.equal(validateSettings(null).fullscreenStage, true, '無設定預設開');
+  assert.equal(validateSettings({}).fullscreenStage, true, '空設定預設開');
+  // 舊版存下的設定沒有 fullscreenStage 欄位，升級後視為開
+  assert.equal(parseSettings('{"styleId":"backdrop","intensity":"normal","transparentBackdrop":false}').fullscreenStage,
+    true, '舊設定相容：缺欄位視為開');
+  assert.equal(validateSettings({ fullscreenStage: true }).fullscreenStage, true);
+  assert.equal(validateSettings({ fullscreenStage: false }).fullscreenStage, false, '明確關閉');
+  for (const bad of ['false', 0, null, undefined, 'no']) {
+    assert.equal(validateSettings({ fullscreenStage: bad }).fullscreenStage, true,
+      `非布林 false（${String(bad)}）不誤關`);
+  }
+  // 持久化往返：關閉後讀回仍關閉
+  const store = new Map();
+  const storage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v)
+  };
+  saveSettings(storage, { styleId: 'loop', intensity: 'normal', fullscreenStage: false });
+  assert.equal(loadSettings(storage).fullscreenStage, false);
+  assert.equal(loadSettings(storage).styleId, 'loop');
+  saveSettings(storage, { styleId: 'loop' });
+  assert.equal(loadSettings(storage).fullscreenStage, true, '未指定時寫回預設開');
+});
+
+test('全螢幕舞台啟用判斷：開關開＋舞台樣式才啟用，classic/關閉不啟用', () => {
+  assert.equal(isFullscreenStageActive({ styleId: 'backdrop' }), true, '舞台樣式預設全螢幕');
+  assert.equal(isFullscreenStageActive({ styleId: 'loop', fullscreenStage: true }), true);
+  assert.equal(isFullscreenStageActive({ styleId: 'loop', fullscreenStage: false }), false, '關開關恢復原版面');
+  assert.equal(isFullscreenStageActive({ styleId: 'classic' }), false, 'classic 不全螢幕');
+  assert.equal(isFullscreenStageActive({ styleId: 'classic', fullscreenStage: true }), false);
+  assert.equal(isFullscreenStageActive({ styleId: 'unknown-01' }), false, 'planned 退回 classic 不啟用');
+  assert.equal(isFullscreenStageActive(null), false);
+  assert.equal(isFullscreenStageActive(undefined), false);
+  // 22 種舞台樣式全數可在全螢幕啟用
+  for (const style of ALL_STYLES.filter(s => s.status === 'implemented' && s.id !== 'classic')) {
+    assert.equal(isFullscreenStageActive({ styleId: style.id }), true, `${style.id} 應可全螢幕`);
+  }
+});
+
+test('封面背景 CSS url：只接受安全來源並跳脫引號，壞值退回空字串', () => {
+  assert.equal(cssUrlValue('https://i.scdn.co/image/abc123'),
+    'url("https://i.scdn.co/image/abc123")');
+  assert.equal(cssUrlValue('http://example.com/a.jpg'), 'url("http://example.com/a.jpg")');
+  assert.equal(cssUrlValue('/icon-192.png'), 'url("/icon-192.png")');
+  assert.ok(cssUrlValue('data:image/png;base64,iVBOR').startsWith('url("data:image/png'));
+  assert.ok(cssUrlValue('blob:https://example.com/123').startsWith('url("blob:'));
+  // 引號/反斜線跳脫，不能跳出 url("...")
+  assert.equal(cssUrlValue('https://example.com/a"b\\c.jpg'),
+    'url("https://example.com/a\\"b\\\\c.jpg")');
+  for (const bad of ['', '   ', null, undefined, 42,
+    'javascript:alert(1)', 'data:text/html;base64,PHNjcmlwdD4=',
+    '//evil.example.com/a.jpg', 'relative.jpg']) {
+    assert.equal(cssUrlValue(bad), '', `不安全/無效來源應退回：${String(bad)}`);
+  }
 });

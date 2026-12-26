@@ -9265,3 +9265,512 @@ html[data-lyric-style="mirror-stage"] .music-card .control-btn.play-pause {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+/* ============================================================
+   全螢幕舞台模式（html[data-lyric-fullscreen="on"]）
+   樣式面板「全螢幕舞台」開關（預設開）＋舞台樣式（非 classic）
+   ＋播放器已顯示時啟用；關開關/切 classic/Esc/浮動退出鈕即
+   完全恢復原版面（本節所有規則都掛在該屬性下，零退步）。
+   版面概念參考使用者提供的截圖（大字置中、封面模糊背景、
+   底部藥丸控制條、右下設定鈕），CSS 為原創實作；
+   不使用瀏覽器 Fullscreen API，純版面全螢幕（100dvh）。
+   ============================================================ */
+
+/* 非全螢幕時浮動入口與封面層不顯示，原版面完全不變 */
+.stage-fab-group { display: none; }
+.lyric-stage-cover { display: none; }
+
+html[data-lyric-fullscreen="on"] body {
+    height: 100vh;
+    height: 100dvh;
+}
+html[data-lyric-fullscreen="on"] .container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    display: block;
+    overflow: hidden;
+}
+html[data-lyric-fullscreen="on"] #auth-section { display: none !important; }
+html[data-lyric-fullscreen="on"] .player-section {
+    display: block !important;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+}
+/* 其他區塊收起：下一首預覽、手機分頁指示/搜尋頁/歌詞控制浮層 */
+html[data-lyric-fullscreen="on"] #next-song-preview,
+html[data-lyric-fullscreen="on"] .mobile-page-indicator,
+html[data-lyric-fullscreen="on"] #mobile-search-page,
+html[data-lyric-fullscreen="on"] .mobile-lyrics-controls,
+html[data-lyric-fullscreen="on"] #mobile-lyrics-controls {
+    display: none !important;
+}
+/* 歌詞容器吃滿 viewport；標題列與控制按鈕隱藏，但主題/匯入
+   面板（fixed 定位）保留，浮動入口還能開啟它們 */
+html[data-lyric-fullscreen="on"] .lyrics-container {
+    position: fixed;
+    inset: 0;
+    /* 不設 z-index：避免建立 stacking context 把樣式面板壓到藥丸下 */
+    z-index: auto;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    display: block !important;
+    padding: 0;
+    overflow: hidden;
+}
+html[data-lyric-fullscreen="on"] .lyrics-header { display: contents; }
+html[data-lyric-fullscreen="on"] .lyrics-header > h3 { display: none; }
+html[data-lyric-fullscreen="on"] .lyrics-controls { display: contents; }
+html[data-lyric-fullscreen="on"] .lyrics-controls > *:not(.theme-system-panel):not(.theme-import-panel) {
+    display: none !important;
+}
+
+/* ---- 舞台本體：吃滿 viewport、大字置中、底部預留藥丸空間 ---- */
+html[data-lyric-fullscreen="on"] .lyric-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    flex: none;
+    gap: clamp(12px, 2.6dvh, 30px);
+    padding:
+        calc(clamp(20px, 5dvh, 56px) + env(safe-area-inset-top))
+        clamp(16px, 5vw, 72px)
+        calc(148px + env(safe-area-inset-bottom));
+}
+html[data-lyric-fullscreen="on"] .lyric-stage-current {
+    max-width: min(96%, 1180px);
+    font-size: calc(clamp(32px, min(7.5vw, 12dvh), 96px) * var(--stage-font-scale, 1));
+    line-height: 1.32;
+    text-shadow: 0 2px 28px rgba(0, 0, 0, 0.35);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage-prev,
+html[data-lyric-fullscreen="on"] .lyric-stage-next {
+    max-width: min(92%, 920px);
+    font-size: clamp(15px, 2.4vw, 24px);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage-translation {
+    max-width: min(92%, 920px);
+    font-size: clamp(16px, 2.8vw, 27px);
+    text-shadow: 0 1px 16px rgba(0, 0, 0, 0.4);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage-prev2,
+html[data-lyric-fullscreen="on"] .lyric-stage-next2 {
+    font-size: clamp(13px, 1.9vw, 19px);
+}
+
+/* ---- 封面模糊背景：雙層交叉淡化＋暗化；無封面退回主題漸層 ---- */
+html[data-lyric-fullscreen="on"] .lyric-stage-cover {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 70% 52% at 24% 22%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 72%),
+        radial-gradient(ellipse 64% 50% at 82% 82%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 74%),
+        linear-gradient(160deg, var(--bg, var(--background-primary)), var(--surface, var(--bg-secondary)) 55%, var(--bg-secondary, var(--background-secondary)));
+}
+html[data-lyric-fullscreen="on"] .lyric-stage-cover-layer {
+    position: absolute;
+    inset: -72px;
+    background-size: cover;
+    background-position: center;
+    filter: blur(52px) saturate(1.35) brightness(0.62);
+    transform: scale(1.12);
+    opacity: 0;
+    transition: opacity 750ms ease;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage-cover-layer.is-active { opacity: 1; }
+html[data-lyric-fullscreen="on"] .lyric-stage-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg,
+        rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.16) 34%,
+        rgba(0, 0, 0, 0.22) 62%, rgba(0, 0, 0, 0.58));
+}
+/* 各樣式布景疊在封面之上並略透，讓封面氛圍透出；
+   換景透明背景開關（opacity 0）優先級更高，不受影響 */
+html[data-lyric-fullscreen="on"] .lyric-stage .lyric-stage-backdrop {
+    z-index: 1;
+    opacity: 0.88;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="backdrop"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="sonnet"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="mist-note"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="townscape"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="monet"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="fireworks"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="light-painting"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="mirror-stage"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-backdrop {
+    opacity: 0.8;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage-canvas { z-index: 2; }
+html[data-lyric-fullscreen="on"] .lyric-stage-prev,
+html[data-lyric-fullscreen="on"] .lyric-stage-prev2,
+html[data-lyric-fullscreen="on"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage-translation,
+html[data-lyric-fullscreen="on"] .lyric-stage-next,
+html[data-lyric-fullscreen="on"] .lyric-stage-next2,
+html[data-lyric-fullscreen="on"] .lyric-stage-interlude {
+    z-index: 3;
+}
+
+/* 封面暗化後，吃主題色的樣式改用亮字保對比（淺色主題也不會
+   深字壓深底）；紙感/錶盤等固定淺底樣式維持深墨字 */
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="lumen-flow"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="mindscape"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="cloud-steps"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="metaphor"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="tuning"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="condensed-color"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="floating-name"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="confide"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="kinetic-lab"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="chorus"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="loop"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="stillness"],
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] {
+    --stage-ink: #ffffff;
+    --stage-dim: rgba(255, 255, 255, 0.62);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="metaphor"] .stage-word.active {
+    background: #ffffff;
+    color: #141414;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="cloud-steps"] .stage-step {
+    background: rgba(0, 0, 0, 0.42);
+    margin-left: calc(var(--step, 0) * clamp(10px, 3vw, 38px));
+    max-width: calc(100% - var(--step, 0) * clamp(10px, 3vw, 38px));
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-backdrop {
+    background:
+        repeating-linear-gradient(180deg, transparent 0 3px, rgba(255, 255, 255, 0.05) 3px 4px),
+        linear-gradient(180deg, rgba(6, 14, 10, 0.88), rgba(6, 14, 10, 0.78));
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .stage-word.active {
+    color: #0a1410;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="kinetic-lab"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(ellipse 55% 40% at 85% 12%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+        linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    background-size: auto, 34px 34px, 34px 34px;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="chorus"] .lyric-stage-backdrop {
+    background:
+        repeating-linear-gradient(180deg, transparent 0 52px, rgba(255, 255, 255, 0.1) 52px 53px),
+        radial-gradient(ellipse 68% 46% at 50% 50%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 74%);
+}
+/* 時計：目前句在淺色錶盤上維持深字，盤外前後句/翻譯改亮字 */
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="clockwork"] .lyric-stage-clock {
+    width: min(640px, 92vw, 72dvh);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="clockwork"] .lyric-stage-current {
+    max-width: min(76%, 700px);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="clockwork"] .lyric-stage-prev,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="clockwork"] .lyric-stage-next,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="clockwork"] .lyric-stage-translation {
+    color: rgba(255, 255, 255, 0.78);
+}
+/* 場景布景全幅鋪滿（去圓角）；紙箋/詩頁/終端保留內縮卡片感 */
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="backdrop"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="townscape"] .lyric-stage-backdrop,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="monet"] .lyric-stage-backdrop {
+    border-radius: 0;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="sonnet"] .lyric-stage-current {
+    width: min(88%, 1020px);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-prev,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-next,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-translation {
+    width: min(94%, 1100px);
+    font-size: calc(clamp(24px, min(5vw, 8dvh), 58px) * var(--stage-font-scale, 1));
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-prev,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-next,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-translation {
+    font-size: clamp(15px, 2.4vw, 24px);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="confide"] .lyric-stage-current {
+    font-size: calc(clamp(30px, min(6.6vw, 10.5dvh), 84px) * var(--stage-font-scale, 1));
+}
+
+/* ---- music-card 變底部置中藥丸控制條（保留各樣式配色變體） ---- */
+html[data-lyric-fullscreen="on"] .music-card {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 20;
+    display: grid !important;
+    grid-template-columns: auto minmax(150px, 240px) auto;
+    grid-template-areas:
+        "art info controls"
+        "progress progress progress";
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 8px;
+    width: min(840px, calc(100vw - 168px));
+    max-width: calc(100vw - 32px);
+    padding: 12px 18px;
+    border-radius: 34px;
+    /* 透明/半透明變體墊一層毛玻璃底，封面之上仍可讀；
+       不透明變體的背景圖蓋在這層顏色之上，配色不變 */
+    background-color: color-mix(in srgb, var(--surface, var(--bg-secondary)) 84%, transparent);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.48),
+        inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
+}
+html[data-lyric-fullscreen="on"] .music-card .album-art {
+    grid-area: art;
+    width: 52px;
+    height: 52px;
+    max-width: 52px;
+    aspect-ratio: 1;
+    margin: 0;
+    transform: none;
+    -webkit-box-reflect: none;
+    flex: none;
+}
+html[data-lyric-fullscreen="on"] .music-card .track-info {
+    grid-area: info;
+    min-width: 0;
+    margin: 0;
+    padding-left: 0;
+    text-align: left;
+}
+html[data-lyric-fullscreen="on"] .music-card .track-info h2 {
+    font-size: 1rem;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html[data-lyric-fullscreen="on"] .music-card .track-info p {
+    font-size: 0.82rem;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html[data-lyric-fullscreen="on"] .music-card #album-name,
+html[data-lyric-fullscreen="on"] .music-card .device-info,
+html[data-lyric-fullscreen="on"] .music-card .extra-controls,
+html[data-lyric-fullscreen="on"] .music-card .volume-control,
+html[data-lyric-fullscreen="on"] .music-card .live-stats-bar,
+html[data-lyric-fullscreen="on"] .music-card .next-track-preview {
+    display: none !important;
+}
+html[data-lyric-fullscreen="on"] .music-card .player-controls {
+    grid-area: controls;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 0;
+}
+html[data-lyric-fullscreen="on"] .music-card .control-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    flex: none;
+}
+html[data-lyric-fullscreen="on"] .music-card .control-btn.play-pause {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+}
+html[data-lyric-fullscreen="on"] .music-card .progress-container {
+    grid-area: progress;
+    margin: 0;
+    min-width: 0;
+}
+html[data-lyric-fullscreen="on"] .music-card .progress-bar {
+    margin-bottom: 3px;
+}
+html[data-lyric-fullscreen="on"] .music-card .time-info {
+    font-size: 0.68rem;
+    line-height: 1.2;
+}
+
+/* ---- 右下浮動入口：主題 / 樣式 / 退出 ---- */
+html[data-lyric-fullscreen="on"] .stage-fab-group {
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+html[data-lyric-fullscreen="on"] .stage-fab {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(18, 18, 20, 0.62);
+    color: #ffffff;
+    cursor: pointer;
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    transition: transform 160ms ease, background-color 160ms ease;
+}
+html[data-lyric-fullscreen="on"] .stage-fab:hover {
+    background: rgba(38, 38, 42, 0.78);
+    transform: translateY(-1px);
+}
+html[data-lyric-fullscreen="on"] .stage-fab:active { transform: scale(0.96); }
+html[data-lyric-fullscreen="on"] .stage-fab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* 面板在全螢幕下避開藥丸與浮動鈕（手機改底部抽屜式定位） */
+html[data-lyric-fullscreen="on"] .lyric-style-panel {
+    max-height: min(92dvh, calc(100dvh - 40px));
+}
+
+/* ---- 手機直向：藥丸全寬、浮動鈕移到藥丸上方橫排 ---- */
+@media (max-width: 767px) {
+    html[data-lyric-fullscreen="on"] .lyric-stage {
+        padding:
+            calc(clamp(18px, 6dvh, 44px) + env(safe-area-inset-top))
+            16px
+            calc(176px + env(safe-area-inset-bottom));
+        gap: clamp(10px, 2.2dvh, 22px);
+    }
+    html[data-lyric-fullscreen="on"] .lyric-stage-current {
+        max-width: 100%;
+        font-size: calc(clamp(30px, min(10.5vw, 9dvh), 58px) * var(--stage-font-scale, 1));
+    }
+    html[data-lyric-fullscreen="on"] .lyric-stage[data-style="confide"] .lyric-stage-current {
+        font-size: calc(clamp(28px, min(9.5vw, 8.5dvh), 52px) * var(--stage-font-scale, 1));
+    }
+    html[data-lyric-fullscreen="on"] .lyric-stage[data-style="teleprompter"] .lyric-stage-current {
+        font-size: calc(clamp(21px, min(7vw, 7dvh), 40px) * var(--stage-font-scale, 1));
+    }
+    html[data-lyric-fullscreen="on"] .lyric-stage[data-style="clockwork"] .lyric-stage-clock {
+        width: min(94vw, 62dvh);
+    }
+    html[data-lyric-fullscreen="on"] .lyric-stage[data-style="clockwork"] .lyric-stage-current {
+        max-width: 84%;
+    }
+    html[data-lyric-fullscreen="on"] .music-card {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        width: calc(100vw - 24px);
+        max-width: calc(100vw - 24px);
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        padding: 10px 14px;
+        border-radius: 28px;
+        column-gap: 10px;
+    }
+    html[data-lyric-fullscreen="on"] .music-card .album-art {
+        width: 46px;
+        height: 46px;
+        max-width: 46px;
+    }
+    html[data-lyric-fullscreen="on"] .stage-fab-group {
+        flex-direction: row;
+        right: calc(12px + env(safe-area-inset-right));
+        bottom: calc(128px + env(safe-area-inset-bottom));
+    }
+    html[data-lyric-fullscreen="on"] .stage-fab {
+        width: 44px;
+        height: 44px;
+    }
+    html[data-lyric-fullscreen="on"] .lyric-style-panel {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: 86dvh;
+    }
+}
+@media (max-width: 560px) {
+    /* 窄螢幕藥丸只留上一首/播放/下一首，歌名不被擠掉 */
+    html[data-lyric-fullscreen="on"] .music-card #shuffle-btn,
+    html[data-lyric-fullscreen="on"] .music-card #repeat-btn {
+        display: none;
+    }
+    html[data-lyric-fullscreen="on"] .music-card .control-btn {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        min-height: 38px;
+    }
+    html[data-lyric-fullscreen="on"] .music-card .control-btn.play-pause {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        min-height: 46px;
+    }
+}
+/* 橫向矮螢幕：字級跟高度走、藥丸與浮動鈕不遮歌詞 */
+@media (max-height: 520px) {
+    html[data-lyric-fullscreen="on"] .lyric-stage {
+        padding-bottom: calc(124px + env(safe-area-inset-bottom));
+        gap: 8px;
+    }
+    html[data-lyric-fullscreen="on"] .lyric-stage-current {
+        font-size: calc(clamp(26px, min(6vw, 11dvh), 64px) * var(--stage-font-scale, 1));
+    }
+    html[data-lyric-fullscreen="on"] .stage-fab-group {
+        flex-direction: row;
+        bottom: calc(104px + env(safe-area-inset-bottom));
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-lyric-fullscreen="on"] .lyric-stage-cover-layer,
+    html[data-lyric-fullscreen="on"] .stage-fab {
+        transition: none !important;
+    }
+    html[data-lyric-fullscreen="on"] .stage-fab:hover { transform: none; }
+}
+
+/* 全螢幕補強：透明換景改亮字、紙感樣式去深色陰影、回環弧線封頂 */
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="backdrop"].stage-transparent-backdrop {
+    --stage-ink: #ffffff;
+    --stage-dim: rgba(255, 255, 255, 0.62);
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="backdrop"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="sonnet"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="mist-note"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="backdrop"] .lyric-stage-translation,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="sonnet"] .lyric-stage-translation,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="mist-note"] .lyric-stage-translation {
+    text-shadow: none;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="loop"] .stage-word {
+    transform:
+        translateY(min(calc(pow((var(--wi, 0) - (var(--wtotal, 1) - 1) / 2), 2) * 0.55px * var(--stage-motion, 1)), 64px))
+        rotate(clamp(-14deg, calc((var(--wi, 0) - (var(--wtotal, 1) - 1) / 2) * 1.6deg * var(--stage-motion, 1)), 14deg));
+}
+html[data-lyric-fullscreen="on"] .recent-history-panel,
+html[data-lyric-fullscreen="on"] #swipe-indicator {
+    display: none !important;
+}
