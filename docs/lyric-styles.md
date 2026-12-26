@@ -214,3 +214,20 @@ Folia 為 AGPL-3.0 專案。本專案**只參考「歌詞可以有多種舞台�
   鏡台：深鏡面卡＋封面倒影），面板預覽同步新增。
 - 效能：只用 transform/opacity 動畫，`prefers-reduced-motion`
   停環旋轉/光澤掃描與弧線位移；SW 快取版號 `static-v11`。
+
+## 英文逐字重疊修復（2026-12-26 截圖回報）
+
+- 根因：逐字 token 在標準化時被 `normalizeLyricText` 逐 token trim，
+  英文詞間空白（"There " 的尾端空白、純空白 token）遺失；舞台
+  `.stage-word` 又無邊距，多數樣式 `inline-block` 還會吃掉尾端
+  空白，英文詞黏成一團；目前字放大 1.1–1.38 倍再壓到鄰字。
+  classic 靠既有 3–4px 邊距勉強遮掩，同樣受影響。
+- 修法：`normalizeLyricText` 新增 `preserveSpaces` 模式（逐字 token
+  清洗後補回兩端空白）；渲染層（舞台/雲階/心象/classic）把 token
+  兩端空白收掉，詞間需要的空白以文字節點補在 span 之間
+  （`needsWordSpace`/`wordTokenTexts` 純函數，Node 可測：
+  英文還原含空白整句、中文逐字不補、標點規則）；舞台字詞預留
+  `margin-inline: 0.045em`、目前字放大上限收斂至約 1.08
+  （心象 1.12＋flex 間距加大、動字實驗台變形收斂、時計依強度
+  上限降低），classic 放大上限 1.07 且邊距收斂為 2px；
+  英文長句可在詞界換行，長詞 `overflow-wrap: anywhere` 不溢出。

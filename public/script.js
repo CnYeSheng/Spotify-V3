@@ -5148,7 +5148,7 @@ class SpotifyLyricsPlayer {
                             }
 
                             // 清理單個字的標籤
-                            if (word.text !== undefined) word.text = this.normalizeLyricText(word.text);
+                            if (word.text !== undefined) word.text = this.normalizeLyricText(word.text, { preserveSpaces: true });
                             return word;
                         });
 
@@ -5268,7 +5268,15 @@ class SpotifyLyricsPlayer {
         return normalCount >= text.length * 0.5;
     }
 
-    normalizeLyricText(value) {
+    // preserveSpaces：逐字 token 用。token 的前後空白是詞間空白
+    // （英文 "There "），一般清洗會 trim 掉，渲染拼接就黏成一團；
+    // 此模式只清洗核心文字，再把兩端空白收斂成各一個空白補回，
+    // 純空白 token 保留為單一空白。
+    normalizeLyricText(value, options) {
+        const preserveSpaces = Boolean(options && options.preserveSpaces);
+        const rawText = typeof value === 'string' ? value : '';
+        const leadingSpace = preserveSpaces && /^\s/.test(rawText) ? ' ' : '';
+        const trailingSpace = preserveSpaces && /\s$/.test(rawText) ? ' ' : '';
         const flatten = (item) => {
             if (typeof item === 'string' || typeof item === 'number') return String(item);
             if (Array.isArray(item)) return item.map(flatten).join('');
@@ -5297,6 +5305,10 @@ class SpotifyLyricsPlayer {
             .replace(/[\s，。,.!！、:：]/g, '');
         if (/^(?:(?:此|本|該)?歌曲)?(?:為|是)?(?:沒有填詞的?|没有填词的?)?(?:純音樂|纯音乐|純伴奏|纯伴奏)(?:請您?欣賞|请您?欣赏)?$/.test(instrumentalNotice)) {
             return '';
+        }
+        if (preserveSpaces) {
+            if (!text) return (leadingSpace || trailingSpace) ? ' ' : '';
+            return leadingSpace + text + trailingSpace;
         }
         return text;
     }
@@ -5333,7 +5345,7 @@ class SpotifyLyricsPlayer {
                     }
 
                     // 清洗字詞文本
-                    if (word.text !== undefined) word.text = this.normalizeLyricText(word.text);
+                    if (word.text !== undefined) word.text = this.normalizeLyricText(word.text, { preserveSpaces: true });
                     return word;
                 });
 
@@ -5423,17 +5435,26 @@ class SpotifyLyricsPlayer {
             let lineContent = '';
 
             if (line.words && line.words.length > 0) {
-                // 渲染逐字歌詞
-                lineContent = line.words.map(w => {
-                    let text = w.text;
+                // 渲染逐字歌詞：token 兩端空白先收掉（inline-block 會
+                // 吃掉尾端空白），詞間需要的空白改以文字節點補在
+                // span 之間，英文長句也能在詞界正常換行；純空白
+                // token 不產生 span（其空白由補上的文字節點呈現）。
+                const wordCores = line.words.map(w => {
+                    let text = String(w.text || '');
                     try {
                         if (typeof convertToTraditional === 'function') {
                             text = convertToTraditional(text);
                         }
                     } catch (e) { }
-                    // 添加 duration 屬性，默認為 0
+                    return text.replace(/^\s+|\s+$/g, '');
+                });
+                lineContent = line.words.map((w, wi) => {
+                    const core = wordCores[wi];
+                    if (!core) return '';
                     const duration = w.duration || 0;
-                    return `<span class="lyric-word" data-time="${w.time}" data-duration="${duration}">${this.escapeHtml(text)}</span>`;
+                    const nextCore = wordCores.slice(wi + 1).find(t => t) || '';
+                    const separator = nextCore && this._wordNeedsSpace(core, nextCore) ? ' ' : '';
+                    return `<span class="lyric-word" data-time="${w.time}" data-duration="${duration}">${this.escapeHtml(core)}</span>${separator}`;
                 }).join('');
             } else {
                 // 普通行歌詞
@@ -5904,6 +5925,17 @@ class SpotifyLyricsPlayer {
         return String(text).trim();
     }
 
+    // 詞間空白判斷（純邏輯在 lyric-styles.js）：token 被 trim 後
+    // 英文詞會黏在一起，渲染時在需要處補空白文字節點。
+    _wordNeedsSpace(left, right) {
+        if (window.LyricStyles && typeof window.LyricStyles.needsWordSpace === 'function') {
+            return window.LyricStyles.needsWordSpace(left, right);
+        }
+        const a = String(left || '').replace(/\s+$/, '');
+        const b = String(right || '').replace(/^\s+/, '');
+        return Boolean(a && b && /[A-Za-z0-9]$/.test(a) && /^[A-Za-z0-9]/.test(b));
+    }
+
     // 逐字文字保留前後空白（英文詞間空格），只做繁體轉換不 trim
     _stageWordText(text) {
         let value = String(text || '');
@@ -6065,12 +6097,17 @@ class SpotifyLyricsPlayer {
                 this._renderStageScatter(current, text, hasWords ? words : null, index);
             } else if (hasWords) {
                 let dropcapDone = false;
+                // 詞間空白：token 兩端空白收掉、需要處補空白文字節點，
+                // 否則英文詞黏在一起且目前字放大會壓到鄰字（見
+                // lyric-styles.js needsWordSpace）。純空白 token 跳過。
+                const wordCores = words.map(w => this._stageWordText(w.text).replace(/^\s+|\s+$/g, ''));
                 words.forEach((word, i) => {
+                    const wordText = wordCores[i];
+                    if (!wordText) return;
                     const span = document.createElement('span');
                     span.className = 'stage-word waiting';
                     span.style.setProperty('--wi', String(i));
                     span.style.setProperty('--wtotal', String(words.length));
-                    const wordText = this._stageWordText(word.text);
                     // 商籟首字放大：第一個非空白字的首字元獨立成 span
                     if (styleId === 'sonnet' && !dropcapDone && wordText.trim() !== '') {
                         const chars = Array.from(wordText);
@@ -6083,6 +6120,10 @@ class SpotifyLyricsPlayer {
                         span.textContent = wordText;
                     }
                     current.appendChild(span);
+                    const nextCore = wordCores.slice(i + 1).find(t => t) || '';
+                    if (nextCore && this._wordNeedsSpace(wordText, nextCore)) {
+                        current.appendChild(document.createTextNode(' '));
+                    }
                     this._stageState.words.push(this._stageWordState(span, words, i));
                 });
             } else if (charStyles.includes(styleId) && Array.from(text).length <= 240) {
@@ -6136,11 +6177,19 @@ class SpotifyLyricsPlayer {
             step.className = 'stage-step';
             step.style.setProperty('--step', String(stepIndex));
             if (words) {
-                chunk.forEach(({ word, index }) => {
+                const chunkCores = chunk.map(({ word }) =>
+                    this._stageWordText(word.text).replace(/^\s+|\s+$/g, ''));
+                chunk.forEach(({ word, index }, ci) => {
+                    const core = chunkCores[ci];
+                    if (!core) return;
                     const span = document.createElement('span');
                     span.className = 'stage-word waiting';
-                    span.textContent = this._stageWordText(word.text);
+                    span.textContent = core;
                     step.appendChild(span);
+                    const nextCore = chunkCores.slice(ci + 1).find(t => t) || '';
+                    if (nextCore && this._wordNeedsSpace(core, nextCore)) {
+                        step.appendChild(document.createTextNode(' '));
+                    }
                     this._stageState.words.push(this._stageWordState(span, words, index));
                 });
             } else {
@@ -6154,7 +6203,8 @@ class SpotifyLyricsPlayer {
     // 心象：單字錯落散布，位置由字序種子決定（穩定不跳動）
     _renderStageScatter(current, text, words, lineIndex) {
         const tokens = words
-            ? words.map((word, i) => ({ text: this._stageWordText(word.text), word, index: i }))
+            ? words.map((word, i) => ({ text: this._stageWordText(word.text).replace(/^\s+|\s+$/g, ''), word, index: i }))
+                .filter(token => token.text)
             : Array.from(text.replace(/\s+/g, '')).map(ch => ({ text: ch, word: null, index: -1 }));
         tokens.forEach((token, i) => {
             const span = document.createElement('span');

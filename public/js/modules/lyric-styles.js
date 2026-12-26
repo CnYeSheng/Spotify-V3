@@ -330,6 +330,61 @@
   }
 
   /**
+   * 詞間空白判斷：逐字 token 經標準化後常被 trim 掉前後空白
+   * （英文 "There " -> "There"），直接拼接會黏成一團、目前字放大
+   * 又壓到鄰字。渲染時依此在 token 之間補回一個空白文字節點：
+   *  - 拉丁字母/數字相鄰（There|is、ghost|inside）補空白；
+   *  - 拉丁與中日韓字相鄰（我|love、love|你）補空白；
+   *  - 句讀後接字（hello,|world）補空白；
+   *  - 中文逐字相鄰不補（避免整句被撐開）；
+   *  - 標點開頭（word|, / word|!）與開括號/連字號/斜線結尾
+   *    （well-|known、and|/or）不補。
+   * 輸入先去掉兩端空白再判斷，因此 token 原本帶不帶空白結果一致。
+   */
+  function needsWordSpace(left, right) {
+    var a = String(left == null ? '' : left).replace(/\s+$/, '');
+    var b = String(right == null ? '' : right).replace(/^\s+/, '');
+    if (!a || !b) return false;
+    var aChars = Array.from(a);
+    var bChars = Array.from(b);
+    var last = aChars[aChars.length - 1];
+    var first = bChars[0];
+    if (/^[,.;:!?%)\]}、，。；：！？％）】」』…·]/.test(first)) return false;
+    if (/[(\[{（【「『“‘/\-–—]$/.test(last)) return false;
+    var aLatin = /[A-Za-z0-9]/.test(last);
+    var bLatin = /[A-Za-z0-9]/.test(first);
+    var aCjk = /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7a3]/.test(last);
+    var bCjk = /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7a3]/.test(first);
+    if (aLatin && bLatin) return true;
+    if ((aLatin && bCjk) || (aCjk && bLatin)) return true;
+    if (/[.!?;:,]$/.test(last) && (bLatin || bCjk)) return true;
+    return false;
+  }
+
+  /**
+   * 逐字 token 顯示文字：去掉每 token 兩端空白（內部空白保留），
+   * 需要詞間空白處在前一 token 尾端補一個空白。回傳陣列與輸入
+   * 等長（純空白 token 回傳空字串，其空白由前一 token 補上），
+   * join('') 可還原含詞間空白的整句，例如
+   * [There,is,a,ghost,inside,me] -> "There is a ghost inside me"，
+   * 中文逐字 [我,愛,你] -> "我愛你"（不補空白）。
+   */
+  function wordTokenTexts(words) {
+    var cores = (Array.isArray(words) ? words : []).map(function (word) {
+      var text = typeof word === 'string' ? word : String(word && word.text != null ? word.text : '');
+      return text.replace(/^\s+|\s+$/g, '');
+    });
+    return cores.map(function (core, i) {
+      if (!core) return '';
+      var next = '';
+      for (var j = i + 1; j < cores.length; j++) {
+        if (cores[j]) { next = cores[j]; break; }
+      }
+      return core + (next && needsWordSpace(core, next) ? ' ' : '');
+    });
+  }
+
+  /**
    * 設定驗證：任何輸入都正規化成可用設定。
    * styleId 必須是已實作樣式（planned/未知一律退回 classic，避免選到做不出來的樣式）；
    * intensity 必須是三種強度之一；transparentBackdrop 只接受布林 true。
@@ -394,6 +449,8 @@
     revealedCount: revealedCount,
     particleBudget: particleBudget,
     clockAngles: clockAngles,
+    needsWordSpace: needsWordSpace,
+    wordTokenTexts: wordTokenTexts,
     validateSettings: validateSettings,
     parseSettings: parseSettings,
     loadSettings: loadSettings,

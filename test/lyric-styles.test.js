@@ -19,6 +19,8 @@ const {
   revealedCount,
   particleBudget,
   clockAngles,
+  needsWordSpace,
+  wordTokenTexts,
   stageIndexForTime,
   validateSettings,
   parseSettings,
@@ -307,4 +309,35 @@ test('stageIndexForTime：連續時間餵入時舞台目前句持續推進（凍
   assert.equal(stageIndexForTime(plain, 1000, { lyricsType: 'plain', durationMs: 0 }), -1);
   assert.equal(stageIndexForTime([], 1000, {}), -1);
   assert.equal(stageIndexForTime(null, NaN, null), -1);
+});
+
+test('詞間空白：英文 token 拼接還原含空白整句、中文逐字不補、標點規則', () => {
+  // 使用者截圖案例：token 被 trim 後黏在一起
+  const ghost = ['There', 'is', 'a', 'ghost', 'inside', 'me'];
+  assert.equal(wordTokenTexts(ghost).join(''), 'There is a ghost inside me');
+  assert.equal(wordTokenTexts(ghost.map(text => ({ text }))).join(''),
+    'There is a ghost inside me', '物件 token 同樣還原');
+  // token 原本帶空白（前/後/純空白 token）結果一致，不重複補
+  assert.equal(wordTokenTexts(['There ', ' is', 'a ', ' ', 'ghost', 'inside ', 'me']).join(''),
+    'There is a ghost inside me');
+  // 中文逐字不補空白，避免整句被撐開
+  assert.equal(wordTokenTexts(['我', '愛', '你']).join(''), '我愛你');
+  assert.equal(wordTokenTexts(['夜', '空', '中', '的', '星']).join(''), '夜空中的星');
+  // 中英相鄰補空白；標點開頭不補、句讀後補、連字號/斜線不補
+  assert.equal(wordTokenTexts(['我', 'love', '你']).join(''), '我 love 你');
+  assert.equal(wordTokenTexts(['hello,', 'world', '!']).join(''), 'hello, world!');
+  assert.equal(wordTokenTexts(["don't", 'stop']).join(''), "don't stop");
+  assert.equal(wordTokenTexts(['well-', 'known']).join(''), 'well-known');
+  assert.equal(wordTokenTexts(['and', '/', 'or']).join(''), 'and/or');
+  assert.equal(wordTokenTexts(['(hello', ')']).join(''), '(hello)');
+  assert.equal(wordTokenTexts(['2026', '年']).join(''), '2026 年');
+  // 空/壞輸入安全
+  assert.deepEqual(wordTokenTexts(null), []);
+  assert.deepEqual(wordTokenTexts([]), []);
+  assert.equal(wordTokenTexts(['', ' ', null]).join(''), '');
+  assert.equal(needsWordSpace('ghost', 'inside'), true);
+  assert.equal(needsWordSpace('我', '愛'), false);
+  assert.equal(needsWordSpace('word', ','), false);
+  assert.equal(needsWordSpace('', 'word'), false);
+  assert.equal(needsWordSpace('word', ''), false);
 });

@@ -50,19 +50,19 @@
       calm: {
         stiffness: 55, dampingRatio: 1.0,
         maxBlur: 2.2, minOpacity: 0.38, minScale: 0.955,
-        wordLift: 1, wordScale: 1.03, softEdge: 20,
+        wordLift: 1, wordScale: 1.02, softEdge: 20,
         anchorRatio: 0.45, transitionMs: 650, shiftX: 6, activeScaleBoost: 0
       },
       normal: {
         stiffness: 95, dampingRatio: 0.9,
         maxBlur: 3.2, minOpacity: 0.3, minScale: 0.94,
-        wordLift: 2, wordScale: 1.06, softEdge: 14,
+        wordLift: 2, wordScale: 1.04, softEdge: 14,
         anchorRatio: 0.42, transitionMs: 480, shiftX: 14, activeScaleBoost: 0.01
       },
       chaotic: {
         stiffness: 150, dampingRatio: 0.76,
         maxBlur: 4.5, minOpacity: 0.22, minScale: 0.92,
-        wordLift: 3, wordScale: 1.1, softEdge: 10,
+        wordLift: 3, wordScale: 1.07, softEdge: 10,
         anchorRatio: 0.4, transitionMs: 340, shiftX: 28, activeScaleBoost: 0.035
       }
     }[level];
