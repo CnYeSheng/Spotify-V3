@@ -13,18 +13,18 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十至十六批已實作其中 40 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至十七批已實作其中 45 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
  * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
  * 重字/琉璃幻境/雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
  * 波普網點/體素街機/暗房顯影/重工電鋸火花/血月鴉群/
  * 空間玻璃視窗/隧道遠光/建築工程藍圖/黑色電影/非歐傳送門/
  * 水底教室/末班地鐵/煙花/末日高架/紙頁快閃/運動路徑/
- * 星軌跟拍/鏡潮），其餘 27 種 planned（面板顯示「即將推出」、
+ * 星軌跟拍/鏡潮/深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑），其餘 22 種 planned（面板顯示「即將推出」、
  * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 85 / planned 27）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 90 / planned 22）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -132,7 +132,9 @@
   // 再實作 6 種（體素街機/暗房顯影/重工電鋸火花/血月鴉群/
   // 空間玻璃視窗/隧道遠光）、第十五批再實作 5 種（建築工程藍圖/
   // 黑色電影/非歐傳送門/水底教室/末班地鐵）、第十六批再實作 6 種
-  // （煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮），其餘 27 種 planned：面板顯示「即將推出」、不可選入設定
+  // （煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮）、第十七批再實作 5 種
+  // （深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑），其餘 22 種 planned：
+  // 面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
   // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
@@ -177,11 +179,11 @@
     { id: 'motion-path', name: '運動路徑', concept: '運動路徑舞台：曲線路徑與節點貫穿舞台，字詞沿路徑錯落滑行、逐字在節點上依序點亮，目前字是路徑節點牌。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'star-trail-tracking', name: '星軌跟拍', concept: '星軌跟拍舞台：同心星弧繞極星緩轉、取景框跟拍平移，字詞在長曝光星軌間逐字亮起。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'mirror-tide', name: '鏡潮', concept: '鏡潮舞台：鏡面水線橫貫舞台，字詞倒影如潮水漲落緩慢漫過，目前字泛起潮汐青光。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'abyss-specimen', name: '深淵標本', concept: '推想：深淵標本罐與幽光生物，字詞如標籤逐字浮現在罐面。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'color-newspaper', name: '彩色刊報', concept: '推想：彩色報刊版面拼貼，字詞如頭條標題逐字壓印。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'perler-workshop', name: '拼豆工坊', concept: '推想：拼豆像素工坊，字詞由彩色小豆逐顆拼成。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'polarity-typesetting', name: '極性排版', concept: '推想：正負極性對比排版，字詞在黑白反轉間逐字翻面。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'four-seasons-path', name: '四季林徑', concept: '推想：林間小徑四季流轉，字詞隨落葉花雪逐字換季。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'abyss-specimen', name: '深淵標本', concept: '深淵標本舞台：幽光標本罐列在深海實驗架上，字詞如手寫標籤逐字浮現，目前字觸發聲納波紋、整行進度讓罐中幽光緩緩上浮。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'color-newspaper', name: '彩色刊報', concept: '彩色刊報舞台：紅黃藍刊頭色帶與欄線拼貼，字詞如頭條標題逐字壓印，目前字落下油墨印章波紋、整行進度推動印刷色帶橫移。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'perler-workshop', name: '拼豆工坊', concept: '拼豆工坊舞台：洞洞板上字詞如彩色小豆逐顆拼成，目前豆彈跳落定並泛起同心豆圈，整行進度把底部豆盤逐格填滿。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'polarity-typesetting', name: '極性排版', concept: '極性排版舞台：黑白兩極版面對峙，極性邊界隨整行進度掃過舞台，字詞以差值混色在邊界兩側即時反轉，目前字觸發極性脈衝環。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'four-seasons-path', name: '四季林徑', concept: '四季林徑舞台：林間小徑通向遠方，整行進度四等分依序換季（春櫻/夏綠/秋楓/冬雪），目前字觸發落英波紋、樹冠與飄落物隨季節換色。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'bopo-white-paper', name: '啵啵白紙', concept: '推想：白紙上圓潤手寫感字詞逐字啵地彈出，帶紙紋陰影。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'neon-rain-alley', name: '霓虹雨巷', concept: '推想：霓虹招牌雨巷，字詞映在濕地面倒影中逐字亮燈。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'flipbook-theatre', name: '手翻書劇場', concept: '推想：手翻書逐頁翻動，字詞如連續圖畫逐字動起來。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
@@ -628,6 +630,69 @@
     return ((n % 4) + 4) % 4;
   }
 
+  // ---- 歌詞 × 樣式互動機制（第十七批）----
+  // 舞台以 120ms 自驅時鐘量化餵入，不每幀寫 DOM：
+  //  - --line-progress / --stage-line-progress：整行進度 0..1（20 格量化，
+  //    只在格子變化時寫），場景元素以 transform/opacity 隨之推進；
+  //  - --word-index / --word-total / --word-ratio：目前字位置（只在目前字
+  //    變化時寫），場景可據此橫移光束/邊界；
+  //  - data-line-phase 0..3：整行四等分（四季林徑換季等）；
+  //  - data-word-pulse 0/1 交替 + --pulse-x/--pulse-y：目前字切換時在該字
+  //    位置觸發一次波紋脈衝（CSS 雙 keyframes 交替重啟），頻率與亮度封頂
+  //    （interactionParams），reduced-motion 不觸發、手機降載。
+  var INTERACTIVE_STYLE_IDS = ['abyss-specimen', 'color-newspaper',
+    'perler-workshop', 'polarity-typesetting', 'four-seasons-path',
+    'lumen-flow', 'fireworks', 'vinyl'];
+
+  function isInteractiveStyleId(id) {
+    return INTERACTIVE_STYLE_IDS.indexOf(id) >= 0;
+  }
+
+  /**
+   * 互動脈衝參數（光敏安全封頂）：脈衝是單次擴散波紋、非頻閃迴圈；
+   * minIntervalMs 限制觸發頻率（快速逐字時跳過多餘脈衝），
+   * pulseOpacityCap 限制峰值不透明度，pulseMs 為擴散時長。
+   * 窄螢幕（<768px）間隔拉長 1.4 倍、峰值降至 75% 降載；
+   * reduced-motion 直接停用（enabled=false）。
+   */
+  function interactionParams(intensity, viewportWidth, reducedMotion) {
+    if (reducedMotion) {
+      return { enabled: false, minIntervalMs: 0, pulseMs: 0, pulseOpacityCap: 0 };
+    }
+    var level = INTENSITIES.indexOf(intensity) >= 0 ? intensity : DEFAULT_INTENSITY;
+    var table = {
+      calm: { minIntervalMs: 460, pulseMs: 1100, pulseOpacityCap: 0.3 },
+      normal: { minIntervalMs: 340, pulseMs: 950, pulseOpacityCap: 0.42 },
+      chaotic: { minIntervalMs: 260, pulseMs: 820, pulseOpacityCap: 0.52 }
+    };
+    var base = table[level];
+    var width = Number(viewportWidth);
+    var narrow = Number.isFinite(width) && width > 0 && width < 768;
+    return {
+      enabled: true,
+      minIntervalMs: Math.round(base.minIntervalMs * (narrow ? 1.4 : 1)),
+      pulseMs: base.pulseMs,
+      pulseOpacityCap: Math.round(base.pulseOpacityCap * (narrow ? 0.75 : 1) * 100) / 100
+    };
+  }
+
+  /** 目前字脈衝節流：距上次觸發未滿 minIntervalMs 就跳過（不排隊補發）。 */
+  function interactionPulseAllowed(lastPulseAtMs, nowMs, params) {
+    if (!params || !params.enabled) return false;
+    var last = Number(lastPulseAtMs);
+    var now = Number(nowMs);
+    if (!Number.isFinite(now)) return false;
+    if (!Number.isFinite(last) || last <= 0) return true;
+    return now - last >= params.minIntervalMs;
+  }
+
+  /** 整行進度四等分相位 0..3（四季林徑換季、場景分段狀態共用）。 */
+  function linePhaseForProgress(progress) {
+    var n = Number(progress);
+    if (!Number.isFinite(n)) return 0;
+    return Math.min(3, Math.max(0, Math.floor(n * 4)));
+  }
+
   /** 是否為已實作的舞台樣式（classic 與 planned/未知皆否）。 */
   function isStageStyleId(id) {
     return id !== DEFAULT_STYLE_ID && isImplemented(id);
@@ -838,6 +903,11 @@
     wordTokenTexts: wordTokenTexts,
     captionLayoutForLine: captionLayoutForLine,
     pvLayoutForLine: pvLayoutForLine,
+    INTERACTIVE_STYLE_IDS: INTERACTIVE_STYLE_IDS,
+    isInteractiveStyleId: isInteractiveStyleId,
+    interactionParams: interactionParams,
+    interactionPulseAllowed: interactionPulseAllowed,
+    linePhaseForProgress: linePhaseForProgress,
     isStageStyleId: isStageStyleId,
     settingsForFullscreenToggle: settingsForFullscreenToggle,
     isFullscreenStageActive: isFullscreenStageActive,

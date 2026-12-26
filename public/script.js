@@ -175,7 +175,7 @@ class SpotifyLyricsPlayer {
         this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop, fullscreenStage, lastStageStyleId}
         this._lyricStyleInitialized = false;
         this._stageSections = [];
-        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, hanabiBucket: -1, interlude: null, clockKey: '' };
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, hanabiBucket: -1, interlude: null, clockKey: '', interactBucket: -1, interactWord: -999, lastPulseAt: 0, pulseParity: 0 };
         this._stageLastTime = 0;
         this._stageReducedMotion = false;
         this._stageClockTimer = null; // 舞台自驅時鐘（不依賴進度 rAF 迴圈）
@@ -6209,7 +6209,7 @@ class SpotifyLyricsPlayer {
     _onLyricsChangedForStage() {
         if (!window.LyricStyles) return;
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
-        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, hanabiBucket: -1, interlude: null, clockKey: '' };
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, hanabiBucket: -1, interlude: null, clockKey: '', interactBucket: -1, interactWord: -999, lastPulseAt: 0, pulseParity: 0 };
         if (this._isFullscreenStageActive()) {
             this._updateLyricStage(this.getCurrentProgress() + this.lyricsTimeOffset);
         } else if (this._isLyricStageActive() && this.lyrics && this.lyrics.length > 0) {
@@ -6285,6 +6285,7 @@ class SpotifyLyricsPlayer {
         if (translation) translation.textContent = '';
         if (interlude) interlude.hidden = true;
         this._stageEl.classList.remove('stage-line-complete');
+        this._resetStageInteraction();
         this._stopStageCanvas(true);
         this._stageState.key = 'placeholder';
         this._stageState.words = [];
@@ -6413,6 +6414,9 @@ class SpotifyLyricsPlayer {
         const fontScale = Math.min(1, Math.max(0.42, Math.sqrt(13 / length)));
         stage.style.setProperty('--stage-font-scale', fontScale.toFixed(3));
         stage.style.setProperty('--stage-line-progress', '0');
+        // 歌詞×樣式互動：互動樣式才啟用脈衝層與場景反應（見 lyric-styles.js）
+        stage.dataset.interaction = window.LyricStyles.isInteractiveStyleId(styleId) ? 'on' : 'off';
+        this._resetStageInteraction();
 
         current.innerHTML = '';
         this._stageState.words = [];
@@ -6451,7 +6455,9 @@ class SpotifyLyricsPlayer {
                 // 第十五批：建築工程藍圖/黑色電影/非歐傳送門/水底教室/末班地鐵同樣拆字元揭示
                 'blueprint', 'film-noir', 'non-euclidean-portal', 'underwater-classroom', 'last-metro',
                 // 第十六批：煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮同樣拆字元揭示
-                'hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path', 'star-trail-tracking', 'mirror-tide'];
+                'hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path', 'star-trail-tracking', 'mirror-tide',
+                // 第十七批：深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑同樣拆字元揭示
+                'abyss-specimen', 'color-newspaper', 'perler-workshop', 'polarity-typesetting', 'four-seasons-path'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6654,17 +6660,85 @@ class SpotifyLyricsPlayer {
         }
     }
 
+    // ---- 歌詞 × 樣式互動餵入（第十七批）----
+    // 沿用 120ms 自驅時鐘與既有量化：整行進度 20 格、目前字變化才寫 DOM，
+    // 不每幀寫入、不讀 layout（脈衝位置只在觸發當下量一次目前字中心）。
+    // 餵入介面（CSS 變數/dataset，樣式自由取用）：
+    //   --line-progress / --stage-line-progress（0..1）、data-line-phase（0..3）、
+    //   --word-index / --word-total / --word-ratio、data-word-pulse（0/1 交替）、
+    //   --pulse-x / --pulse-y（目前字中心 %）、--pulse-opacity-cap / --pulse-ms。
+    // 脈衝頻率/亮度封頂與 reduced-motion/手機降載走 interactionParams 純函數。
+    _resetStageInteraction() {
+        if (!this._stageEl) return;
+        this._stageState.interactBucket = -1;
+        this._stageState.interactWord = -999;
+        this._stageEl.style.setProperty('--line-progress', '0');
+        this._stageEl.style.setProperty('--word-index', '-1');
+        this._stageEl.style.setProperty('--word-total', '0');
+        this._stageEl.style.setProperty('--word-ratio', '0');
+        this._stageEl.dataset.linePhase = '0';
+    }
+
+    _updateStageInteraction(now, line, index, activeWordIndex, activeWordEl, wordTotal) {
+        if (!this._stageEl || !window.LyricStyles) return;
+        const bucket = this._stageLineProgressBucket(now, line, index);
+        if (bucket !== this._stageState.interactBucket) {
+            this._stageState.interactBucket = bucket;
+            const progress = bucket / 20;
+            this._stageEl.style.setProperty('--line-progress', String(progress));
+            this._stageEl.style.setProperty('--stage-line-progress', String(progress));
+            this._stageEl.dataset.linePhase = String(
+                window.LyricStyles.linePhaseForProgress(progress));
+        }
+        if (!Number.isFinite(activeWordIndex) || activeWordIndex < 0) return;
+        if (activeWordIndex === this._stageState.interactWord) return;
+        this._stageState.interactWord = activeWordIndex;
+        const total = Math.max(1, Math.floor(Number(wordTotal) || 1));
+        this._stageEl.style.setProperty('--word-index', String(activeWordIndex));
+        this._stageEl.style.setProperty('--word-total', String(total));
+        this._stageEl.style.setProperty('--word-ratio',
+            String(Math.min(1, (activeWordIndex + 1) / total)));
+        // 目前字脈衝：只給互動樣式、節流封頂、reduced-motion 不觸發
+        if (!window.LyricStyles.isInteractiveStyleId(this._lyricStyleSettings.styleId)) return;
+        const params = window.LyricStyles.interactionParams(
+            this._lyricStyleSettings.intensity,
+            window.innerWidth || 0, this._stageReducedMotion);
+        const wallNow = Date.now();
+        if (!window.LyricStyles.interactionPulseAllowed(
+            this._stageState.lastPulseAt, wallNow, params)) return;
+        this._stageState.lastPulseAt = wallNow;
+        this._stageState.pulseParity = this._stageState.pulseParity ? 0 : 1;
+        if (activeWordEl && typeof activeWordEl.getBoundingClientRect === 'function') {
+            const stageRect = this._stageEl.getBoundingClientRect();
+            const wordRect = activeWordEl.getBoundingClientRect();
+            if (stageRect.width > 0 && stageRect.height > 0) {
+                const x = ((wordRect.left + wordRect.width / 2 - stageRect.left) / stageRect.width) * 100;
+                const y = ((wordRect.top + wordRect.height / 2 - stageRect.top) / stageRect.height) * 100;
+                this._stageEl.style.setProperty('--pulse-x',
+                    `${Math.min(96, Math.max(4, x)).toFixed(1)}%`);
+                this._stageEl.style.setProperty('--pulse-y',
+                    `${Math.min(92, Math.max(8, y)).toFixed(1)}%`);
+            }
+        }
+        this._stageEl.style.setProperty('--pulse-opacity-cap', String(params.pulseOpacityCap));
+        this._stageEl.style.setProperty('--pulse-ms', `${params.pulseMs}ms`);
+        this._stageEl.dataset.wordPulse = String(this._stageState.pulseParity);
+    }
+
     _updateStageProgress(now, line, index) {
         this._updateHanabiShells(now, line, index);
         const words = this._stageState.words;
         if (words.length > 0) {
-            words.forEach(word => {
+            let activeWordIndex = -1;
+            let activeWordEl = null;
+            words.forEach((word, wordIndex) => {
                 const progress = window.LyricAnimation
                     ? window.LyricAnimation.wordProgress(now, word.time, word.duration)
                     : (now >= word.time ? 1 : 0);
                 const state = word.duration > 0 && now >= word.time + word.duration ? 'passed'
                     : now >= word.time ? 'active' : 'waiting';
                 const bucket = Math.round(window.LyricStyles.quantizeProgress(progress, 20) * 20);
+                if (state === 'active') { activeWordIndex = wordIndex; activeWordEl = word.el; }
                 if (word.state === state && word.bucket === bucket) return;
                 const becameActive = state === 'active' && word.state !== 'active';
                 word.state = state;
@@ -6689,6 +6763,8 @@ class SpotifyLyricsPlayer {
                     this._burstStageParticles(word.el, 0.55);
                 }
             });
+            // 歌詞×樣式互動：整行進度＋目前字事件（量化/節流後才寫 DOM）
+            this._updateStageInteraction(now, line, index, activeWordIndex, activeWordEl, words.length);
             // MiSide 掉落有逐字資料時也要追整行進度（唱完墜落）
             this._updateMisideDrop(now, line, index);
             return;
@@ -6719,6 +6795,16 @@ class SpotifyLyricsPlayer {
             this._burstStageParticles(null, 0.7);
         }
         this._stageEl.style.setProperty('--stage-line-progress', String(bucket / 20));
+        // 歌詞×樣式互動（拆字揭示以最後揭示字元為目前字；整行退化只餵進度）
+        {
+            const charsNow = this._stageState.chars;
+            const revealedNow = charsNow.length > 0
+                ? window.LyricStyles.revealedCount(bucket / 20, charsNow.length, 20) : 0;
+            this._updateStageInteraction(now, line, index,
+                revealedNow > 0 ? revealedNow - 1 : -1,
+                revealedNow > 0 ? charsNow[revealedNow - 1] : null,
+                charsNow.length);
+        }
         // MiSide 掉落拆字/整行模式：唱完（>=95%）整句墜落
         if (this._lyricStyleSettings.styleId === 'miside-drop') {
             this._stageEl.classList.toggle('stage-line-complete', bucket >= 19);

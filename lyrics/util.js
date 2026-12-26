@@ -348,6 +348,10 @@ function scoreCandidate(result, query) {
     if (q.wbw && hasWordTiming(result.lyrics)) {score += 50;}
     score += similarity(q.title, result.matchedTitle || q.title) * 80;
     if (q.artist) {score += artistSimilarity(q.artist, result.matchedArtist || '') * 60;}
+    // Album as a tie-breaker (concept: match on title/artist/album/duration):
+    // same title+artist on different albums (live vs studio) should prefer
+    // the requested album, but never outweigh title/artist/duration.
+    if (q.album && result.matchedAlbum) {score += similarity(q.album, result.matchedAlbum) * 20;}
     if (q.durationSec && result.durationSec) {
         const diff = Math.abs(Number(q.durationSec) - Number(result.durationSec));
         score +=

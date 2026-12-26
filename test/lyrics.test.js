@@ -249,6 +249,17 @@ test('similarity / scoreMatch / scoreCandidate ordering', () => {
     assert.ok(L.scoreCandidate(synced, query) > L.scoreCandidate(plain, query));
     const withTrans = { ...synced, lyrics: [{ time: 0, text: 'hi', translation: '嗨' }] };
     assert.ok(L.scoreCandidate(withTrans, query) > L.scoreCandidate(synced, query));
+    // Album tie-breaker: same title/artist/duration, requested album wins
+    // (studio vs live), but album alone never outweighs a duration miss.
+    const albumQuery = { ...query, album: '25' };
+    const rightAlbum = { ...synced, matchedAlbum: '25' };
+    const wrongAlbum = { ...synced, matchedAlbum: 'Live at Wembley' };
+    assert.ok(L.scoreCandidate(rightAlbum, albumQuery) > L.scoreCandidate(wrongAlbum, albumQuery));
+    assert.equal(L.scoreCandidate(synced, albumQuery), L.scoreCandidate(synced, query),
+        'no matchedAlbum -> no album bonus/penalty');
+    const rightAlbumBadDuration = { ...rightAlbum, durationSec: 200 };
+    assert.ok(L.scoreCandidate(wrongAlbum, albumQuery) > L.scoreCandidate(rightAlbumBadDuration, albumQuery),
+        'album bonus does not outweigh duration error');
 });
 
 test('toLrc / toPlainText', () => {

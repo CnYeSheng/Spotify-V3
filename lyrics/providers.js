@@ -43,6 +43,8 @@ function makeResult(provider, lyrics, matched, query) {
         matchedTitle: (matched && matched.title) || (query && query.title) || '',
         matchedArtist: (matched && matched.artist) || (query && query.artist) || ''
     };
+    const album = (matched && matched.album) || '';
+    if (album) {result.matchedAlbum = album;}
     const dur = matched && (matched.durationSec || matched.duration);
     if (dur) {result.durationSec = Math.round(Number(dur));}
     return result;
@@ -130,6 +132,7 @@ async function fetchLrclib(query) {
                 {
                     title: res.data.trackName || res.data.name,
                     artist: res.data.artistName,
+                    album: res.data.albumName || '',
                     durationSec: res.data.duration,
                     syncedLyrics: res.data.syncedLyrics,
                     plainLyrics: res.data.plainLyrics,
@@ -158,6 +161,7 @@ async function lrclibById(id, timeoutMs) {
         {
             title: res.data.trackName || res.data.name,
             artist: res.data.artistName,
+            album: res.data.albumName || '',
             durationSec: res.data.duration,
             syncedLyrics: res.data.syncedLyrics,
             plainLyrics: res.data.plainLyrics,

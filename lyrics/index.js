@@ -250,9 +250,9 @@ function isExcellentMatch(result, query) {
 /** Highest score a still-pending provider could reach (tier base + bonuses). */
 function maxPossibleScore(def) {
     const tierBase = def.wordByWord ? 1000 : def.plainOnly ? 200 : 600;
-    // scoreCandidate bonuses: wbw 50 + title 80 + artist 60 + duration 40
-    // + translation 12 + romanized 5 + line count 10 = 257.
-    return tierBase + 257;
+    // scoreCandidate bonuses: wbw 50 + title 80 + artist 60 + album 20
+    // + duration 40 + translation 12 + romanized 5 + line count 10 = 277.
+    return tierBase + 277;
 }
 
 /**
