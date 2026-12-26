@@ -6457,7 +6457,9 @@ class SpotifyLyricsPlayer {
                 // 第十六批：煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮同樣拆字元揭示
                 'hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path', 'star-trail-tracking', 'mirror-tide',
                 // 第十七批：深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑同樣拆字元揭示
-                'abyss-specimen', 'color-newspaper', 'perler-workshop', 'polarity-typesetting', 'four-seasons-path'];
+                'abyss-specimen', 'color-newspaper', 'perler-workshop', 'polarity-typesetting', 'four-seasons-path',
+                // 第十八批：啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台同樣拆字元揭示
+                'bopo-white-paper', 'neon-rain-alley', 'flipbook-theatre', 'suspended-balance', 'macro-terminal-cinema', 'fl-track-deck'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';

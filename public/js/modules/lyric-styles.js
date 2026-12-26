@@ -13,18 +13,19 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十至十七批已實作其中 45 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至十八批已實作其中 51 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
  * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
  * 重字/琉璃幻境/雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
  * 波普網點/體素街機/暗房顯影/重工電鋸火花/血月鴉群/
  * 空間玻璃視窗/隧道遠光/建築工程藍圖/黑色電影/非歐傳送門/
  * 水底教室/末班地鐵/煙花/末日高架/紙頁快閃/運動路徑/
- * 星軌跟拍/鏡潮/深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑），其餘 22 種 planned（面板顯示「即將推出」、
+ * 星軌跟拍/鏡潮/深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑/
+ * 啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台），其餘 16 種 planned（面板顯示「即將推出」、
  * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 90 / planned 22）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 96 / planned 16）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -133,7 +134,9 @@
   // 空間玻璃視窗/隧道遠光）、第十五批再實作 5 種（建築工程藍圖/
   // 黑色電影/非歐傳送門/水底教室/末班地鐵）、第十六批再實作 6 種
   // （煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮）、第十七批再實作 5 種
-  // （深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑），其餘 22 種 planned：
+  // （深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑）、第十八批再實作 6 種
+  // （啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台），
+  // 其餘 16 種 planned：
   // 面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
@@ -184,12 +187,12 @@
     { id: 'perler-workshop', name: '拼豆工坊', concept: '拼豆工坊舞台：洞洞板上字詞如彩色小豆逐顆拼成，目前豆彈跳落定並泛起同心豆圈，整行進度把底部豆盤逐格填滿。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'polarity-typesetting', name: '極性排版', concept: '極性排版舞台：黑白兩極版面對峙，極性邊界隨整行進度掃過舞台，字詞以差值混色在邊界兩側即時反轉，目前字觸發極性脈衝環。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'four-seasons-path', name: '四季林徑', concept: '四季林徑舞台：林間小徑通向遠方，整行進度四等分依序換季（春櫻/夏綠/秋楓/冬雪），目前字觸發落英波紋、樹冠與飄落物隨季節換色。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
-    { id: 'bopo-white-paper', name: '啵啵白紙', concept: '推想：白紙上圓潤手寫感字詞逐字啵地彈出，帶紙紋陰影。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'neon-rain-alley', name: '霓虹雨巷', concept: '推想：霓虹招牌雨巷，字詞映在濕地面倒影中逐字亮燈。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'flipbook-theatre', name: '手翻書劇場', concept: '推想：手翻書逐頁翻動，字詞如連續圖畫逐字動起來。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'suspended-balance', name: '懸塑平衡術', concept: '推想：懸塑構件在空中平衡，字詞掛在細線與支點間微晃。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'macro-terminal-cinema', name: '微距終端影院', concept: '推想：微距終端機螢幕特寫，字詞在像素格與掃描線間放映。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'fl-track-deck', name: 'FL 音軌台', concept: '推想：音樂製作音軌台介面，字詞如音軌片段逐格點亮。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'bopo-white-paper', name: '啵啵白紙', concept: '啵啵白紙舞台：圓點紙面上圓潤字詞逐字啵地彈出成泡泡字，整行進度讓底部泡泡列緩緩上浮、目前字觸發泡泡波紋。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'neon-rain-alley', name: '霓虹雨巷', concept: '霓虹雨巷舞台：雨巷兩側霓虹招牌與濕地面倒影，字詞逐字亮燈，整行進度讓地面倒影光帶漫開、目前字觸發霓虹波紋。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'flipbook-theatre', name: '手翻書劇場', concept: '手翻書劇場舞台：紙頁堆疊成小劇場，字詞如連續圖畫逐字翻頁動起來，整行進度推動頁緣進度帶、目前字觸發翻頁波紋。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'suspended-balance', name: '懸塑平衡術', concept: '懸塑平衡術舞台：懸塑構件以細線掛在橫樑支點間平衡微晃，整行進度讓橫樑緩緩傾斜再回正、目前字觸發平衡波紋。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'macro-terminal-cinema', name: '微距終端影院', concept: '微距終端影院舞台：終端螢幕微距特寫的像素格與掃描線間放映字詞，整行進度推動掃描光帶下行、目前字觸發像素波紋。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'fl-track-deck', name: 'FL 音軌台', concept: 'FL 音軌台舞台：音樂製作音軌台的軌道格線與片段塊，字詞如音軌片段逐格點亮，整行進度推動播放頭橫掃軌道、目前字觸發片段波紋。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'kinetic-typesetting', name: '動能排版', concept: '推想：動能排版：字詞帶速度感拉伸衝刺，逐字煞停落定。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'convex-lens-theatre', name: '凸鏡劇場', concept: '推想：凸透鏡放大劇場，字詞經鏡面折射逐字膨脹聚焦。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
     { id: 'swiss-collage', name: '瑞士拼貼', concept: '推想：瑞士國際主義格線拼貼，字詞以嚴謹網格逐字對齊。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
@@ -642,6 +645,8 @@
   //    （interactionParams），reduced-motion 不觸發、手機降載。
   var INTERACTIVE_STYLE_IDS = ['abyss-specimen', 'color-newspaper',
     'perler-workshop', 'polarity-typesetting', 'four-seasons-path',
+    'bopo-white-paper', 'neon-rain-alley', 'flipbook-theatre',
+    'suspended-balance', 'macro-terminal-cinema', 'fl-track-deck',
     'lumen-flow', 'fireworks', 'vinyl'];
 
   function isInteractiveStyleId(id) {
