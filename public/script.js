@@ -6053,7 +6053,7 @@ class SpotifyLyricsPlayer {
             // 第三批光效系、第四批場景/群唱同樣拆字元揭示；靜止刻意整行呈現（幾乎無動畫）
             const charStyles = ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab',
                 'tuning', 'condensed-color', 'light-painting', 'fireworks',
-                'mist-note', 'townscape', 'monet', 'clockwork', 'chorus'];
+                'mist-note', 'townscape', 'monet', 'clockwork', 'chorus', 'loop', 'mirror-stage'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6069,6 +6069,7 @@ class SpotifyLyricsPlayer {
                     const span = document.createElement('span');
                     span.className = 'stage-word waiting';
                     span.style.setProperty('--wi', String(i));
+                    span.style.setProperty('--wtotal', String(words.length));
                     const wordText = this._stageWordText(word.text);
                     // 商籟首字放大：第一個非空白字的首字元獨立成 span
                     if (styleId === 'sonnet' && !dropcapDone && wordText.trim() !== '') {
@@ -6173,10 +6174,12 @@ class SpotifyLyricsPlayer {
     // 由 _updateStageProgress 依整行進度逐個揭示（量化到 5% 格才動 DOM）。
     _renderStageChars(current, text, styleId) {
         let dropcapDone = false;
-        Array.from(text).forEach((ch, i) => {
+        const chars = Array.from(text);
+        chars.forEach((ch, i) => {
             const span = document.createElement('span');
             span.className = 'stage-word stage-char waiting';
             span.style.setProperty('--wi', String(i));
+            span.style.setProperty('--wtotal', String(chars.length));
             if (styleId === 'sonnet' && !dropcapDone && ch.trim() !== '') {
                 span.classList.add('stage-dropcap');
                 dropcapDone = true;

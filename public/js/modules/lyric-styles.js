@@ -62,8 +62,8 @@
     { id: 'monet', name: '莫奈', concept: '印象派睡蓮池色塊筆觸緩慢漂移，字帶油彩柔焦，目前字清晰如畫面焦點。', status: 'implemented', group: '場景系', origin: 'folia-name' },
     { id: 'chorus', name: '群唱', concept: '多行歌詞如聲部層疊同時在場，目前句主聲部突出，字詞波浪起伏如合唱呼吸。', status: 'implemented', group: '列表系', origin: 'folia-name' },
     { id: 'confide', name: '傾訴', concept: '近距離私語：大字偏左下，逐字如耳語逐個浮現，輕微呼吸縮放與暗角。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'loop', name: '回環', concept: '歌詞沿環形軌道排列，目前句轉到正前方，唱過的繞到環後。', status: 'planned', group: '3D透視系', origin: 'folia-name' },
-    { id: 'mirror-stage', name: '鏡台', concept: '舞台如鏡面檯面，大字下方有倒影，逐字點亮同步映在鏡中。', status: 'planned', group: '3D透視系', origin: 'folia-name' },
+    { id: 'loop', name: '回環', concept: '歌詞沿環形軌道流動：字詞排成弧線繞環而行，目前字在環上高亮，前後句停在環的上下緣。', status: 'implemented', group: '3D透視系', origin: 'folia-name' },
+    { id: 'mirror-stage', name: '鏡台', concept: '鏡面檯面舞台：大字下方鏡像倒影漸隱，鏡面光澤掃過，逐字點亮同步映在鏡中。', status: 'implemented', group: '3D透視系', origin: 'folia-name' },
     { id: 'clockwork', name: '時計', concept: '圓形錶盤刻度舞台，指針隨歌曲與本句進度轉動，歌詞置中、逐字如秒針跳格。', status: 'implemented', group: '場景系', origin: 'folia-name' },
     { id: 'stillness', name: '靜止', concept: '極簡靜止舞台：置中大字幾乎不動，僅目前句淡入淡出，給想安靜讀詞的人。', status: 'implemented', group: '列表系', origin: 'folia-name' }
   ];

@@ -27,7 +27,7 @@ const {
   STORAGE_KEY
 } = LyricStyles;
 
-test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，21 種 implemented，id 唯一', () => {
+test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，23 種 implemented，id 唯一', () => {
   assert.equal(STYLES.length, 44, 'Folia 盤點應為 44 列');
   assert.equal(ALL_STYLES.length, 45, '加上本專案經典列表共 45 列');
 
@@ -35,12 +35,12 @@ test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，21 種 
   assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
 
   const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
-  assert.equal(implemented.length, 21, '共 21/45 implemented（經典列表 + 第一至四批各 5 種）');
+  assert.equal(implemented.length, 23, '共 23/45 implemented（經典列表 + 第一至四批各 5 種 + 第五批 2 種）');
   assert.deepEqual(
     implemented.map(s => s.id).sort(),
     ['backdrop', 'chorus', 'classic', 'clockwork', 'cloud-steps', 'condensed-color',
      'confide', 'fireworks', 'floating-name', 'kinetic-lab', 'light-painting',
-     'lumen-flow', 'metaphor', 'mindscape', 'mist-note', 'monet', 'sonnet',
+     'loop', 'lumen-flow', 'metaphor', 'mindscape', 'mirror-stage', 'mist-note', 'monet', 'sonnet',
      'stillness', 'teleprompter', 'townscape', 'tuning']
   );
 
@@ -70,8 +70,9 @@ test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，21 種 
   for (const id of ['mist-note', 'townscape', 'monet', 'clockwork', 'chorus']) {
     assert.ok(isImplemented(id), `第四批 ${id} 應可選`);
   }
-  assert.ok(!isImplemented('loop'), 'planned 不可選（回環）');
-  assert.ok(!isImplemented('mirror-stage'), 'planned 不可選（鏡台）');
+  for (const id of ['loop', 'mirror-stage']) {
+    assert.ok(isImplemented(id), `第五批 ${id} 應可選`);
+  }
   assert.ok(!isImplemented('unknown-01'));
 });
 
@@ -149,8 +150,10 @@ test('設定驗證：預設 classic、planned/未知樣式退回、強度與透�
   for (const id of ['mist-note', 'townscape', 'monet', 'clockwork', 'chorus']) {
     assert.equal(validateSettings({ styleId: id, intensity: 'normal' }).styleId, id, `第四批 ${id} 可選入設定`);
   }
-  assert.equal(validateSettings({ styleId: 'loop' }).styleId, 'classic', 'planned 不可被選入設定');
-  assert.equal(validateSettings({ styleId: 'unknown-01' }).styleId, 'classic');
+  for (const id of ['loop', 'mirror-stage']) {
+    assert.equal(validateSettings({ styleId: id, intensity: 'normal' }).styleId, id, `第五批 ${id} 可選入設定`);
+  }
+  assert.equal(validateSettings({ styleId: 'unknown-01' }).styleId, 'classic', 'planned 不可被選入設定');
   assert.equal(validateSettings({ styleId: 'nope' }).styleId, 'classic');
   assert.equal(validateSettings({ intensity: 'wild' }).intensity, 'normal');
   assert.equal(validateSettings({ transparentBackdrop: 'yes' }).transparentBackdrop, false, '只接受布林 true');
@@ -176,7 +179,7 @@ test('設定讀寫：localStorage key、往返一致、壞 storage 不丟例外'
   assert.deepEqual(loadSettings(storage), saved);
 
   // 存入 planned 樣式會被正規化成 classic
-  saveSettings(storage, { styleId: 'loop' });
+  saveSettings(storage, { styleId: 'unknown-01' });
   assert.equal(loadSettings(storage).styleId, 'classic');
 
   const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
