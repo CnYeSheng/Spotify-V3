@@ -17,6 +17,7 @@ const {
   seededScatter,
   quantizeProgress,
   revealedCount,
+  particleBudget,
   validateSettings,
   parseSettings,
   loadSettings,
@@ -24,7 +25,7 @@ const {
   STORAGE_KEY
 } = LyricStyles;
 
-test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，11 種 implemented，id 唯一', () => {
+test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，16 種 implemented，id 唯一', () => {
   assert.equal(STYLES.length, 44, 'Folia 盤點應為 44 列');
   assert.equal(ALL_STYLES.length, 45, '加上本專案經典列表共 45 列');
 
@@ -32,11 +33,12 @@ test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，11 種 
   assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
 
   const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
-  assert.equal(implemented.length, 11, '共 11/45 implemented（經典列表 + 第一批 5 種 + 第二批 5 種）');
+  assert.equal(implemented.length, 16, '共 16/45 implemented（經典列表 + 第一批 5 種 + 第二批 5 種 + 第三批 5 種）');
   assert.deepEqual(
     implemented.map(s => s.id).sort(),
-    ['backdrop', 'classic', 'cloud-steps', 'confide', 'floating-name', 'kinetic-lab',
-     'lumen-flow', 'metaphor', 'mindscape', 'sonnet', 'teleprompter']
+    ['backdrop', 'classic', 'cloud-steps', 'condensed-color', 'confide', 'fireworks',
+     'floating-name', 'kinetic-lab', 'light-painting', 'lumen-flow', 'metaphor',
+     'mindscape', 'sonnet', 'stillness', 'teleprompter', 'tuning']
   );
 
   const known = STYLES.filter(s => s.name !== '名稱待確認');
@@ -59,8 +61,10 @@ test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，11 種 
   for (const id of ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab']) {
     assert.ok(isImplemented(id), `第二批 ${id} 應可選`);
   }
-  assert.ok(!isImplemented('fireworks'), 'planned 不可選');
-  assert.ok(!isImplemented('stillness'), '尚未實作的已知名稱仍不可選');
+  for (const id of ['tuning', 'condensed-color', 'light-painting', 'fireworks', 'stillness']) {
+    assert.ok(isImplemented(id), `第三批 ${id} 應可選`);
+  }
+  assert.ok(!isImplemented('monet'), 'planned 不可選');
   assert.ok(!isImplemented('unknown-01'));
 });
 
@@ -132,7 +136,10 @@ test('設定驗證：預設 classic、planned/未知樣式退回、強度與透�
   for (const id of ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab']) {
     assert.equal(validateSettings({ styleId: id, intensity: 'chaotic' }).styleId, id, `第二批 ${id} 可選入設定`);
   }
-  assert.equal(validateSettings({ styleId: 'fireworks' }).styleId, 'classic', 'planned 不可被選入設定');
+  for (const id of ['tuning', 'condensed-color', 'light-painting', 'fireworks', 'stillness']) {
+    assert.equal(validateSettings({ styleId: id, intensity: 'calm' }).styleId, id, `第三批 ${id} 可選入設定`);
+  }
+  assert.equal(validateSettings({ styleId: 'monet' }).styleId, 'classic', 'planned 不可被選入設定');
   assert.equal(validateSettings({ styleId: 'unknown-01' }).styleId, 'classic');
   assert.equal(validateSettings({ styleId: 'nope' }).styleId, 'classic');
   assert.equal(validateSettings({ intensity: 'wild' }).intensity, 'normal');
@@ -203,4 +210,20 @@ test('無逐字退化揭示數：進度量化換算字元數、夾住範圍、�
     assert.ok(n >= prev && n <= 37);
     prev = n;
   }
+});
+
+test('花火粒子預算：強度遞增、手機降載、reduced-motion 歸零、DPR 封頂', () => {
+  const calm = particleBudget('calm', 1280, false);
+  const normal = particleBudget('normal', 1280, false);
+  const chaotic = particleBudget('chaotic', 1280, false);
+  assert.ok(calm.maxParticles < normal.maxParticles && normal.maxParticles < chaotic.maxParticles);
+  assert.ok(calm.burstParticles < normal.burstParticles && normal.burstParticles < chaotic.burstParticles);
+  assert.ok(calm.dprCap <= 1.5 && normal.dprCap <= 2 && chaotic.dprCap <= 2, 'DPR 必須封頂');
+  const phone = particleBudget('chaotic', 390, false);
+  assert.ok(phone.maxParticles < chaotic.maxParticles, '窄螢幕粒子上限降載');
+  assert.ok(phone.burstParticles < chaotic.burstParticles && phone.burstParticles >= 6);
+  assert.deepEqual(particleBudget('chaotic', 390, true),
+    { maxParticles: 0, burstParticles: 0, dprCap: 1 }, 'reduced-motion 不放粒子');
+  assert.deepEqual(particleBudget('wild', 1280, false), normal, '未知強度退回 normal');
+  assert.equal(particleBudget('normal', NaN, false).maxParticles, normal.maxParticles, '寬度未知不降載');
 });
