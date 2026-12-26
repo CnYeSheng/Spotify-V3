@@ -175,7 +175,7 @@ class SpotifyLyricsPlayer {
         this._lyricStyleSettings = null; // {styleId, intensity, transparentBackdrop}
         this._lyricStyleInitialized = false;
         this._stageSections = [];
-        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null };
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null, clockKey: '' };
         this._stageLastTime = 0;
         this._stageReducedMotion = false;
         // 花火 Canvas 粒子引擎狀態（只在花火樣式啟用，其餘樣式完全不跑 rAF）
@@ -5645,7 +5645,7 @@ class SpotifyLyricsPlayer {
     // 數學在 public/js/modules/lyric-animation.js（純函數、可單元測試），
     // 這裡只負責快取、事件與把數值套到 DOM。
 
-    // ---- 舞台歌詞樣式（第一批換景/流光/心象/雲階/隱喻、第二批浮名/傾訴/商籟/提示詞/動字實驗台、第三批調諧/凝彩/繪光/花火/靜止 + 經典列表）----
+    // ---- 舞台歌詞樣式（第一批換景/流光/心象/雲階/隱喻、第二批浮名/傾訴/商籟/提示詞/動字實驗台、第三批調諧/凝彩/繪光/花火/靜止、第四批霧箋/町景/莫奈/時計/群唱 + 經典列表）----
     // 純邏輯（註冊表/段落切分/強度/設定驗證）在 js/modules/lyric-styles.js，
     // 這裡只負責面板 UI、舞台 DOM 渲染與把播放狀態餵進舞台。
     // 視覺與動畫皆為原創，只參考樣式名稱與「多種舞台樣式」的概念。
@@ -5821,7 +5821,7 @@ class SpotifyLyricsPlayer {
     _onLyricsChangedForStage() {
         if (!window.LyricStyles) return;
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
-        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null };
+        this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, interlude: null, clockKey: '' };
         if (this._isLyricStageActive()) {
             this._updateLyricStage(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
         }
@@ -5869,11 +5869,15 @@ class SpotifyLyricsPlayer {
         const current = this._stageEl.querySelector('.lyric-stage-current');
         const prev = this._stageEl.querySelector('.lyric-stage-prev');
         const next = this._stageEl.querySelector('.lyric-stage-next');
+        const prev2 = this._stageEl.querySelector('.lyric-stage-prev2');
+        const next2 = this._stageEl.querySelector('.lyric-stage-next2');
         const translation = this._stageEl.querySelector('.lyric-stage-translation');
         const interlude = this._stageEl.querySelector('.lyric-stage-interlude');
         if (current) { current.textContent = text || ''; delete current.dataset.lineNo; }
         if (prev) prev.textContent = '';
         if (next) next.textContent = '';
+        if (prev2) prev2.textContent = '';
+        if (next2) next2.textContent = '';
         if (translation) translation.textContent = '';
         if (interlude) interlude.hidden = true;
         this._stopStageFireworks(true);
@@ -5881,6 +5885,7 @@ class SpotifyLyricsPlayer {
         this._stageState.words = [];
         this._stageState.chars = [];
         this._stageState.charRevealed = -1;
+        this._stageState.clockKey = '';
     }
 
     // 舞台每幀入口：只在句/段落/間奏狀態變化時重建 DOM，
@@ -5919,6 +5924,10 @@ class SpotifyLyricsPlayer {
             this._renderStageLine(index, line, isInterlude, sectionIndex);
         }
         if (!isInterlude && line) this._updateStageProgress(now, line, index);
+        // 時計：間奏時指針也要走（以間奏/下一句起訖推導），其餘樣式不做事
+        if (this._lyricStyleSettings.styleId === 'clockwork') {
+            this._updateStageClock(now, line, index);
+        }
     }
 
     _renderStageLine(index, line, isInterlude, sectionIndex) {
@@ -5927,22 +5936,30 @@ class SpotifyLyricsPlayer {
         const current = stage.querySelector('.lyric-stage-current');
         const prev = stage.querySelector('.lyric-stage-prev');
         const next = stage.querySelector('.lyric-stage-next');
+        const prev2 = stage.querySelector('.lyric-stage-prev2');
+        const next2 = stage.querySelector('.lyric-stage-next2');
         const translation = stage.querySelector('.lyric-stage-translation');
         const interludeEl = stage.querySelector('.lyric-stage-interlude');
         if (!current) return;
 
-        // 前/後句：跳過間奏行，取最近一句有文字的
-        const neighbourText = (from, step) => {
-            for (let i = from; i >= 0 && i < this.lyrics.length; i += step) {
+        // 前/後句：跳過間奏行，取最近兩句有文字的
+        // （第二句是群唱的外聲部，其餘樣式由 CSS 隱藏，行為不變）
+        const neighbourTexts = (from, step) => {
+            const found = [];
+            for (let i = from; i >= 0 && i < this.lyrics.length && found.length < 2; i += step) {
                 const candidate = this.lyrics[i];
                 if (candidate && !candidate.isInterlude && this._stageLineText(candidate)) {
-                    return this._stageLineText(candidate);
+                    found.push(this._stageLineText(candidate));
                 }
             }
-            return '';
+            return found;
         };
-        if (prev) prev.textContent = neighbourText(index - 1, -1);
-        if (next) next.textContent = neighbourText(index + 1, 1);
+        const prevTexts = neighbourTexts(index - 1, -1);
+        const nextTexts = neighbourTexts(index + 1, 1);
+        if (prev) prev.textContent = prevTexts[0] || '';
+        if (prev2) prev2.textContent = prevTexts[1] || '';
+        if (next) next.textContent = nextTexts[0] || '';
+        if (next2) next2.textContent = nextTexts[1] || '';
 
         // 換景布景：依段落輪換三布景與轉場型式
         const backdrop = window.LyricStyles.backdropForSection(sectionIndex);
@@ -5981,9 +5998,10 @@ class SpotifyLyricsPlayer {
                 : [];
             const hasWords = words.length > 0 && words.some(w => Number.isFinite(Number(w.time)));
             // 第二批大字系：無逐字資料時拆字元逐個揭示（見 _renderStageChars）
-            // 第三批光效系同樣拆字元揭示；靜止刻意整行呈現（幾乎無動畫）
+            // 第三批光效系、第四批場景/群唱同樣拆字元揭示；靜止刻意整行呈現（幾乎無動畫）
             const charStyles = ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab',
-                'tuning', 'condensed-color', 'light-painting', 'fireworks'];
+                'tuning', 'condensed-color', 'light-painting', 'fireworks',
+                'mist-note', 'townscape', 'monet', 'clockwork', 'chorus'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6177,6 +6195,35 @@ class SpotifyLyricsPlayer {
                 }
             }
         }
+    }
+
+    // 時計指針：角度由 lyric-styles.js 的 clockAngles 純函數推導
+    // （秒針=本句/間奏進度跳格、分針=全曲進度、時針=全曲走一刻度），
+    // 只用舞台已有的 now/句起訖/歌曲長度/句序，不改餵入介面。
+    // 秒針格或分針整度變化時才寫 CSS 變數，避免每幀重繪。
+    _updateStageClock(now, line, index) {
+        if (!this._stageEl || !window.LyricStyles) return;
+        const nextLine = this.lyrics[index + 1] || null;
+        const start = line && Number.isFinite(Number(line.time)) ? Number(line.time) : 0;
+        let end = line && Number.isFinite(Number(line.endTime)) && Number(line.endTime) > start
+            ? Number(line.endTime)
+            : (nextLine && Number.isFinite(Number(nextLine.time)) && Number(nextLine.time) > start
+                ? Number(nextLine.time) : start + 4000);
+        if (!(end > start)) end = start + 4000;
+        const angles = window.LyricStyles.clockAngles({
+            nowMs: now,
+            lineStartMs: start,
+            lineEndMs: end,
+            songDurationMs: this.currentTrack ? Number(this.currentTrack.duration) : 0,
+            lineIndex: index,
+            totalLines: this.lyrics ? this.lyrics.length : 0
+        });
+        const key = `${Math.round(angles.secondDeg)}|${Math.round(angles.minuteDeg)}`;
+        if (key === this._stageState.clockKey) return;
+        this._stageState.clockKey = key;
+        this._stageEl.style.setProperty('--clock-second-deg', `${angles.secondDeg.toFixed(1)}deg`);
+        this._stageEl.style.setProperty('--clock-minute-deg', `${angles.minuteDeg.toFixed(1)}deg`);
+        this._stageEl.style.setProperty('--clock-hour-deg', `${angles.hourDeg.toFixed(2)}deg`);
     }
 
     // ---- 花火 Canvas 粒子引擎（第三批）----

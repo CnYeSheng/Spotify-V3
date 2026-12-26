@@ -54,17 +54,17 @@
     { id: 'condensed-color', name: '凝彩', concept: '字詞由彩色光暈凝聚成形，目前字飽和發光，唱過的字留下主題色痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
     { id: 'light-painting', name: '繪光', concept: '深色光繪舞台：逐字如光筆書寫，字後拖著光軌殘影，唱過處留柔光。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
     { id: 'fireworks', name: '花火', concept: '夜空大字舞台：換句與目前字觸發煙火粒子綻放，粒子量依強度與裝置封頂。', status: 'implemented', group: '粒子光效系', origin: 'folia-name' },
-    { id: 'townscape', name: '町景', concept: '街道小景的場景舞台，歌詞掛在招牌與窗光之間逐句亮起。', status: 'planned', group: '場景系', origin: 'folia-name' },
-    { id: 'mist-note', name: '霧箋', concept: '霧面信箋上的手寫感排版，字跡由淡轉濃，邊緣帶水氣暈染。', status: 'planned', group: '紙感拼貼系', origin: 'folia-name' },
+    { id: 'townscape', name: '町景', concept: '暖色夕景與町屋屋簷剪影的場景舞台，歌詞如招牌字掛在窗光之間逐字亮燈。', status: 'implemented', group: '場景系', origin: 'folia-name' },
+    { id: 'mist-note', name: '霧箋', concept: '半透明霧面紙箋置中，字如墨在霧中逐漸清晰，待唱字霧化模糊、邊緣霧氣流動。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-name' },
     { id: 'teleprompter', name: '提示詞', concept: '終端機提詞：等寬字逐字打字出現，提示符前綴與閃爍游標，前後句如指令紀錄。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
     { id: 'kinetic-lab', name: '動字實驗台', concept: '動態字體實驗台：字詞隨進度拉伸、傾斜、彈跳與錯位，強度決定變形幅度。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
     { id: 'floating-name', name: '浮名', concept: '歌詞如浮水印名牌漂浮：字詞緩慢漂移浮沉、半透明疊層，目前字浮出清晰。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
-    { id: 'monet', name: '莫奈', concept: '印象派色面場景，歌詞浮在點描色塊之上，逐字點亮如光斑。', status: 'planned', group: '場景系', origin: 'folia-name' },
-    { id: 'chorus', name: '群唱', concept: '多聲部列表並排，各聲部目前句同時高亮，合唱句整排齊亮。', status: 'planned', group: '列表系', origin: 'folia-name' },
+    { id: 'monet', name: '莫奈', concept: '印象派睡蓮池色塊筆觸緩慢漂移，字帶油彩柔焦，目前字清晰如畫面焦點。', status: 'implemented', group: '場景系', origin: 'folia-name' },
+    { id: 'chorus', name: '群唱', concept: '多行歌詞如聲部層疊同時在場，目前句主聲部突出，字詞波浪起伏如合唱呼吸。', status: 'implemented', group: '列表系', origin: 'folia-name' },
     { id: 'confide', name: '傾訴', concept: '近距離私語：大字偏左下，逐字如耳語逐個浮現，輕微呼吸縮放與暗角。', status: 'implemented', group: '舞台大字系', origin: 'folia-name' },
     { id: 'loop', name: '回環', concept: '歌詞沿環形軌道排列，目前句轉到正前方，唱過的繞到環後。', status: 'planned', group: '3D透視系', origin: 'folia-name' },
     { id: 'mirror-stage', name: '鏡台', concept: '舞台如鏡面檯面，大字下方有倒影，逐字點亮同步映在鏡中。', status: 'planned', group: '3D透視系', origin: 'folia-name' },
-    { id: 'clockwork', name: '時計', concept: '時鐘場景舞台，秒針掃過字列，整點句以鐘面刻度標示。', status: 'planned', group: '場景系', origin: 'folia-name' },
+    { id: 'clockwork', name: '時計', concept: '圓形錶盤刻度舞台，指針隨歌曲與本句進度轉動，歌詞置中、逐字如秒針跳格。', status: 'implemented', group: '場景系', origin: 'folia-name' },
     { id: 'stillness', name: '靜止', concept: '極簡靜止舞台：置中大字幾乎不動，僅目前句淡入淡出，給想安靜讀詞的人。', status: 'implemented', group: '列表系', origin: 'folia-name' }
   ];
 
@@ -255,6 +255,45 @@
     };
   }
 
+
+  /**
+   * 時計指針角度：只用舞台已餵入的資料推導，不改餵入介面。
+   * input: { nowMs, lineStartMs, lineEndMs, songDurationMs, lineIndex, totalLines }
+   *  - 秒針 = 本句進度量化到 60 格（每格 6 度，跳格感；間奏時傳入間奏起訖同樣適用）；
+   *  - 分針 = 全曲進度一圈（now / 歌曲長度）；長度未知時退回
+   *    「第幾句 + 本句進度」/ 總句數估算，兩者皆無則停在 0；
+   *  - 時針 = 全曲進度走一個鐘點刻度（30 度），緩慢陪跑。
+   * 所有輸入夾住範圍、非有限數退回 0，永遠回傳可用角度。
+   */
+  function clockAngles(input) {
+    var raw = input && typeof input === 'object' ? input : {};
+    function num(v) { var n = Number(v); return Number.isFinite(n) ? n : null; }
+    var now = num(raw.nowMs);
+    var start = num(raw.lineStartMs);
+    var end = num(raw.lineEndMs);
+    var lineProgress = 0;
+    if (now !== null && start !== null && end !== null && end > start) {
+      lineProgress = Math.min(1, Math.max(0, (now - start) / (end - start)));
+    }
+    var duration = num(raw.songDurationMs);
+    var totalLines = num(raw.totalLines);
+    var lineIndex = num(raw.lineIndex);
+    var songProgress = 0;
+    if (duration !== null && duration > 0 && now !== null) {
+      songProgress = now / duration;
+    } else if (totalLines !== null && totalLines > 0 && lineIndex !== null) {
+      songProgress = (Math.max(0, lineIndex) + lineProgress) / totalLines;
+    }
+    songProgress = Math.min(1, Math.max(0, songProgress));
+    return {
+      lineProgress: lineProgress,
+      songProgress: songProgress,
+      secondDeg: quantizeProgress(lineProgress, 60) * 360,
+      minuteDeg: songProgress * 360,
+      hourDeg: songProgress * 30
+    };
+  }
+
   /**
    * 設定驗證：任何輸入都正規化成可用設定。
    * styleId 必須是已實作樣式（planned/未知一律退回 classic，避免選到做不出來的樣式）；
@@ -318,6 +357,7 @@
     quantizeProgress: quantizeProgress,
     revealedCount: revealedCount,
     particleBudget: particleBudget,
+    clockAngles: clockAngles,
     validateSettings: validateSettings,
     parseSettings: parseSettings,
     loadSettings: loadSettings,

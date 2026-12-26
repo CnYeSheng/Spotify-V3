@@ -18,6 +18,7 @@ const {
   quantizeProgress,
   revealedCount,
   particleBudget,
+  clockAngles,
   validateSettings,
   parseSettings,
   loadSettings,
@@ -25,7 +26,7 @@ const {
   STORAGE_KEY
 } = LyricStyles;
 
-test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，16 種 implemented，id 唯一', () => {
+test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，21 種 implemented，id 唯一', () => {
   assert.equal(STYLES.length, 44, 'Folia 盤點應為 44 列');
   assert.equal(ALL_STYLES.length, 45, '加上本專案經典列表共 45 列');
 
@@ -33,12 +34,13 @@ test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，16 種 
   assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
 
   const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
-  assert.equal(implemented.length, 16, '共 16/45 implemented（經典列表 + 第一批 5 種 + 第二批 5 種 + 第三批 5 種）');
+  assert.equal(implemented.length, 21, '共 21/45 implemented（經典列表 + 第一至四批各 5 種）');
   assert.deepEqual(
     implemented.map(s => s.id).sort(),
-    ['backdrop', 'classic', 'cloud-steps', 'condensed-color', 'confide', 'fireworks',
-     'floating-name', 'kinetic-lab', 'light-painting', 'lumen-flow', 'metaphor',
-     'mindscape', 'sonnet', 'stillness', 'teleprompter', 'tuning']
+    ['backdrop', 'chorus', 'classic', 'clockwork', 'cloud-steps', 'condensed-color',
+     'confide', 'fireworks', 'floating-name', 'kinetic-lab', 'light-painting',
+     'lumen-flow', 'metaphor', 'mindscape', 'mist-note', 'monet', 'sonnet',
+     'stillness', 'teleprompter', 'townscape', 'tuning']
   );
 
   const known = STYLES.filter(s => s.name !== '名稱待確認');
@@ -64,7 +66,11 @@ test('註冊表完整性：Folia 盤點 44 列 + 經典列表 = 45 列，16 種 
   for (const id of ['tuning', 'condensed-color', 'light-painting', 'fireworks', 'stillness']) {
     assert.ok(isImplemented(id), `第三批 ${id} 應可選`);
   }
-  assert.ok(!isImplemented('monet'), 'planned 不可選');
+  for (const id of ['mist-note', 'townscape', 'monet', 'clockwork', 'chorus']) {
+    assert.ok(isImplemented(id), `第四批 ${id} 應可選`);
+  }
+  assert.ok(!isImplemented('loop'), 'planned 不可選（回環）');
+  assert.ok(!isImplemented('mirror-stage'), 'planned 不可選（鏡台）');
   assert.ok(!isImplemented('unknown-01'));
 });
 
@@ -139,7 +145,10 @@ test('設定驗證：預設 classic、planned/未知樣式退回、強度與透�
   for (const id of ['tuning', 'condensed-color', 'light-painting', 'fireworks', 'stillness']) {
     assert.equal(validateSettings({ styleId: id, intensity: 'calm' }).styleId, id, `第三批 ${id} 可選入設定`);
   }
-  assert.equal(validateSettings({ styleId: 'monet' }).styleId, 'classic', 'planned 不可被選入設定');
+  for (const id of ['mist-note', 'townscape', 'monet', 'clockwork', 'chorus']) {
+    assert.equal(validateSettings({ styleId: id, intensity: 'normal' }).styleId, id, `第四批 ${id} 可選入設定`);
+  }
+  assert.equal(validateSettings({ styleId: 'loop' }).styleId, 'classic', 'planned 不可被選入設定');
   assert.equal(validateSettings({ styleId: 'unknown-01' }).styleId, 'classic');
   assert.equal(validateSettings({ styleId: 'nope' }).styleId, 'classic');
   assert.equal(validateSettings({ intensity: 'wild' }).intensity, 'normal');
@@ -166,7 +175,7 @@ test('設定讀寫：localStorage key、往返一致、壞 storage 不丟例外'
   assert.deepEqual(loadSettings(storage), saved);
 
   // 存入 planned 樣式會被正規化成 classic
-  saveSettings(storage, { styleId: 'monet' });
+  saveSettings(storage, { styleId: 'loop' });
   assert.equal(loadSettings(storage).styleId, 'classic');
 
   const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
@@ -226,4 +235,39 @@ test('花火粒子預算：強度遞增、手機降載、reduced-motion 歸零�
     { maxParticles: 0, burstParticles: 0, dprCap: 1 }, 'reduced-motion 不放粒子');
   assert.deepEqual(particleBudget('wild', 1280, false), normal, '未知強度退回 normal');
   assert.equal(particleBudget('normal', NaN, false).maxParticles, normal.maxParticles, '寬度未知不降載');
+});
+
+test('時計指針角度：秒針本句跳格、分針全曲一圈、時針一刻度、未知長度退回句序', () => {
+  // 本句一半、全曲四分之一
+  const a = clockAngles({ nowMs: 30000, lineStartMs: 28000, lineEndMs: 32000, songDurationMs: 120000, lineIndex: 9, totalLines: 40 });
+  assert.equal(a.lineProgress, 0.5);
+  assert.equal(a.songProgress, 0.25);
+  assert.equal(a.secondDeg, 180);
+  assert.equal(a.minuteDeg, 90);
+  assert.equal(a.hourDeg, 7.5);
+  // 秒針量化到 60 格（6 度一格）：格內不動、跨格跳一格
+  const base = { lineStartMs: 0, lineEndMs: 60000, songDurationMs: 60000 };
+  assert.equal(clockAngles({ ...base, nowMs: 400 }).secondDeg, 0);
+  assert.equal(clockAngles({ ...base, nowMs: 600 }).secondDeg, 6);
+  assert.equal(clockAngles({ ...base, nowMs: 1400 }).secondDeg, 6);
+  // 夾住範圍：句前/句後、全曲結束
+  assert.equal(clockAngles({ ...base, nowMs: -5000 }).secondDeg, 0);
+  const done = clockAngles({ ...base, nowMs: 999999 });
+  assert.equal(done.lineProgress, 1);
+  assert.equal(done.songProgress, 1);
+  assert.equal(done.minuteDeg, 360);
+  assert.equal(done.hourDeg, 30);
+  // 歌曲長度未知：以句序估算全曲進度
+  const est = clockAngles({ nowMs: 5000, lineStartMs: 4000, lineEndMs: 6000, songDurationMs: 0, lineIndex: 9, totalLines: 40 });
+  assert.equal(est.songProgress, 9.5 / 40);
+  assert.equal(est.minuteDeg, (9.5 / 40) * 360);
+  // 全無資料/壞輸入：停在 0 度不丟例外
+  for (const bad of [null, undefined, {}, { nowMs: NaN, lineStartMs: 'x', lineEndMs: null }]) {
+    const z = clockAngles(bad);
+    assert.deepEqual([z.lineProgress, z.songProgress, z.secondDeg, z.minuteDeg, z.hourDeg], [0, 0, 0, 0, 0]);
+  }
+  // 句起訖不合法（end <= start）：秒針停在 0，分針仍走全曲
+  const odd = clockAngles({ nowMs: 60000, lineStartMs: 5000, lineEndMs: 5000, songDurationMs: 120000 });
+  assert.equal(odd.secondDeg, 0);
+  assert.equal(odd.minuteDeg, 180);
 });
