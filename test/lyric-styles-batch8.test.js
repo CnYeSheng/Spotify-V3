@@ -1,7 +1,7 @@
 'use strict';
 
 // 第八批歌詞樣式（星潮·銀河/代碼雨/靜雪/餘燼/星際歌詞/粒子歌詞，
-// 擴充盤點後累計 57 implemented / 55 planned）：環境粒子預算純函數＋ CSS/JS 審計（舞台/嵌入列表/
+// 擴充盤點後累計 63 implemented / 55 planned）：環境粒子預算純函數＋ CSS/JS 審計（舞台/嵌入列表/
 // music-card/面板預覽全套、Canvas 生命週期封頂、動畫只用 transform/opacity）。
 
 const { test } = require('node:test');
@@ -29,16 +29,16 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第八批註冊表：六種 implemented、累計 57 implemented、planned 55', () => {
+test('第八批註冊表：六種 implemented、累計 63 implemented、planned 49', () => {
   for (const id of BATCH8) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
     assert.equal(LyricStyles.validateSettings({ styleId: id }).styleId, id);
     assert.ok(!LyricStyles.getStyle(id).concept.includes('待實作'), `${id} 概念不應再標待實作`);
   }
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 57);
-  assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 55,
-    '擴充盤點 planned 55 種待第十二批起實作');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 63);
+  assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 49,
+    '擴充盤點 planned 49 種待第十二批起實作');
 });
 
 test('ambientParticleBudget：各樣式強度上限、手機降載 55%、DPR 封頂、reduced 歸零', () => {
@@ -89,9 +89,9 @@ test('ambientParticleBudget：各樣式強度上限、手機降載 55%、DPR 封
   }
   // Canvas 樣式清單：花火＋第八批四種＋第九批流麻閃粉＋第十批 IronTime；常駐型四種
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
+    ['bioluminescence', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
-    ['code-rain', 'embers', 'glitter-flow', 'quiet-snow']);
+    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow']);
 });
 
 test('第八批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種齊全', () => {

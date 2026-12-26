@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十一批歌詞樣式（JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
-// CSS 立方體/電蝕刻痕，累計 57 implemented；planned 55）：
+// CSS 立方體/電蝕刻痕，累計 63 implemented；planned 49）：
 // pvLayoutForLine 構圖純函數＋電蝕刻痕電弧預算純函數＋CSS/JS
 // 審計（舞台/嵌入列表/music-card/面板預覽全套、Canvas 生命週期
 // 封頂、動畫只用 transform/opacity）。
@@ -31,7 +31,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 57 implemented、planned 55 即將推出', () => {
+test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 63 implemented、planned 49 即將推出', () => {
   for (const id of BATCH11) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -44,10 +44,10 @@ test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 57,
-    '57 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 63,
+    '63 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 55, 'planned 55 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 49, 'planned 49 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -94,10 +94,10 @@ test('ambientParticleBudget 電蝕刻痕：強度上限、手機降載 55%、DPR
       { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${id} 純 CSS 歸零`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
+    ['bioluminescence', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
-    ['code-rain', 'embers', 'glitter-flow', 'quiet-snow'],
-    '電蝕刻痕是綻放型非常駐型');
+    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow'],
+    '電蝕刻痕是綻放型非常駐型（生物螢光為第十二批常駐型）');
 });
 
 test('第十一批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種齊全', () => {
@@ -151,7 +151,7 @@ test('第十一批渲染接線：六種拆字揭示、JIZURA 構圖、電蝕刻�
   for (const id of BATCH11) {
     assert.ok(script.includes(`'${id}'`), `script.js 應接線 ${id}（拆字揭示清單）`);
   }
-  assert.ok(script.includes("'jizura-pv', 'ayu', 'sent', 'sent-ios26', 'css-cube', 'electro-etch']"),
+  assert.ok(script.includes("'jizura-pv', 'ayu', 'sent', 'sent-ios26', 'css-cube', 'electro-etch',"),
     '六種都在拆字揭示清單（上限 240 沿用既有判斷）');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
   assert.ok(script.includes('stage.dataset.pvLayout = String('), 'JIZURA 構圖寫入 dataset');

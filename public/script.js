@@ -6400,7 +6400,9 @@ class SpotifyLyricsPlayer {
                 // 第十批：52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime 同樣拆字元揭示
                 'hz52', 'aurora', 'huajian', 'dopamine', 'miside-drop', 'iron-time',
                 // 第十一批：JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/CSS 立方體/電蝕刻痕同樣拆字元揭示
-                'jizura-pv', 'ayu', 'sent', 'sent-ios26', 'css-cube', 'electro-etch'];
+                'jizura-pv', 'ayu', 'sent', 'sent-ios26', 'css-cube', 'electro-etch',
+                // 第十二批：霜花結晶/生物螢光/鈷藍網格/積木字牆/重字/琉璃幻境同樣拆字元揭示
+                'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6705,24 +6707,24 @@ class SpotifyLyricsPlayer {
         this._stageEl.style.setProperty('--clock-hour-deg', `${angles.hourDeg.toFixed(2)}deg`);
     }
 
-    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九/十/十一批粒子）----
+    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九/十/十一/十二批粒子）----
     // 花火/粒子歌詞/IronTime/電蝕刻痕是綻放型（換句/目前字觸發、消散後
     // 停迴圈；IronTime 火花偏水平濺射＋衝擊波、電蝕刻痕電火花＋電弧折線）；
-    // 代碼雨/靜雪/餘燼/流麻閃粉是常駐型（整場緩落/緩升/漂浮、粒子回收重用不增生）。
-    // 八種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
+    // 代碼雨/靜雪/餘燼/流麻閃粉/生物螢光是常駐型（整場緩落/緩升/漂浮、粒子回收重用不增生）。
+    // 九種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
     // 只在全螢幕、頁面可見、非 reduced-motion、非暫停時跑，
     // 切走樣式/切回 classic/離開全螢幕/暫停/頁面隱藏都停 rAF 並清畫布。
     // 粒子上限/DPR/手機降載走 lyric-styles.js 的預算純函數
     // （particleBudget / ambientParticleBudget，Node 可測）。
     _isStageCanvasStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.STAGE_CANVAS_STYLE_IDS) ||
-            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch'];
+            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence'];
         return ids.includes(styleId);
     }
 
     _isAmbientParticleStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.AMBIENT_PARTICLE_STYLE_IDS) ||
-            ['code-rain', 'quiet-snow', 'embers', 'glitter-flow'];
+            ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence'];
         return ids.includes(styleId);
     }
 
@@ -6740,7 +6742,7 @@ class SpotifyLyricsPlayer {
         return this._stageCanvasAllowed('fireworks');
     }
 
-    // 目前樣式的粒子預算：花火走 particleBudget，第八/九/十/十一批走
+    // 目前樣式的粒子預算：花火走 particleBudget，第八/九/十/十一/十二批走
     // ambientParticleBudget（同一形狀：maxParticles/burstParticles/dprCap）
     _stageParticleBudget() {
         const settings = this._lyricStyleSettings || {};
@@ -6913,6 +6915,21 @@ class SpotifyLyricsPlayer {
                 flickerSpeed: 1.2 + Math.random() * 2.4,
                 color: glitterColors[Math.floor(Math.random() * glitterColors.length)],
                 alpha: 0.4 + Math.random() * 0.6
+            };
+        }
+        if (styleId === 'bioluminescence') {
+            // 生物螢光：浮游光點緩升漂移、呼吸明滅（出界由繪製端回收到底部）
+            var bioColors = ['#5ff2c8', '#4fd8ff', '#9dffb0', '#7ef0ff'];
+            return {
+                x: Math.random() * width,
+                y: initial ? Math.random() * height : height + 8 + Math.random() * 40,
+                vx: (Math.random() - 0.5) * 10 * speedScale,
+                vy: -(5 + Math.random() * 11) * speedScale,
+                size: 1 + Math.random() * 2.1,
+                flickerPhase: Math.random() * Math.PI * 2,
+                flickerSpeed: 0.5 + Math.random() * 1.1,
+                color: bioColors[Math.floor(Math.random() * bioColors.length)],
+                alpha: 0.35 + Math.random() * 0.55
             };
         }
         // embers：自底部緩升、左右漂移、明滅
@@ -7108,6 +7125,31 @@ class SpotifyLyricsPlayer {
                 ctx.rotate(p.rot);
                 ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
                 ctx.restore();
+            }
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            return;
+        }
+        if (styleId === 'bioluminescence') {
+            // 生物螢光：加色混合的浮游光點，緩升＋橫漂＋慢呼吸明滅，出界回收到底部
+            ctx.globalCompositeOperation = 'lighter';
+            for (const p of fx.particles) {
+                p.x += p.vx * dt + Math.sin(timeSec * 0.5 + p.flickerPhase) * 6 * dt;
+                p.y += p.vy * dt;
+                if (p.y + p.size < 0 || p.x < -12 || p.x > fx.width + 12) {
+                    Object.assign(p, this._spawnAmbientParticle(styleId, false));
+                    continue;
+                }
+                const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(timeSec * p.flickerSpeed + p.flickerPhase));
+                ctx.globalAlpha = Math.max(0.05, p.alpha * pulse);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = Math.max(0.02, p.alpha * pulse * 0.28);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * 2.6, 0, Math.PI * 2);
+                ctx.fill();
             }
             ctx.globalAlpha = 1;
             ctx.globalCompositeOperation = 'source-over';

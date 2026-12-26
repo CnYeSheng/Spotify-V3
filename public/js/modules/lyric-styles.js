@@ -13,13 +13,14 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十、十一批已實作其中 12 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至十二批已實作其中 18 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
- * CSS 立方體/電蝕刻痕），其餘 55 種 planned（面板顯示「即將推出」、
+ * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
+ * 重字/琉璃幻境），其餘 49 種 planned（面板顯示「即將推出」、
  * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 57 / planned 55）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 63 / planned 49）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -121,7 +122,8 @@
   // 花箋/多巴胺/MiSide 掉落/IronTime/JIZURA 文字 PV/阿虞）。
   // 第十批實作前 6 種（52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime）、
   // 第十一批再實作 6 種（JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
-  // CSS 立方體/電蝕刻痕），其餘 55 種 planned：面板顯示「即將推出」、不可選入設定
+  // CSS 立方體/電蝕刻痕）、第十二批再實作 6 種（霜花結晶/生物螢光/
+  // 鈷藍網格/積木字牆/重字/琉璃幻境），其餘 49 種 planned：面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
   // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
@@ -138,12 +140,12 @@
     { id: 'sent-ios26', name: '已發送 · iOS 26', concept: '玻璃擬態訊息氣泡：通透磨砂與虹彩邊光，逐字光澤掃過（訊息氣泡概念原創詮釋，不用任何系統介面資產）。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'css-cube', name: 'CSS 立方體', concept: '字詞如立方體各面逐字翻面朝向觀眾點亮，背景線框立方體緩慢旋轉。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'electro-etch', name: '電蝕刻痕', concept: '電弧在深色金屬板上蝕刻字痕，逐字迸出電火花、唱過留下焦亮刻痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'frost-crystal', name: '霜花結晶', concept: '推想：霜花冰晶自邊緣向內生長，字詞在冰面上逐字凝結清晰。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'bioluminescence', name: '生物螢光', concept: '推想：深海螢光生物群圍繞字詞明滅，逐字泛起幽藍綠光。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'cobalt-grid', name: '鈷藍網格', concept: '推想：鈷藍透視網格地面延伸，字詞沿格線逐格亮起前進。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'block-wall', name: '積木字牆', concept: '推想：字詞如積木磚塊堆成牆面，逐字落磚砌齊整句。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'heavy-word', name: '重字', concept: '推想：巨重字體壓場，逐字落下帶重量感與地面震波。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'glaze-realm', name: '琉璃幻境', concept: '推想：琉璃釉彩流光折射，字詞透著彩色玻璃的通透光暈。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'frost-crystal', name: '霜花結晶', concept: '霜花冰晶自舞台邊緣向內生長，字詞在冰面上逐字凝結清晰、目前字結出冰藍晶面。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'bioluminescence', name: '生物螢光', concept: '深海螢光浮游生物在字詞周圍緩漂明滅，逐字泛起幽藍綠光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'cobalt-grid', name: '鈷藍網格', concept: '鈷藍透視網格地面向地平線延伸，字詞沿格線逐格亮起前進。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'block-wall', name: '積木字牆', concept: '字詞如彩色積木磚塊堆成牆面，逐字落磚砌齊整句、目前磚彈跳落定。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'heavy-word', name: '重字', concept: '巨重字體壓場，逐字落下帶重量感，地面泛起緩慢震波環。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'glaze-realm', name: '琉璃幻境', concept: '琉璃釉彩流光折射，字詞透著彩色玻璃的通透光暈逐字流彩。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'thunder-anvil', name: '雷暴雲砧', concept: '推想：雷暴雲砧壓頂、閃電劃過，字詞在雲層下逐字被電光照亮。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'misty-jiangnan', name: '煙雨江南', concept: '推想：煙雨水鄉場景，字詞如墨跡在雨幕與水面倒影間浮現。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'cassette-98', name: '98 磁帶記憶', concept: '推想：九八年卡帶機介面，磁帶轉輪轉動、字詞帶類比噪點。', status: 'planned', group: '場景系', origin: 'folia-mod' },
@@ -406,17 +408,17 @@
     };
   }
 
-  // 第八/九/十/十一批 Canvas 樣式（與花火共用同一張畫布、同一條
-  // rAF，同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/流麻閃粉是
-  // 常駐環境粒子，粒子歌詞/IronTime/電蝕刻痕是目前字觸發的綻放
+  // 第八/九/十/十一/十二批 Canvas 樣式（與花火共用同一張畫布、同一條
+  // rAF，同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/流麻閃粉/
+  // 生物螢光是常駐環境粒子，粒子歌詞/IronTime/電蝕刻痕是目前字觸發的綻放
   // （IronTime 另帶衝擊波、電蝕刻痕另帶電弧折線）。其餘樣式純
   // CSS，不在此列、預算歸零，保證不會無謂啟動 Canvas 迴圈。
-  var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow'];
-  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch'];
+  var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence'];
+  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence'];
 
   /**
-   * 環境粒子預算（第八/九/十/十一批 Canvas 用，比照花火 particleBudget 模式）：
-   * 常駐型（代碼雨字元柱/靜雪雪花/餘燼火星/流麻閃粉微片）整場都在跑，上限比
+   * 環境粒子預算（第八/九/十/十一/十二批 Canvas 用，比照花火 particleBudget 模式）：
+   * 常駐型（代碼雨字元柱/靜雪雪花/餘燼火星/流麻閃粉微片/生物螢光浮游光點）整場都在跑，上限比
    * 花火的一次性綻放更低；粒子歌詞是綻放型，另給 burstParticles。
    * 窄螢幕（<768px）降載至 55%，DPR 上限 calm 1.5 / 其餘 2，
    * reduced-motion 或非 Canvas 樣式直接歸零（不啟動 rAF）。
@@ -458,6 +460,11 @@
         calm: { maxParticles: 64, burstParticles: 14 },
         normal: { maxParticles: 110, burstParticles: 24 },
         chaotic: { maxParticles: 170, burstParticles: 38 }
+      },
+      'bioluminescence': {
+        calm: { maxParticles: 32, burstParticles: 0 },
+        normal: { maxParticles: 56, burstParticles: 0 },
+        chaotic: { maxParticles: 88, burstParticles: 0 }
       }
     };
     var table = tables[styleId];
