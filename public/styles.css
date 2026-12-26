@@ -20694,3 +20694,491 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="signal-tear"] .lyric-s
     .lyric-stage[data-style="wave-glow"] .lyric-stage-backdrop::before { width: 44vmin; height: 44vmin; margin: -22vmin 0 0 -22vmin; }
     .lyric-stage[data-style="letterpress"] .lyric-stage-backdrop::before { height: 12px; }
 }
+
+/* ============================================================
+   互動推廣第二波：字潮 / 文閃 / 星潮·銀河 / 月落星階 /
+   流麻閃粉 / 糖果飛行 / 失真頻道 / 像素旅途 / 流動字幕 /
+   代碼雨 / 靜雪 / 餘燼 / 星際歌詞 / 粒子歌詞 / 彈簧詩行 /
+   52Hz / 虹光 / 花箋 / 多巴胺 / MiSide掉落
+   （20 種，互動累計 74 種）
+   沿用第十七批歌詞 × 樣式互動機制：--line-progress（整行
+   進度）/ --word-ratio（目前字位置比）/ data-line-phase
+   （四等分幕次）/ 目前字脈衝層 .lyric-stage-pulse。每種
+   專屬 --pulse-color（與既有 54 種互不相同）、一個進度
+   驅動場景元素、一個目前字跟隨光暈/標記（星潮保留既有
+   流星動畫，改幕次加速流星頻率）。只改造既有布景偽元素、
+   不新增 DOM、不新增 keyframes；被接管的偽元素停用既有
+   漂移動畫，改由歌詞進度驅動。Canvas 樣式（流麻閃粉/
+   代碼雨/靜雪/餘燼/粒子歌詞）粒子預算封頂不變，只讓
+   布景光暈隨進度變化。動畫只用 transform/opacity，脈衝
+   頻率/峰值沿用 interactionParams 封頂（光敏安全、不新增
+   頻閃；文閃/失真頻道維持 steps 硬切、不閃爍），手機
+   降載、reduced-motion 全停。原創實作，未複製 Folia/
+   模組/Mineradio 程式碼/CSS/資產；MiSide 掉落只用原創
+   垂線與落地光，不用其美術/角色/標誌。
+   ============================================================ */
+
+/* ---- 字潮：底潮隨進度漲起、頂部潮光隨目前字橫移 ---- */
+.lyric-stage[data-style="word-tide"] { --pulse-color: #25c2a0; }
+.lyric-stage[data-style="word-tide"] .lyric-stage-backdrop::after {
+    animation: none; transform-origin: center bottom;
+    opacity: calc(.35 + var(--line-progress, 0) * .5);
+    transform: translateY(calc((1 - var(--line-progress, 0)) * 18%))
+        scaleY(calc(.82 + var(--line-progress, 0) * .3));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="word-tide"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.5 * var(--stage-glow, .75));
+    transform: translateX(calc((var(--word-ratio, 0) - .5) * 14%));
+    transition: transform 340ms ease;
+}
+
+/* ---- 文閃：斜切色塊隨進度硬切展開、方塊標記隨目前字跳格（不閃爍） ---- */
+.lyric-stage[data-style="text-flash"] { --pulse-color: #ffd400; }
+.lyric-stage[data-style="text-flash"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: 0; top: 0; width: 46%; height: 100%;
+    pointer-events: none; transform-origin: left center;
+    clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%);
+    background: linear-gradient(112deg, rgba(255,212,0,.8), rgba(255,212,0,.55));
+    opacity: .85;
+    transform: scaleX(calc(.12 + var(--line-progress, 0) * .88));
+    transition: transform 160ms steps(4, end);
+}
+.lyric-stage[data-style="text-flash"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; left: 8%; bottom: 13%; width: 14px; height: 14px;
+    pointer-events: none; background: #ffffff;
+    box-shadow: 5px 5px 0 rgba(16,16,20,.65);
+    opacity: calc(.9 * var(--stage-glow, .75));
+    transform: translateX(calc(var(--word-ratio, 0) * 62vw));
+    transition: transform 180ms steps(6, end);
+}
+
+/* ---- 星潮·銀河：銀河帶隨進度橫移凝聚、幕次加速流星 ---- */
+.lyric-stage[data-style="star-tide"] { --pulse-color: #7c6cff; }
+.lyric-stage[data-style="star-tide"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.5 + var(--line-progress, 0) * .4);
+    transform: rotate(-14deg)
+        translateX(calc((var(--line-progress, 0) - .5) * 6%))
+        scale(calc(.94 + var(--line-progress, 0) * .14));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="star-tide"][data-line-phase="1"] .lyric-stage-backdrop::after {
+    animation-duration: calc(6.5s / var(--stage-motion, 1));
+}
+.lyric-stage[data-style="star-tide"][data-line-phase="2"] .lyric-stage-backdrop::after {
+    animation-duration: calc(5.5s / var(--stage-motion, 1));
+}
+.lyric-stage[data-style="star-tide"][data-line-phase="3"] .lyric-stage-backdrop::after {
+    animation-duration: calc(4.5s / var(--stage-motion, 1));
+}
+
+/* ---- 月落星階：星階隨進度升起、月盤隨目前字西沉 ---- */
+.lyric-stage[data-style="moon-steps"] { --pulse-color: #f7d774; }
+.lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.55 + var(--line-progress, 0) * .4);
+    transform: translateX(-50%)
+        translateY(calc((1 - var(--line-progress, 0)) * 7%));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::before {
+    animation: none;
+    transform: translate(calc(var(--word-ratio, 0) * -34vw),
+            calc(var(--word-ratio, 0) * 9vh))
+        scale(calc(.96 + var(--word-ratio, 0) * .08));
+    transition: transform 340ms ease;
+}
+
+/* ---- 流麻閃粉：粉色流體隨進度漲滿、青色流體隨目前字對流（Canvas 預算不變） ---- */
+.lyric-stage[data-style="glitter-flow"] { --pulse-color: #f06fd8; }
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.45 + var(--line-progress, 0) * .4);
+    transform: translate(calc((var(--line-progress, 0) - .5) * 10%),
+            calc(var(--line-progress, 0) * 6%))
+        scale(calc(.92 + var(--line-progress, 0) * .26));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.55 * var(--stage-glow, .75) + .18);
+    transform: translate(calc((var(--word-ratio, 0) - .5) * -14%),
+        calc((var(--word-ratio, 0) - .5) * 8%));
+    transition: transform 340ms ease;
+}
+
+/* ---- 糖果飛行：左糖棒隨進度升起轉正、右糖棒隨目前字浮沉 ---- */
+.lyric-stage[data-style="candy-flight"] { --pulse-color: #ff4f9a; }
+.lyric-stage[data-style="candy-flight"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.65 + var(--line-progress, 0) * .3);
+    transform: translateY(calc((1 - var(--line-progress, 0)) * 10%))
+        rotate(calc(9deg - var(--line-progress, 0) * 7deg));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="candy-flight"] .lyric-stage-backdrop::after {
+    animation: none;
+    transform: translateY(calc((var(--word-ratio, 0) - .5) * -14%))
+        rotate(calc(-9deg + var(--word-ratio, 0) * 7deg));
+    transition: transform 340ms ease;
+}
+
+/* ---- 失真頻道：彩條隨進度硬切掃開、靜電噪點隨目前字錯位（不閃爍） ---- */
+.lyric-stage[data-style="glitch-channel"] { --pulse-color: #ff2e63; }
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-backdrop::before {
+    transform-origin: left center;
+    opacity: calc(.55 + var(--line-progress, 0) * .4);
+    transform: scaleX(calc(.18 + var(--line-progress, 0) * .82));
+    transition: transform 200ms steps(5, end), opacity 200ms steps(5, end);
+}
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.34 + var(--word-ratio, 0) * .3);
+    transform: translateX(calc((var(--word-ratio, 0) - .5) * 18px));
+    transition: transform 160ms steps(4, end), opacity 160ms steps(4, end);
+}
+
+/* ---- 像素旅途：像素丘陵隨進度逐格捲動、像素太陽隨目前字橫越 ---- */
+.lyric-stage[data-style="pixel-journey"] { --pulse-color: #46b83a; }
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-backdrop::before {
+    opacity: calc(.82 + var(--line-progress, 0) * .18);
+    transform: translateX(calc(var(--line-progress, 0) * -4%)) scale(1.08);
+    transition: transform 240ms steps(8, end), opacity 240ms linear;
+}
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-backdrop::after {
+    animation: none;
+    transform: translate(calc(var(--word-ratio, 0) * -38vw),
+        calc(var(--word-ratio, 0) * -8vh));
+    transition: transform 240ms steps(6, end);
+}
+
+/* ---- 流動字幕：字幕條隨進度填滿、上方讀字光段隨目前字 ---- */
+.lyric-stage[data-style="flowing-captions"] { --pulse-color: #4d7cff; }
+.lyric-stage[data-style="flowing-captions"] .lyric-stage-backdrop::before {
+    animation: none; transform-origin: left center;
+    transform: scaleX(calc(.08 + var(--line-progress, 0) * .92));
+    transition: transform 260ms linear;
+}
+.lyric-stage[data-style="flowing-captions"] .lyric-stage-backdrop::after {
+    opacity: calc(.35 + var(--word-ratio, 0) * .45);
+    transform: translateX(calc((var(--word-ratio, 0) - .5) * 10%))
+        scaleX(calc(.6 + var(--word-ratio, 0) * .7));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 代碼雨：暗角隨進度收攏聚焦、掃描光柱隨目前字（Canvas 預算不變） ---- */
+.lyric-stage[data-style="code-rain"] { --pulse-color: #00c853; }
+.lyric-stage[data-style="code-rain"] .lyric-stage-backdrop::before {
+    opacity: calc(.7 + var(--line-progress, 0) * .3);
+    transform: scale(calc(1.12 - var(--line-progress, 0) * .12));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="code-rain"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; left: 8%; top: 0; bottom: 0; width: 9%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent,
+        rgba(0,255,140,.22), transparent);
+    opacity: calc(.8 * var(--stage-glow, .75));
+    transform: translateX(calc(var(--word-ratio, 0) * 74vw));
+    transition: transform 340ms ease;
+}
+
+/* ---- 靜雪：雪原隨進度積高、月光柱隨目前字（Canvas 預算不變） ---- */
+.lyric-stage[data-style="quiet-snow"] { --pulse-color: #8fc7ee; }
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.5 + var(--line-progress, 0) * .45);
+    transform: translateY(calc((1 - var(--line-progress, 0)) * 12%));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: 6%; top: 12%; width: 16%; height: 52%;
+    pointer-events: none; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(210,235,255,.5), transparent 70%);
+    opacity: calc(.5 * var(--stage-glow, .75));
+    transform: translateX(calc(var(--word-ratio, 0) * 430%));
+    transition: transform 340ms ease;
+}
+
+/* ---- 餘燼：火床隨進度漲起、熱氣光柱隨目前字上升（Canvas 預算不變） ---- */
+.lyric-stage[data-style="embers"] { --pulse-color: #ff6a00; }
+.lyric-stage[data-style="embers"] .lyric-stage-backdrop::after {
+    animation: none; transform-origin: center bottom;
+    opacity: calc(.5 + var(--line-progress, 0) * .45);
+    transform: translateY(calc((1 - var(--line-progress, 0)) * 10%))
+        scaleY(calc(.85 + var(--line-progress, 0) * .3));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="embers"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: 7%; bottom: 8%; width: 13%; height: 46%;
+    pointer-events: none; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255,140,50,.45), transparent 70%);
+    opacity: calc(.55 * var(--stage-glow, .75));
+    transform: translate(calc(var(--word-ratio, 0) * 500%),
+        calc(var(--word-ratio, 0) * -18%));
+    transition: transform 340ms ease;
+}
+
+/* ---- 星際歌詞：外軌道隨進度旋進、內虛線軌道隨目前字逆轉 ---- */
+.lyric-stage[data-style="interstellar"] { --pulse-color: #5aa9e6; }
+.lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.4 + var(--line-progress, 0) * .4);
+    transform: translate(-50%, -50%)
+        rotate(calc(-11deg + var(--line-progress, 0) * 22deg))
+        scale(calc(.96 + var(--line-progress, 0) * .07));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.3 + var(--word-ratio, 0) * .4);
+    transform: translate(-50%, -50%)
+        rotate(calc(-7deg - var(--word-ratio, 0) * 36deg));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 粒子歌詞：星雲核隨進度凝聚、粒子暈隨目前字（Canvas 預算不變） ---- */
+.lyric-stage[data-style="particle-lyrics"] { --pulse-color: #a855f7; }
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: 50%; top: 48%;
+    width: 64vmin; height: 64vmin; margin: -32vmin 0 0 -32vmin;
+    pointer-events: none; border-radius: 50%;
+    background:
+        radial-gradient(circle at 40% 42%,
+            color-mix(in srgb, var(--primary) 38%, transparent), transparent 62%),
+        radial-gradient(circle at 62% 60%,
+            color-mix(in srgb, var(--accent) 32%, transparent), transparent 64%);
+    opacity: calc(.3 + var(--line-progress, 0) * .55);
+    transform: scale(calc(1.25 - var(--line-progress, 0) * .4));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; left: 6%; top: 30%; width: 14%; height: 40%;
+    pointer-events: none; border-radius: 50%;
+    background:
+        radial-gradient(circle, rgba(225,210,255,.8) 1.3px, transparent 1.9px),
+        radial-gradient(ellipse, color-mix(in srgb, var(--accent) 40%, transparent), transparent 70%);
+    background-size: 18px 18px, auto;
+    opacity: calc(.6 * var(--stage-glow, .75));
+    transform: translateX(calc(var(--word-ratio, 0) * 460%));
+    transition: transform 340ms ease;
+}
+
+/* ---- 彈簧詩行：左彈簧隨進度拉伸、右彈簧隨目前字壓縮位移 ---- */
+.lyric-stage[data-style="spring-verse"] { --pulse-color: #ef7fae; }
+.lyric-stage[data-style="spring-verse"] .lyric-stage-backdrop::before {
+    animation: none; transform-origin: center top;
+    opacity: calc(.45 + var(--line-progress, 0) * .4);
+    transform: scaleY(calc(.35 + var(--line-progress, 0) * .65));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="spring-verse"] .lyric-stage-backdrop::after {
+    animation: none;
+    transform: translateY(calc((var(--word-ratio, 0) - .5) * 9%))
+        scaleY(calc(1.08 - var(--word-ratio, 0) * .16));
+    transition: transform 340ms ease;
+}
+
+/* ---- 52Hz：中央低頻年輪隨進度擴散、角落年輪隨目前字漂移 ---- */
+.lyric-stage[data-style="hz52"] { --pulse-color: #2ea8e0; }
+.lyric-stage[data-style="hz52"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.45 + var(--line-progress, 0) * .5);
+    transform: translate(-50%, -50%)
+        scale(calc(.78 + var(--line-progress, 0) * .42));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="hz52"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.35 + var(--word-ratio, 0) * .4);
+    transform: translate(calc((var(--word-ratio, 0) - .5) * -8%),
+            calc((var(--word-ratio, 0) - .5) * -8%))
+        scale(calc(.9 + var(--word-ratio, 0) * .22));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 虹光：主光幕隨進度展開、副光幕隨目前字對流 ---- */
+.lyric-stage[data-style="aurora"] { --pulse-color: #34f5a5; }
+.lyric-stage[data-style="aurora"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.5 + var(--line-progress, 0) * .4);
+    transform: rotate(-11deg)
+        translateX(calc((var(--line-progress, 0) - .5) * 7%))
+        scaleY(calc(.82 + var(--line-progress, 0) * .36));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="aurora"] .lyric-stage-backdrop::after {
+    animation: none;
+    opacity: calc(.3 + var(--word-ratio, 0) * .45);
+    transform: rotate(-11deg)
+        translateX(calc((var(--word-ratio, 0) - .5) * -9%));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 花箋：箋框隨進度收攏定版、花瓣隨目前字漂移 ---- */
+.lyric-stage[data-style="huajian"] { --pulse-color: #c94f6d; }
+.lyric-stage[data-style="huajian"] .lyric-stage-backdrop::before {
+    opacity: calc(.55 + var(--line-progress, 0) * .45);
+    transform: scale(calc(.965 + var(--line-progress, 0) * .035));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="huajian"] .lyric-stage-backdrop::after {
+    opacity: calc(.55 + var(--word-ratio, 0) * .4);
+    transform: translate(calc((var(--word-ratio, 0) - .5) * 3.5%),
+            calc((var(--word-ratio, 0) - .5) * -2.5%))
+        rotate(calc((var(--word-ratio, 0) - .5) * 2deg));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* ---- 多巴胺：粉色泡泡簇隨進度膨脹轉正、方塊簇隨目前字跳移 ---- */
+.lyric-stage[data-style="dopamine"] { --pulse-color: #00a99d; }
+.lyric-stage[data-style="dopamine"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.7 + var(--line-progress, 0) * .3);
+    transform: translateY(calc((1 - var(--line-progress, 0)) * -6%))
+        scale(calc(.82 + var(--line-progress, 0) * .34))
+        rotate(calc(-6deg + var(--line-progress, 0) * 12deg));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="dopamine"] .lyric-stage-backdrop::after {
+    animation: none;
+    transform: translate(calc((.5 - var(--word-ratio, 0)) * 6vw),
+            calc((var(--word-ratio, 0) - .5) * -7vh))
+        rotate(calc(14deg + var(--word-ratio, 0) * 20deg))
+        scale(calc(.92 + var(--word-ratio, 0) * .18));
+    transition: transform 340ms ease;
+}
+
+/* ---- MiSide掉落：落地光隨進度展開、垂線隨目前字緩降（原創垂線/落地光） ---- */
+.lyric-stage[data-style="miside-drop"] { --pulse-color: #e6c07a; }
+.lyric-stage[data-style="miside-drop"] .lyric-stage-backdrop::after {
+    opacity: calc(.45 + var(--line-progress, 0) * .5);
+    transform: scaleX(calc(.25 + var(--line-progress, 0) * .75));
+    transition: transform 260ms linear, opacity 260ms linear;
+}
+.lyric-stage[data-style="miside-drop"] .lyric-stage-backdrop::before {
+    animation: none;
+    opacity: calc(.3 + var(--word-ratio, 0) * .35);
+    transform: translate(calc((var(--word-ratio, 0) - .5) * 2%),
+        calc(var(--word-ratio, 0) * 5%));
+    transition: transform 340ms ease, opacity 340ms ease;
+}
+
+/* 互動推廣第二波減少動態：進度位移＋目前字跟隨＋脈衝全停（通用層已停脈衝） */
+@media (prefers-reduced-motion: reduce) {
+    .lyric-stage[data-style="word-tide"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="word-tide"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="text-flash"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="text-flash"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="star-tide"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="star-tide"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="candy-flight"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="candy-flight"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="glitch-channel"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="glitch-channel"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="pixel-journey"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="pixel-journey"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="flowing-captions"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="flowing-captions"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="code-rain"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="code-rain"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="embers"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="embers"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="spring-verse"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="spring-verse"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="hz52"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="hz52"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="aurora"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="aurora"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="huajian"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="huajian"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="dopamine"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="dopamine"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="miside-drop"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="miside-drop"] .lyric-stage-backdrop::after { animation: none !important; transition: none !important; transform: none; }
+    /* 置中型布景保留置中定位，只停進度/跟隨位移 */
+    .lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::after { transform: translateX(-50%); }
+    .lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::after { transform: translate(-50%, -50%) rotate(-9deg); }
+    .lyric-stage[data-style="hz52"] .lyric-stage-backdrop::before { transform: translate(-50%, -50%); }
+}
+.lyric-stage.stage-reduced-motion[data-style="word-tide"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="word-tide"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="text-flash"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="text-flash"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="star-tide"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="star-tide"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="moon-steps"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="moon-steps"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="glitter-flow"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="glitter-flow"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="candy-flight"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="candy-flight"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="glitch-channel"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="glitch-channel"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="pixel-journey"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="pixel-journey"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="flowing-captions"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="flowing-captions"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="code-rain"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="code-rain"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="quiet-snow"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="quiet-snow"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="embers"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="embers"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="interstellar"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="interstellar"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="particle-lyrics"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="particle-lyrics"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="spring-verse"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="spring-verse"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="hz52"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="hz52"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="aurora"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="aurora"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="huajian"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="huajian"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="dopamine"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="dopamine"] .lyric-stage-backdrop::after,
+    .lyric-stage.stage-reduced-motion[data-style="miside-drop"] .lyric-stage-backdrop::before,
+    .lyric-stage.stage-reduced-motion[data-style="miside-drop"] .lyric-stage-backdrop::after { animation: none !important; transition: none !important; transform: none; }
+.lyric-stage.stage-reduced-motion[data-style="moon-steps"] .lyric-stage-backdrop::after { transform: translateX(-50%); }
+.lyric-stage.stage-reduced-motion[data-style="interstellar"] .lyric-stage-backdrop::before,
+.lyric-stage.stage-reduced-motion[data-style="interstellar"] .lyric-stage-backdrop::after { transform: translate(-50%, -50%) rotate(-9deg); }
+.lyric-stage.stage-reduced-motion[data-style="hz52"] .lyric-stage-backdrop::before { transform: translate(-50%, -50%); }
+
+/* 互動推廣第二波手機版面：場景元素收斂降載、不擋字（脈衝縮小沿用第十七批） */
+@media (max-width: 767px) {
+    .lyric-stage[data-style="word-tide"] .lyric-stage-backdrop::after { height: 42%; }
+    .lyric-stage[data-style="text-flash"] .lyric-stage-backdrop::before { width: 58%; }
+    .lyric-stage[data-style="star-tide"] .lyric-stage-backdrop::before { height: 38%; }
+    .lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::after { height: 30%; }
+    .lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop::before { width: 76%; height: 60%; }
+    .lyric-stage[data-style="candy-flight"] .lyric-stage-backdrop::before { opacity: calc(.5 + var(--line-progress, 0) * .35); }
+    .lyric-stage[data-style="glitch-channel"] .lyric-stage-backdrop::before { height: 18px; }
+    .lyric-stage[data-style="pixel-journey"] .lyric-stage-backdrop::before { height: 34%; }
+    .lyric-stage[data-style="flowing-captions"] .lyric-stage-backdrop::before { left: 5%; right: 5%; bottom: 13%; }
+    .lyric-stage[data-style="code-rain"] .lyric-stage-backdrop::before { opacity: calc(.6 + var(--line-progress, 0) * .3); }
+    .lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop::after { height: 20%; }
+    .lyric-stage[data-style="embers"] .lyric-stage-backdrop::after { height: 27%; }
+    .lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::before { width: 96vw; height: 46vh; }
+    .lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop::before { width: 50vmin; height: 50vmin; margin: -25vmin 0 0 -25vmin; }
+    .lyric-stage[data-style="spring-verse"] .lyric-stage-backdrop::before { left: 1.5%; width: 18px; }
+    .lyric-stage[data-style="hz52"] .lyric-stage-backdrop::before { width: 110vw; }
+    .lyric-stage[data-style="aurora"] .lyric-stage-backdrop::before { height: 38%; }
+    .lyric-stage[data-style="huajian"] .lyric-stage-backdrop::before { inset: 10px; }
+    .lyric-stage[data-style="dopamine"] .lyric-stage-backdrop::before { left: 1.5%; width: 58px; height: 58px; }
+    .lyric-stage[data-style="miside-drop"] .lyric-stage-backdrop::after { left: 5%; right: 5%; }
+}

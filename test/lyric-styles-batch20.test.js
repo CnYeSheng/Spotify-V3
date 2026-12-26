@@ -59,8 +59,8 @@ test('第二十批註冊表：六種 implemented（origin folia-mod）、累計 
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
       `${style.id} planned 不可被選入設定`);
   }
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 54,
-    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 = 54');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 74,
+    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 + 第二波 20 = 74');
   // 像素奇旅與像素旅途為市場獨立條目、皆可選
   assert.ok(LyricStyles.isImplemented('pixel-odyssey') && LyricStyles.isImplemented('pixel-journey'),
     '像素奇旅≠像素旅途，兩者獨立');

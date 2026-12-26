@@ -661,7 +661,13 @@
     'mist-note', 'teleprompter', 'kinetic-lab', 'floating-name',
     'monet', 'chorus', 'confide', 'loop', 'mirror-stage',
     'clockwork', 'huayu', 'mega-screen', 'stargazing', 'wave-glow',
-    'letterpress'];
+    'letterpress',
+    // 互動推廣第二波（20 種，累計 74 種）
+    'word-tide', 'text-flash', 'star-tide', 'moon-steps',
+    'glitter-flow', 'candy-flight', 'glitch-channel', 'pixel-journey',
+    'flowing-captions', 'code-rain', 'quiet-snow', 'embers',
+    'interstellar', 'particle-lyrics', 'spring-verse', 'hz52',
+    'aurora', 'huajian', 'dopamine', 'miside-drop'];
 
   function isInteractiveStyleId(id) {
     return INTERACTIVE_STYLE_IDS.indexOf(id) >= 0;

@@ -43,14 +43,14 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('互動推廣第一波註冊：24 種加入互動清單、累計 54、無重複', () => {
+test('互動推廣第一波註冊：24 種加入互動清單、累計 74、無重複', () => {
   for (const id of WAVE1) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應為 implemented`);
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 應加入互動樣式清單`);
   }
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 54,
-    '互動樣式 = 原 30 + 第一波 24 = 54');
-  assert.equal(new Set(LyricStyles.INTERACTIVE_STYLE_IDS).size, 54, '互動清單無重複');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 74,
+    '互動樣式 = 原 30 + 第一波 24 + 第二波 20 = 74');
+  assert.equal(new Set(LyricStyles.INTERACTIVE_STYLE_IDS).size, 74, '互動清單無重複');
   assert.ok(!LyricStyles.isInteractiveStyleId('stillness'), '靜止不加互動（安靜閱讀）');
   assert.ok(!LyricStyles.isInteractiveStyleId('clean-screen'), '淨屏不加互動');
 });

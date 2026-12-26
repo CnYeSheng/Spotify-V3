@@ -87,21 +87,26 @@ test('互動機制純函數：脈衝參數三段封頂、手機降載、reduced-
     [0, 0, 1, 2, 3, 3, 3, 0, 0], '整行四等分相位 0..3');
   assert.deepEqual([...LyricStyles.INTERACTIVE_STYLE_IDS].sort(),
     [
-      'abyss-specimen', 'backdrop', 'bopo-white-paper', 'chorus',
-      'clockwork', 'cloud-steps', 'color-newspaper', 'condensed-color',
-      'confide', 'convex-lens-theatre', 'dada-collage', 'dark-industrial-archive',
-      'fireworks', 'fl-track-deck', 'flipbook-theatre', 'floating-name',
-      'four-seasons-path', 'glow-emoji-pile', 'handwriting', 'huayu',
-      'kinetic-lab', 'kinetic-typesetting', 'letterpress', 'light-painting',
-      'loop', 'lumen-flow', 'macro-terminal-cinema', 'mega-screen',
-      'metaphor', 'mindscape', 'mirror-stage', 'mist-note',
-      'monet', 'neon-rain-alley', 'optical-slit', 'perler-workshop',
-      'pixel-odyssey', 'polarity-typesetting', 'raster-word-realm', 'signal-tear',
-      'sonnet', 'soundtrack-lockmirror', 'spatial-wandering-line', 'stargazing',
-      'suspended-balance', 'swiss-collage', 'teleprompter', 'timebreak-blade',
-      'townscape', 'tuning', 'vinyl', 'washi-poem-mirror',
-      'wave-glow', 'weightless-architecture'],
-    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 = 54');
+      'abyss-specimen', 'aurora', 'backdrop', 'bopo-white-paper',
+      'candy-flight', 'chorus', 'clockwork', 'cloud-steps',
+      'code-rain', 'color-newspaper', 'condensed-color', 'confide',
+      'convex-lens-theatre', 'dada-collage', 'dark-industrial-archive', 'dopamine',
+      'embers', 'fireworks', 'fl-track-deck', 'flipbook-theatre',
+      'floating-name', 'flowing-captions', 'four-seasons-path', 'glitch-channel',
+      'glitter-flow', 'glow-emoji-pile', 'handwriting', 'huajian',
+      'huayu', 'hz52', 'interstellar', 'kinetic-lab',
+      'kinetic-typesetting', 'letterpress', 'light-painting', 'loop',
+      'lumen-flow', 'macro-terminal-cinema', 'mega-screen', 'metaphor',
+      'mindscape', 'mirror-stage', 'miside-drop', 'mist-note',
+      'monet', 'moon-steps', 'neon-rain-alley', 'optical-slit',
+      'particle-lyrics', 'perler-workshop', 'pixel-journey', 'pixel-odyssey',
+      'polarity-typesetting', 'quiet-snow', 'raster-word-realm', 'signal-tear',
+      'sonnet', 'soundtrack-lockmirror', 'spatial-wandering-line', 'spring-verse',
+      'star-tide', 'stargazing', 'suspended-balance', 'swiss-collage',
+      'teleprompter', 'text-flash', 'timebreak-blade', 'townscape',
+      'tuning', 'vinyl', 'washi-poem-mirror', 'wave-glow',
+      'weightless-architecture', 'word-tide'],
+    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 + 第二波 20 = 74');
   assert.ok(!LyricStyles.isInteractiveStyleId('stillness'), '靜止不加互動（安靜閱讀）');
   assert.ok(!LyricStyles.isInteractiveStyleId('clean-screen'), '淨屏不加互動');
 });
