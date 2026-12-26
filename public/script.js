@@ -6431,7 +6431,7 @@ class SpotifyLyricsPlayer {
             const hasWords = words.length > 0 && words.some(w => Number.isFinite(Number(w.time)));
             // 第二批大字系：無逐字資料時拆字元逐個揭示（見 _renderStageChars）
             // 第三批光效系、第四批場景/群唱同樣拆字元揭示；靜止刻意整行呈現（幾乎無動畫）
-            const charStyles = ['floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab',
+            const charStyles = ['lumen-flow', 'mindscape', 'metaphor', 'floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab',
                 'tuning', 'condensed-color', 'light-painting', 'fireworks',
                 'mist-note', 'townscape', 'monet', 'clockwork', 'chorus', 'loop', 'mirror-stage',
                 'huayu', 'vinyl', 'mega-screen', 'stargazing', 'wave-glow', 'letterpress',
@@ -6473,8 +6473,6 @@ class SpotifyLyricsPlayer {
                 current.appendChild(span);
             } else if (styleId === 'cloud-steps') {
                 this._renderStageSteps(current, text, hasWords ? words : null);
-            } else if (styleId === 'mindscape') {
-                this._renderStageScatter(current, text, hasWords ? words : null, index);
             } else if (hasWords) {
                 let dropcapDone = false;
                 // 詞間空白：token 兩端空白收掉、需要處補空白文字節點，
@@ -6589,25 +6587,6 @@ class SpotifyLyricsPlayer {
         });
     }
 
-    // 心象：單字錯落散布，位置由字序種子決定（穩定不跳動）
-    _renderStageScatter(current, text, words, lineIndex) {
-        const tokens = words
-            ? words.map((word, i) => ({ text: this._stageWordText(word.text).replace(/^\s+|\s+$/g, ''), word, index: i }))
-                .filter(token => token.text)
-            : Array.from(text.replace(/\s+/g, '')).map(ch => ({ text: ch, word: null, index: -1 }));
-        tokens.forEach((token, i) => {
-            const span = document.createElement('span');
-            span.className = 'stage-word stage-scatter-token' + (words ? ' waiting' : ' stage-whole-line');
-            span.textContent = token.text;
-            const scatter = window.LyricStyles.seededScatter(i, lineIndex);
-            span.style.setProperty('--sx', scatter.x.toFixed(3));
-            span.style.setProperty('--sy', scatter.y.toFixed(3));
-            span.style.setProperty('--sr', scatter.rotate.toFixed(2));
-            span.style.setProperty('--ss', scatter.scale.toFixed(3));
-            current.appendChild(span);
-            if (words) this._stageState.words.push(this._stageWordState(span, words, token.index));
-        });
-    }
 
     // 第二批大字系的無逐字退化：整行拆成字元 span，
     // 由 _updateStageProgress 依整行進度逐個揭示（量化到 5% 格才動 DOM）。
@@ -7016,7 +6995,9 @@ class SpotifyLyricsPlayer {
         const etch = styleId === 'electro-etch';
         const saw = styleId === 'chainsaw-sparks';
         const palette = forge || saw ? ['#ffd166', '#ff9e3d', '#ff6b1a', '#fff3d6']
-            : etch ? ['#bffbff', '#54e0ff', '#8f7bff', '#ffffff'] : colors;
+            : etch ? ['#bffbff', '#54e0ff', '#8f7bff', '#ffffff']
+            // 花火 Folia hanabi 移植：night 角色火花色（hanabi/color.ts ROLES.night.sparks）
+            : styleId === 'fireworks' ? ['#ffd166', '#ff6fa5', '#7bdff2', '#ffffff', '#b79cff'] : colors;
         const count = Math.max(6, Math.round(budget.burstParticles * (scale || 1)));
         for (let i = 0; i < count; i++) {
             const angle = saw ? Math.PI * (0.12 + Math.random() * 0.76)
@@ -7154,6 +7135,34 @@ class SpotifyLyricsPlayer {
                 swayAmp: 5 + Math.random() * 13,
                 swaySpeed: 0.5 + Math.random() * 0.9,
                 alpha: 0.3 + Math.random() * 0.5
+            };
+        }
+        if (styleId === 'mirror-stage') {
+            // 鏡台 Folia diorama 移植：點陣走廊的點自遠方霧中向鏡頭流動
+            // （dioramaParticleModel.ts 點雲的 Canvas 近似，預算封頂）
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 0.12 + Math.random() * 0.88;
+            return {
+                x: width / 2 + Math.cos(angle) * radius * width * 0.52,
+                y: height / 2 + Math.sin(angle) * radius * height * 0.52,
+                angle, radius: initial ? radius : 0.06 + Math.random() * 0.1,
+                vr: (0.028 + Math.random() * 0.05) * speedScale,
+                size: 0.8 + Math.random() * 1.9,
+                alpha: 0.25 + Math.random() * 0.6,
+                color: ['#ffffff', '#ffd9a0', '#9fd8ff'][Math.floor(Math.random() * 3)]
+            };
+        }
+        if (styleId === 'light-painting') {
+            // 繪光 Folia lumiere 移植：體積光中的浮塵緩漂明滅（moteAmount 近似）
+            return {
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * 9 * speedScale,
+                vy: -(2 + Math.random() * 6) * speedScale,
+                size: 0.7 + Math.random() * 1.8,
+                flickerPhase: Math.random() * Math.PI * 2,
+                flickerSpeed: 0.4 + Math.random() * 0.9,
+                alpha: 0.2 + Math.random() * 0.55
             };
         }
         // embers：自底部緩升、左右漂移、明滅
@@ -7471,6 +7480,48 @@ class SpotifyLyricsPlayer {
                 ctx.fill();
             }
             ctx.globalAlpha = 1;
+            return;
+        }
+        if (styleId === 'mirror-stage') {
+            // 鏡台點陣走廊：點沿徑向向外流動、近大遠小，出界回收到遠方
+            ctx.globalCompositeOperation = 'lighter';
+            for (const p of fx.particles) {
+                p.radius += p.vr * dt;
+                if (p.radius > 1.12) Object.assign(p, this._spawnAmbientParticle(styleId, false));
+                p.x = fx.width / 2 + Math.cos(p.angle) * p.radius * fx.width * 0.52;
+                p.y = fx.height / 2 + Math.sin(p.angle) * p.radius * fx.height * 0.52;
+                ctx.globalAlpha = Math.min(0.85, p.alpha * p.radius);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * (0.4 + p.radius), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            return;
+        }
+        if (styleId === 'light-painting') {
+            // 繪光浮塵：暖色光點緩漂、慢呼吸明滅，出界環繞回收
+            ctx.globalCompositeOperation = 'lighter';
+            for (const p of fx.particles) {
+                p.x += p.vx * dt + Math.sin(timeSec * 0.4 + p.flickerPhase) * 5 * dt;
+                p.y += p.vy * dt;
+                if (p.y + p.size < 0) { p.y = fx.height + p.size; p.x = Math.random() * fx.width; }
+                if (p.x < -p.size) p.x = fx.width + p.size;
+                if (p.x > fx.width + p.size) p.x = -p.size;
+                const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(timeSec * p.flickerSpeed + p.flickerPhase));
+                ctx.globalAlpha = Math.max(0.04, p.alpha * pulse);
+                ctx.fillStyle = '#ffe2b0';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = Math.max(0.02, p.alpha * pulse * 0.3);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * 2.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
             return;
         }
         // embers：加色混合的火星，上升＋漂移＋明滅，出界回收到底部

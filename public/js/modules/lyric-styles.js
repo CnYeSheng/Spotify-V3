@@ -1,9 +1,14 @@
 /**
  * lyric-styles.js — 舞台歌詞樣式系統的純邏輯核心（UMD：瀏覽器 global + Node require）
  *
- * 授權說明：Folia 為 AGPL-3.0 專案，本專案只參考「歌詞可以有多種舞台樣式」
- * 這個概念與樣式名稱；所有視覺、動畫、概念描述與程式碼皆為原創，
- * 未複製任何 Folia 的程式碼、CSS 或美術素材。
+ * 授權說明：Folia（chthollyphile/folia-major）為 AGPL-3.0 專案，
+ * 本專案同為 AGPL-3.0（見 LICENSE/NOTICE）。2026-12-27 經使用者
+ * 明確核准，Folia 內建 19 種樣式（流光/心象/雲階/浮名/莫奈/群唱/
+ * 傾訴/回環/鏡台/時計/商籟/凝彩/繪光/花火/靜止/霧箋/町景/隱喻/
+ * 調諧）已照原版排版、配色、動畫邏輯與參數移植進本專案原生舞台
+ * （public/styles.css 移植層＋public/script.js 粒子/拆字），每段
+ * 註明 Folia 來源檔案；其餘模組樣式仍為原創，未複製模組作者
+ * 程式碼/CSS/資產。差異與限制見 docs/lyric-styles.md。
  *
  * 盤點口徑（2026-12-26 查公開 README/更新記錄/Folium 模組市場）：
  * Folia 內建樣式 19 種（v0.7.22 的 15 種 + 霧箋/町景/隱喻/調諧），
@@ -66,27 +71,27 @@
   // status: implemented = 本批已實作；planned = 已盤點、尚未實作（面板顯示「即將推出」）。
   var STYLES = [
     { id: 'backdrop', name: '換景', concept: '復古紙感舞台，段落切換時更換布景（橫線紙、線場、剪報拼貼輪換），大字逐字點亮。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'lumen-flow', name: '流光', concept: '大字置中，逐字以流動光澤填色並帶光暈，整行緩慢呼吸浮動，背景有光帶掃過。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
-    { id: 'mindscape', name: '心象', concept: '單字錯落散布如思緒碎片，目前字放大發光，背景脈動光暈隨唱句起伏。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
-    { id: 'cloud-steps', name: '雲階', concept: '詞塊沿階梯錯落下行，目前句登上亮階，前後句停在淡色階面上。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
-    { id: 'metaphor', name: '隱喻', concept: '雜誌拼貼式大字壓在色塊與半調網點上，硬切轉場，逐字反色標示進度。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-builtin' },
-    { id: 'tuning', name: '調諧', concept: '收音機調頻舞台：頻率刻度與波形線在背景掃描，目前句如鎖定電台般清晰，待唱字帶輕微雜訊。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
-    { id: 'sonnet', name: '商籟', concept: '十四行詩頁排版：襯線大字、段內行號與首字放大，逐字如墨跡在紙面落定。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
-    { id: 'condensed-color', name: '凝彩', concept: '字詞由彩色光暈凝聚成形，目前字飽和發光，唱過的字留下主題色痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
-    { id: 'light-painting', name: '繪光', concept: '深色光繪舞台：逐字如光筆書寫，字後拖著光軌殘影，唱過處留柔光。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
-    { id: 'fireworks', name: '花火', concept: '夜空大字舞台：換句與目前字觸發煙火粒子綻放，粒子量依強度與裝置封頂。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
-    { id: 'townscape', name: '町景', concept: '暖色夕景與町屋屋簷剪影的場景舞台，歌詞如招牌字掛在窗光之間逐字亮燈。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
-    { id: 'mist-note', name: '霧箋', concept: '半透明霧面紙箋置中，字如墨在霧中逐漸清晰，待唱字霧化模糊、邊緣霧氣流動。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-builtin' },
+    { id: 'lumen-flow', name: '流光', concept: 'Folia classic 移植：單行大字置中，逐字旋轉點亮（待唱隱形模糊、目前字 accent 光暈放大、唱過字緩旋），整行呼吸輕浮。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'mindscape', name: '心象', concept: 'Folia cadenza 移植：整句拆字散落、hero 字強調放大，目前字脈動發光，唱過字向外漂移。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
+    { id: 'cloud-steps', name: '雲階', concept: 'Folia partita 移植：詞塊沿引導線逐塊左右錯落下行，逐字點亮，整行呼吸浮動。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
+    { id: 'metaphor', name: '隱喻', concept: 'Folia metaphor 移植：融球與半調網點壓過大字、差值反色，換句硬切。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-builtin' },
+    { id: 'tuning', name: '調諧', concept: 'Folia tune 移植：字符畫場景裡漂過的像素歌詞，等寬字逐字點亮，星月山丘陪聽。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'sonnet', name: '商籟', concept: 'Folia sonnet 移植：邊框、引導線與鏤空巨字鋪開的詩稿頁面，襯線大字逐字落定。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
+    { id: 'condensed-color', name: '凝彩', concept: 'Folia tempera 移植：成片色塊與細密網點緩緩重組，歌詞壓過顏色時差值反色。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'light-painting', name: '繪光', concept: 'Folia lumiere 移植：體積光穿過煙霧與浮塵，未唱字暗淡、目前字如被光照亮的刻字。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'fireworks', name: '花火', concept: 'Folia hanabi 移植：夜空色塊版面與煙花粒子，唱過字翻煙花色，換句與目前字綻放。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
+    { id: 'townscape', name: '町景', concept: 'Folia machi 移植：微縮街景便利店招牌與廣告屏，歌詞在屏上逐字亮燈。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
+    { id: 'mist-note', name: '霧箋', concept: 'Folia nebbia 移植：起霧公車窗上寫歌詞，窗外雨夜霓虹，字如抹開霧面浮現再重新起霧。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-builtin' },
     { id: 'teleprompter', name: '提示詞', concept: '終端機提詞：等寬字逐字打字出現，提示符前綴與閃爍游標，前後句如指令紀錄。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'kinetic-lab', name: '動字實驗台', concept: '動態字體實驗台：字詞隨進度拉伸、傾斜、彈跳與錯位，強度決定變形幅度。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'floating-name', name: '浮名', concept: '歌詞如浮水印名牌漂浮：字詞緩慢漂移浮沉、半透明疊層，目前字浮出清晰。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
-    { id: 'monet', name: '莫奈', concept: '印象派睡蓮池色塊筆觸緩慢漂移，字帶油彩柔焦，目前字清晰如畫面焦點。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
-    { id: 'chorus', name: '群唱', concept: '多行歌詞如聲部層疊同時在場，目前句主聲部突出，字詞波浪起伏如合唱呼吸。', status: 'implemented', group: '列表系', origin: 'folia-builtin' },
-    { id: 'confide', name: '傾訴', concept: '近距離私語：大字偏左下，逐字如耳語逐個浮現，輕微呼吸縮放與暗角。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
-    { id: 'loop', name: '回環', concept: '歌詞沿環形軌道流動：字詞排成弧線繞環而行，目前字在環上高亮，前後句停在環的上下緣。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
-    { id: 'mirror-stage', name: '鏡台', concept: '鏡面檯面舞台：大字下方鏡像倒影漸隱，鏡面光澤掃過，逐字點亮同步映在鏡中。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
-    { id: 'clockwork', name: '時計', concept: '圓形錶盤刻度舞台，指針隨歌曲與本句進度轉動，歌詞置中、逐字如秒針跳格。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
-    { id: 'stillness', name: '靜止', concept: '極簡靜止舞台：置中大字幾乎不動，僅目前句淡入淡出，給想安靜讀詞的人。', status: 'implemented', group: '列表系', origin: 'folia-builtin' }
+    { id: 'floating-name', name: '浮名', concept: 'Folia fume 移植：滿屏歌詞文章層層堆疊，鏡頭追著目前句推移，鄰句虛實浮沉。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
+    { id: 'monet', name: '莫奈', concept: 'Folia monet 移植：海報版面，左側歌詞軌、右側肖像虛線框、底部頻譜線。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
+    { id: 'chorus', name: '群唱', concept: 'Folia cappella 移植：歌詞化成聊天氣泡左右往返，目前句是 accent 氣泡逐字點亮。', status: 'implemented', group: '列表系', origin: 'folia-builtin' },
+    { id: 'confide', name: '傾訴', concept: 'Folia tilt 移植：長句斷行、斜體強調段 accent 細字上下交錯，像湊近低聲說話。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
+    { id: 'loop', name: '回環', concept: 'Folia claddagh 移植：歌詞沿 45 度傾斜橢圓環軌道推進，中央軸線隨進度伸展。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
+    { id: 'mirror-stage', name: '鏡台', concept: 'Folia diorama 移植：點陣走廊與霧中 3D 舞台，鄰行依距離淡出，鏡頭隨進度推近。', status: 'implemented', group: '3D透視系', origin: 'folia-builtin' },
+    { id: 'clockwork', name: '時計', concept: 'Folia pendolo 移植：左側鐘表盤 60 刻度與指針，歌詞沿弧線隨擒縱逐格推過。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
+    { id: 'stillness', name: '靜止', concept: 'Folia still 移植：歌詞靜止在畫面中央三行，不做動畫也不渲染背景，最省資源。', status: 'implemented', group: '列表系', origin: 'folia-builtin' }
   ];
 
   // 本次盤點補齊的 22 種（Folium 模組市場公開清單名稱，概念原創）：
@@ -431,8 +436,8 @@
   // （換句與整行四分點發射、升至高空綻成大輪菊垂柳，與花火的
   // 換句/目前字原地小綻放區隔）。其餘樣式純
   // CSS，不在此列、預算歸零，保證不會無謂啟動 Canvas 迴圈。
-  var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence', 'underwater-classroom'];
-  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks', 'underwater-classroom', 'hanabi-lizi'];
+  var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence', 'underwater-classroom', 'mirror-stage', 'light-painting'];
+  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks', 'underwater-classroom', 'hanabi-lizi', 'mirror-stage', 'light-painting'];
 
   /**
    * 環境粒子預算（第八/九/十/十一/十二/十四/十五/十六批 Canvas 用，比照花火 particleBudget 模式）：
@@ -493,6 +498,17 @@
         calm: { maxParticles: 30, burstParticles: 0 },
         normal: { maxParticles: 52, burstParticles: 0 },
         chaotic: { maxParticles: 84, burstParticles: 0 }
+      },
+      // Folia 移植：鏡台 diorama 點陣走廊常駐點、繪光 lumiere 浮塵
+      'mirror-stage': {
+        calm: { maxParticles: 40, burstParticles: 0 },
+        normal: { maxParticles: 72, burstParticles: 0 },
+        chaotic: { maxParticles: 110, burstParticles: 0 }
+      },
+      'light-painting': {
+        calm: { maxParticles: 26, burstParticles: 0 },
+        normal: { maxParticles: 46, burstParticles: 0 },
+        chaotic: { maxParticles: 72, burstParticles: 0 }
       },
       'hanabi-lizi': {
         calm: { maxParticles: 90, burstParticles: 34 },
