@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十八批歌詞樣式（啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/
-// 微距終端影院/FL 音軌台，累計 96 implemented；planned 16）：
+// 微距終端影院/FL 音軌台，累計 101 implemented；planned 11）：
 // 沿用第十七批歌詞×樣式互動機制（--line-progress/--word-ratio/
 // data-line-phase/data-word-pulse 脈衝層），六種皆加入
 // INTERACTIVE_STYLE_IDS，每種都有整行進度或目前字驅動場景的
@@ -33,7 +33,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十八批註冊表：六種 implemented（origin folia-mod）、累計 96 implemented、planned 16 即將推出', () => {
+test('第十八批註冊表：六種 implemented（origin folia-mod）、累計 101 implemented、planned 11 即將推出', () => {
   for (const id of BATCH18) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -47,22 +47,22 @@ test('第十八批註冊表：六種 implemented（origin folia-mod）、累計 
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 應加入互動樣式清單`);
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 96,
-    '96 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 101,
+    '101 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 16, 'planned 16 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 11, 'planned 11 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
       `${style.id} planned 不可被選入設定`);
   }
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 14,
-    '互動樣式 = 第十七批 5 + 第十八批 6 + 流光/花火/黑膠唱片');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 19,
+    '互動樣式 = 第十七批 5 + 第十八批 6 + 第十九批 5 + 流光/花火/黑膠唱片');
 });
 
 test('第十八批接線：六種都在拆字揭示清單（上限 240）、互動餵入沿用第十七批', () => {
   assert.ok(script.includes(
-    "'bopo-white-paper', 'neon-rain-alley', 'flipbook-theatre', 'suspended-balance', 'macro-terminal-cinema', 'fl-track-deck']"),
+    "'bopo-white-paper', 'neon-rain-alley', 'flipbook-theatre', 'suspended-balance', 'macro-terminal-cinema', 'fl-track-deck',"),
     '六種都在拆字揭示清單');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
   assert.ok(script.includes("stage.dataset.interaction = window.LyricStyles.isInteractiveStyleId(styleId) ? 'on' : 'off';"),

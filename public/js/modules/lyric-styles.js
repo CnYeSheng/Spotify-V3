@@ -13,7 +13,7 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十至十八批已實作其中 51 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至十九批已實作其中 56 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
  * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
  * 重字/琉璃幻境/雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
@@ -21,11 +21,11 @@
  * 空間玻璃視窗/隧道遠光/建築工程藍圖/黑色電影/非歐傳送門/
  * 水底教室/末班地鐵/煙花/末日高架/紙頁快閃/運動路徑/
  * 星軌跟拍/鏡潮/深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑/
- * 啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台），其餘 16 種 planned（面板顯示「即將推出」、
+ * 啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台/動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼），其餘 11 種 planned（面板顯示「即將推出」、
  * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 96 / planned 16）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 101 / planned 11）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -135,8 +135,9 @@
   // 黑色電影/非歐傳送門/水底教室/末班地鐵）、第十六批再實作 6 種
   // （煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮）、第十七批再實作 5 種
   // （深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑）、第十八批再實作 6 種
-  // （啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台），
-  // 其餘 16 種 planned：
+  // （啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台）、
+  // 第十九批再實作 5 種（動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼），
+  // 其餘 11 種 planned：
   // 面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
@@ -193,11 +194,11 @@
     { id: 'suspended-balance', name: '懸塑平衡術', concept: '懸塑平衡術舞台：懸塑構件以細線掛在橫樑支點間平衡微晃，整行進度讓橫樑緩緩傾斜再回正、目前字觸發平衡波紋。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'macro-terminal-cinema', name: '微距終端影院', concept: '微距終端影院舞台：終端螢幕微距特寫的像素格與掃描線間放映字詞，整行進度推動掃描光帶下行、目前字觸發像素波紋。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'fl-track-deck', name: 'FL 音軌台', concept: 'FL 音軌台舞台：音樂製作音軌台的軌道格線與片段塊，字詞如音軌片段逐格點亮，整行進度推動播放頭橫掃軌道、目前字觸發片段波紋。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'kinetic-typesetting', name: '動能排版', concept: '推想：動能排版：字詞帶速度感拉伸衝刺，逐字煞停落定。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'convex-lens-theatre', name: '凸鏡劇場', concept: '推想：凸透鏡放大劇場，字詞經鏡面折射逐字膨脹聚焦。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'swiss-collage', name: '瑞士拼貼', concept: '推想：瑞士國際主義格線拼貼，字詞以嚴謹網格逐字對齊。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'optical-slit', name: '光學狹縫', concept: '推想：光學狹縫掃描光束，字詞只在光縫掃過處逐字顯現。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'dada-collage', name: '達達剪貼', concept: '推想：達達主義剪貼拼貼，字詞以剪報碎片錯位逐字拼出。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'kinetic-typesetting', name: '動能排版', concept: '動能排版舞台：速度線與斜切字帶衝刺感，字詞逐字煞停落定，整行進度衝滿底部速度帶、尾流光隨目前字橫移。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'convex-lens-theatre', name: '凸鏡劇場', concept: '凸鏡劇場舞台：玻璃凸透鏡環罩住舞台，字詞如經鏡面折射逐字聚焦膨脹，整行進度讓聚焦環擴大、焦點光隨目前字橫移。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'swiss-collage', name: '瑞士拼貼', concept: '瑞士拼貼舞台：國際主義格線與紅黑藍色塊拼貼，字詞以嚴謹網格逐字對齊落定，整行進度填滿底部格帶、對齊標記隨目前字移動並依幕次換色。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'optical-slit', name: '光學狹縫', concept: '光學狹縫舞台：暗室中一道狹縫光束緩緩掃過，字詞在光縫與光圈框間逐字顯現，整行進度推動光縫掃描、光圈框隨目前字鎖定（不頻閃）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'dada-collage', name: '達達剪貼', concept: '達達剪貼舞台：剪報碎片與撕邊色塊錯位拼貼，字詞如剪貼標籤逐字貼上，整行進度貼滿底部剪貼帶、裁切線標記隨目前字前進。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'washi-poem-mirror', name: '和紙詩鏡', concept: '推想：和紙紋理與鏡面詩頁，字詞如墨跡在紙鏡間映照。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'glow-emoji-pile', name: '流光表情堆', concept: '推想：流光表情符號堆疊彈跳，字詞在表情堆中逐字冒出。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'timebreak-blade', name: '斷時巨刃', concept: '推想：巨刃斬斷時間軸，字詞在裂縫兩側逐字錯位重組。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
@@ -647,6 +648,8 @@
     'perler-workshop', 'polarity-typesetting', 'four-seasons-path',
     'bopo-white-paper', 'neon-rain-alley', 'flipbook-theatre',
     'suspended-balance', 'macro-terminal-cinema', 'fl-track-deck',
+    'kinetic-typesetting', 'convex-lens-theatre', 'swiss-collage',
+    'optical-slit', 'dada-collage',
     'lumen-flow', 'fireworks', 'vinyl'];
 
   function isInteractiveStyleId(id) {
