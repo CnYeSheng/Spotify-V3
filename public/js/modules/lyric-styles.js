@@ -13,7 +13,7 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十至二十批已實作其中 62 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至二十一批已實作全部 67 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
  * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
  * 重字/琉璃幻境/雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
@@ -21,11 +21,10 @@
  * 空間玻璃視窗/隧道遠光/建築工程藍圖/黑色電影/非歐傳送門/
  * 水底教室/末班地鐵/煙花/末日高架/紙頁快閃/運動路徑/
  * 星軌跟拍/鏡潮/深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑/
- * 啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台/動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼/和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅），其餘 5 種 planned（面板顯示「即將推出」、
- * 不可選入），
+ * 啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台/動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼/和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅/光柵字境/手寫/空間遊走之線/暗工業檔案/信號撕裂），planned 歸零、面板無「即將推出」殘留，
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 107 / planned 5）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 112 / planned 0，第二十一批結案）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -137,10 +136,10 @@
   // （深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑）、第十八批再實作 6 種
   // （啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台）、
   // 第十九批再實作 5 種（動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼）、
-  // 第二十批再實作 6 種（和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅），
-  // 其餘 5 種 planned：
-  // 面板顯示「即將推出」、不可選入設定
-  // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
+  // 第二十批再實作 6 種（和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅）、
+  // 第二十一批再實作最後 5 種（光柵字境/手寫/空間遊走之線/暗工業檔案/信號撕裂），
+  // planned 歸零、面板無「即將推出」殘留（planned 機制本身保留：
+  // validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
   // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
   var EXPANSION_STYLES = [
@@ -206,11 +205,11 @@
     { id: 'weightless-architecture', name: '失重建築', concept: '失重建築舞台：失重建築構件與玻璃樓塊漂浮旋轉，字詞在空間結構間逐字定位，整行進度組裝底部橫樑、定位光柱隨目前字橫移。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'soundtrack-lockmirror', name: '聲軌鎖鏡', concept: '聲軌鎖鏡舞台：聲軌波形條與鎖定取景框，字詞被框逐字鎖定跟拍，整行進度填滿波形軌、鎖定框隨目前字移動並依幕次換色。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'pixel-odyssey', name: '像素奇旅', concept: '像素奇旅舞台：夜空像素關卡與階梯平台、傳送門，字詞如關卡文字逐字跳格前進，整行進度逐格點亮平台帶、檢查點光隨目前字前進（與像素旅途的日間山丘區隔）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
-    { id: 'raster-word-realm', name: '光柵字境', concept: '推想：光柵掃描線字境，字詞由水平光柵條逐行拼出。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'handwriting', name: '手寫', concept: '推想：手寫筆觸逐筆寫出字詞，帶墨水濃淡與紙面摩擦感。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'spatial-wandering-line', name: '空間遊走之線', concept: '推想：一條線在三維空間遊走勾勒，字詞沿線軌逐字生成。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'dark-industrial-archive', name: '暗工業檔案', concept: '推想：暗色工業檔案庫場景，字詞如檔案標籤逐字抽出。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'signal-tear', name: '信號撕裂', concept: '推想：訊號撕裂畫面錯位，字詞在撕裂帶間逐字拼回。', status: 'planned', group: '場景系', origin: 'folia-mod' }
+    { id: 'raster-word-realm', name: '光柵字境', concept: '光柵字境舞台：水平光柵條逐行拼出字詞，整行進度讓光柵列自底部逐列組裝、掃描帶隨目前字縱向移位（慢速不頻閃）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'handwriting', name: '手寫', concept: '手寫舞台：橫線紙面上楷體字如筆觸逐字寫出，整行進度延伸墨水筆跡、筆尖光隨目前字移動並依幕次換墨色。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'spatial-wandering-line', name: '空間遊走之線', concept: '空間遊走之線舞台：一條發光折線在透視空間遊走，字詞沿線軌逐字生成，整行進度延伸線軌、節點隨目前字前進並依幕次升降。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'dark-industrial-archive', name: '暗工業檔案', concept: '暗工業檔案舞台：暗色檔案櫃抽屜列間，字詞如檔案標籤逐字抽出，整行進度拉開抽屜帶、檢索燈隨目前字橫移。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'signal-tear', name: '信號撕裂', concept: '信號撕裂舞台：撕裂帶靜態錯位、字詞逐字拼回對齊，整行進度逐段修復信號帶、撕裂縫隨目前字緩移（長週期單次錯位、亮度封頂、不頻閃）。', status: 'implemented', group: '場景系', origin: 'folia-mod' }
   ];
   STYLES = STYLES.concat(EXPANSION_STYLES);
 
@@ -653,6 +652,8 @@
     'optical-slit', 'dada-collage',
     'washi-poem-mirror', 'glow-emoji-pile', 'timebreak-blade',
     'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey',
+    'raster-word-realm', 'handwriting', 'spatial-wandering-line',
+    'dark-industrial-archive', 'signal-tear',
     'lumen-flow', 'fireworks', 'vinyl'];
 
   function isInteractiveStyleId(id) {

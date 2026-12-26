@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十九批歌詞樣式（動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/
-// 達達剪貼，累計 107 implemented；planned 5）：
+// 達達剪貼，累計 112 implemented；planned 0）：
 // 沿用第十七批歌詞×樣式互動機制（--line-progress/--word-ratio/
 // data-line-phase/data-word-pulse 脈衝層），五種皆加入
 // INTERACTIVE_STYLE_IDS，每種都有整行進度驅動與目前字驅動
@@ -34,7 +34,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十九批註冊表：五種 implemented（origin folia-mod）、累計 107 implemented、planned 5 即將推出', () => {
+test('第十九批註冊表：五種 implemented（origin folia-mod）、累計 112 implemented、planned 0 即將推出', () => {
   for (const id of BATCH19) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -48,17 +48,17 @@ test('第十九批註冊表：五種 implemented（origin folia-mod）、累計 
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 應加入互動樣式清單`);
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 107,
-    '107 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 112,
+    '112 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 5, 'planned 5 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 0, 'planned 0 種，面板無「即將推出」殘留');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
       `${style.id} planned 不可被選入設定`);
   }
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 25,
-    '互動樣式 = 第十七批 5 + 第十八批 6 + 第十九批 5 + 第二十批 6 + 流光/花火/黑膠唱片');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 30,
+    '互動樣式 = 第十七批 5 + 第十八批 6 + 第十九批 5 + 第二十批 6 + 第二十一批 5 + 流光/花火/黑膠唱片');
 });
 
 test('第十九批接線：五種都在拆字揭示清單（上限 240）、互動餵入沿用第十七批', () => {

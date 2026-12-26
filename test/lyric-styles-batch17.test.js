@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十七批歌詞樣式（深淵標本/彩色刊報/拼豆工坊/極性排版/
-// 四季林徑，累計 107 implemented；planned 5）＋歌詞×樣式
+// 四季林徑，累計 112 implemented；planned 0）＋歌詞×樣式
 // 互動機制：舞台量化餵入 --line-progress/--word-ratio/
 // data-line-phase/data-word-pulse，場景隨目前字與整行進度
 // 反應；脈衝頻率/亮度封頂、reduced-motion 停用、手機降載。
@@ -35,7 +35,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十七批註冊表：五種 implemented（origin folia-mod）、累計 107 implemented、planned 5 即將推出', () => {
+test('第十七批註冊表：五種 implemented（origin folia-mod）、累計 112 implemented、planned 0 即將推出', () => {
   for (const id of BATCH17) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -48,10 +48,10 @@ test('第十七批註冊表：五種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 107,
-    '107 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 112,
+    '112 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 5, 'planned 5 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 0, 'planned 0 種，面板無「即將推出」殘留');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -87,15 +87,16 @@ test('互動機制純函數：脈衝參數三段封頂、手機降載、reduced-
     [0, 0, 1, 2, 3, 3, 3, 0, 0], '整行四等分相位 0..3');
   assert.deepEqual([...LyricStyles.INTERACTIVE_STYLE_IDS].sort(),
     ['abyss-specimen', 'bopo-white-paper', 'color-newspaper',
-      'convex-lens-theatre', 'dada-collage', 'fireworks',
-      'fl-track-deck', 'flipbook-theatre', 'four-seasons-path',
-      'glow-emoji-pile', 'kinetic-typesetting', 'lumen-flow',
+      'convex-lens-theatre', 'dada-collage', 'dark-industrial-archive',
+      'fireworks', 'fl-track-deck', 'flipbook-theatre', 'four-seasons-path',
+      'glow-emoji-pile', 'handwriting', 'kinetic-typesetting', 'lumen-flow',
       'macro-terminal-cinema', 'neon-rain-alley', 'optical-slit',
       'perler-workshop', 'pixel-odyssey', 'polarity-typesetting',
-      'soundtrack-lockmirror', 'suspended-balance', 'swiss-collage',
+      'raster-word-realm', 'signal-tear', 'soundtrack-lockmirror',
+      'spatial-wandering-line', 'suspended-balance', 'swiss-collage',
       'timebreak-blade', 'vinyl', 'washi-poem-mirror',
       'weightless-architecture'],
-    '互動樣式 = 第十七批五種 + 第十八批六種 + 第十九批五種 + 第二十批六種 + 流光/花火/黑膠唱片');
+    '互動樣式 = 第十七批五種 + 第十八批六種 + 第十九批五種 + 第二十批六種 + 第二十一批五種 + 流光/花火/黑膠唱片');
   assert.ok(!LyricStyles.isInteractiveStyleId('stillness'), '靜止不加互動（安靜閱讀）');
   assert.ok(!LyricStyles.isInteractiveStyleId('clean-screen'), '淨屏不加互動');
 });

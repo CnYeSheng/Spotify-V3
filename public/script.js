@@ -6463,7 +6463,9 @@ class SpotifyLyricsPlayer {
                 // 第十九批：動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼同樣拆字元揭示
                 'kinetic-typesetting', 'convex-lens-theatre', 'swiss-collage', 'optical-slit', 'dada-collage',
                 // 第二十批：和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅同樣拆字元揭示
-                'washi-poem-mirror', 'glow-emoji-pile', 'timebreak-blade', 'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey'];
+                'washi-poem-mirror', 'glow-emoji-pile', 'timebreak-blade', 'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey',
+                // 第二十一批（最後）：光柵字境/手寫/空間遊走之線/暗工業檔案/信號撕裂同樣拆字元揭示
+                'raster-word-realm', 'handwriting', 'spatial-wandering-line', 'dark-industrial-archive', 'signal-tear'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';

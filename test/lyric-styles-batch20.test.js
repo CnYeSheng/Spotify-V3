@@ -1,7 +1,7 @@
 'use strict';
 
 // 第二十批歌詞樣式（和紙詩鏡/流光表情堆/斷時巨刃/失重建築/
-// 聲軌鎖鏡/像素奇旅，累計 107 implemented；planned 5）：
+// 聲軌鎖鏡/像素奇旅，累計 112 implemented；planned 0）：
 // 沿用第十七批歌詞×樣式互動機制（--line-progress/--word-ratio/
 // data-line-phase/data-word-pulse 脈衝層），六種皆加入
 // INTERACTIVE_STYLE_IDS，每種都有整行進度驅動與目前字驅動
@@ -36,7 +36,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第二十批註冊表：六種 implemented（origin folia-mod）、累計 107 implemented、planned 5 即將推出', () => {
+test('第二十批註冊表：六種 implemented（origin folia-mod）、累計 112 implemented、planned 0 即將推出', () => {
   for (const id of BATCH20) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -50,17 +50,17 @@ test('第二十批註冊表：六種 implemented（origin folia-mod）、累計 
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 應加入互動樣式清單`);
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 107,
-    '107 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 112,
+    '112 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 5, 'planned 5 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 0, 'planned 0 種，面板無「即將推出」殘留');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
       `${style.id} planned 不可被選入設定`);
   }
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 25,
-    '互動樣式 = 第十七批 5 + 第十八批 6 + 第十九批 5 + 第二十批 6 + 流光/花火/黑膠唱片');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 30,
+    '互動樣式 = 第十七批 5 + 第十八批 6 + 第十九批 5 + 第二十批 6 + 第二十一批 5 + 流光/花火/黑膠唱片');
   // 像素奇旅與像素旅途為市場獨立條目、皆可選
   assert.ok(LyricStyles.isImplemented('pixel-odyssey') && LyricStyles.isImplemented('pixel-journey'),
     '像素奇旅≠像素旅途，兩者獨立');
@@ -69,7 +69,7 @@ test('第二十批註冊表：六種 implemented（origin folia-mod）、累計 
 
 test('第二十批接線：六種都在拆字揭示清單（上限 240）、互動餵入沿用第十七批', () => {
   assert.ok(script.includes(
-    "'washi-poem-mirror', 'glow-emoji-pile', 'timebreak-blade', 'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey']"),
+    "'washi-poem-mirror', 'glow-emoji-pile', 'timebreak-blade', 'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey',"),
     '六種都在拆字揭示清單');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
   assert.ok(script.includes("stage.dataset.interaction = window.LyricStyles.isInteractiveStyleId(styleId) ? 'on' : 'off';"),
