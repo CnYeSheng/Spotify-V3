@@ -29,6 +29,19 @@ lyrics.toLrc(lines); lyrics.toPlainText(lines);           // 供 /lrc /text 路�
 自動模式評分：逐字 > 逐行 > 純文字，再比標題/歌手相似度、時長誤差、
 翻譯/羅馬音有無。
 
+自動模式（`fetchLyrics` 不指定來源）不等全部來源完成：拿到高品質逐字
+結果（標題相似度 ≥0.85、歌手 ≥0.7、時長差 ≤5 秒）立即回傳；已有結果
+不可能被尚在等待的來源超越時（例如已有逐行、只剩純文字的
+YouTubeMusic）也立即回傳；高品質逐行/純文字結果則先等一小段寬限
+（1.2 / 1.8 秒）讓更好的逐字來源有機會到達。並行模式另有每來源逾時
+封頂（逐字來源 6.5 秒、逐行來源 4.5 秒、YouTubeMusic 3.5 秒），慢來源
+不會拖住整個請求；指定單一來源時維持呼叫端的 `timeoutMs` 不封頂。
+`searchAll` 仍等待全部來源（受封頂約束）以回傳完整清單，候選搜尋
+`searchCandidates` 每來源封頂 6 秒。YouTubeMusic 的 youtubei.js parser
+警告（YouTube 改回應格式時的 type mismatch）經官方
+`Parser.setParserErrorHandler` 抑制為一行摘要＋抑制次數，該來源降級為
+不可用，不印 stack、不影響其他來源。
+
 ## 來源狀態
 
 | 來源 | 狀態 | 說明 |

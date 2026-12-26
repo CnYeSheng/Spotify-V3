@@ -113,6 +113,16 @@ npm start
 
 訪問 `http://localhost:3000` 開始使用。
 
+### Windows：`self-signed certificate in certificate chain` 錯誤
+
+若 log 出現此錯誤（常見於 Spotify token refresh），通常是防毒軟體的 HTTPS 掃描、代理或 VPN 以自簽 CA 攔截連線：該 CA 已裝進 Windows 系統憑證存放區（所以瀏覽器正常），但 Node 預設只信任內建 CA。
+
+- 用 `npm start`（或 `node server.js` / `npm run dev`）啟動即可：在 Windows/macOS 上，伺服器會自動以 Node 的 `--use-system-ca` 旗標重新啟動，讓 Node 同時信任系統 CA。**憑證驗證不會關閉**，只是信任根改為系統存放區。Linux 不需要此旗標、也不會重新啟動；Node 版本太舊不支援該旗標時會照常啟動並印警告，請升級 Node（建議 22 LTS 以上）。手動啟動也可以：`node --use-system-ca server.js`。
+- 設 `SPOTIFY_USE_SYSTEM_CA=false` 可停用自動重新啟動。
+- 請同時確認防毒 HTTPS 掃描 / 代理攔截是預期行為；不確定時先關閉該功能再試。
+- Token refresh 連續失敗時會自動退避（5 秒起指數增加、TLS 錯誤至少 30 秒、上限 5 分鐘），相同錯誤 5 分鐘內只記一行（含抑制次數摘要），不會再刷屏。修正代理/防毒設定後重啟伺服器即可立即重試。
+- 最後手段（不建議）：在 `.env` 設 `SPOTIFY_ALLOW_INSECURE_TLS=true` 會略過 **Spotify 連線**的憑證驗證（不影響其他連線，也不要改用全域的 `NODE_TLS_REJECT_UNAUTHORIZED=0`）。這會失去防中間人攻擊保護，僅限本機除錯、用完移除；啟用時 log 會印警告。
+
 ---
 
 ## 頁面路由

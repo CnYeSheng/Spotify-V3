@@ -27,54 +27,64 @@ const PROVIDER_DEFS = [
     {
         name: 'QQMusic',
         wordByWord: true,
+        timeoutCapMs: 6500,
         fetch: providers.fetchQQMusic,
         note: 'QRC 逐字（QQ 自訂 DES 變體解密）＋翻譯/羅馬音，逐行 LRC 備援'
     },
     {
         name: 'NetEase',
         wordByWord: true,
+        timeoutCapMs: 6500,
         fetch: providers.fetchNetEase,
         note: 'YRC 逐字＋翻譯/羅馬音（NeteaseCloudMusicApi，缺套件時直連公開端點）'
     },
     {
         name: 'Kugou',
         wordByWord: true,
+        timeoutCapMs: 6500,
         fetch: providers.fetchKugou,
         note: 'KRC 逐字（XOR+zlib 解密）＋language 段翻譯/羅馬音'
     },
     {
         name: 'Musixmatch',
         wordByWord: true,
+        timeoutCapMs: 6500,
         fetch: providers.fetchMusixmatch,
         note: '行動閘道匿名 token；richsync 逐字，401/captcha 時退避 5 分鐘'
     },
     {
         name: 'Lrclib',
         wordByWord: false,
+        timeoutCapMs: 4500,
         fetch: providers.fetchLrclib,
         note: 'LRCLIB 公開 API，逐行/純文字，無需 key'
     },
     {
         name: 'Kuwo',
         wordByWord: false,
+        timeoutCapMs: 4500,
         fetch: providers.fetchKuwo,
         note: '逐行歌詞；LRCX 逐字格式未實作'
     },
     {
         name: 'Deezer',
         wordByWord: false,
+        timeoutCapMs: 4500,
         fetch: providers.fetchDeezer,
         note: '公開搜尋＋匿名 JWT GraphQL SynchronizedLyrics，逐行'
     },
     {
         name: 'YouTubeMusic',
         wordByWord: false,
+        plainOnly: true,
+        timeoutCapMs: 3500,
         fetch: providers.fetchYouTubeMusic,
         note: 'youtubei.js 搜尋＋getLyrics，純文字（無時間軸）'
     },
     {
         name: 'AMLL',
         wordByWord: true,
+        timeoutCapMs: 6500,
         fetch: providers.fetchAmll,
         envGate: 'AMLL_ENABLED',
         note: 'AMLL TTML DB（CC0 社群資料庫，api.amll.dev）；預設關閉，設 AMLL_ENABLED=true 啟用'
@@ -188,10 +198,23 @@ function normalizeQuery(opts) {
     };
 }
 
-async function runProvider(def, query) {
+/**
+ * Per-provider timeout cap for parallel (auto/searchAll) mode: a slow
+ * source must not hold the whole request hostage for the full default
+ * 12s. Explicit single-provider queries keep the caller's timeout.
+ */
+function providerTimeoutMs(def, query, options) {
+    const opts = options || {};
+    if (opts.uncapped) {return query.timeoutMs;}
+    const cap = def.timeoutCapMs && def.timeoutCapMs > 0 ? def.timeoutCapMs : query.timeoutMs;
+    return Math.min(query.timeoutMs, cap);
+}
+
+async function runProvider(def, query, options) {
+    const capMs = providerTimeoutMs(def, query, options);
     const result = await withTimeout(
-        Promise.resolve().then(() => def.fetch(query)),
-        query.timeoutMs,
+        Promise.resolve().then(() => def.fetch({ ...query, timeoutMs: capMs })),
+        capMs,
         def.name
     );
     result.score = scoreCandidate(result, query);
@@ -199,9 +222,127 @@ async function runProvider(def, query) {
 }
 
 /**
+ * "Excellent" = safe to return without waiting for slower sources:
+ * title/artist similarity high and duration close (when both known).
+ * Tier (word-by-word / synced / plain) is judged by the caller.
+ */
+function isExcellentMatch(result, query) {
+    if (!result || !Array.isArray(result.lyrics) || result.lyrics.length < 5) {return false;}
+    const titleSim = query.title
+        ? similarity(query.title, result.matchedTitle || '')
+        : 1;
+    if (titleSim < 0.85) {return false;}
+    const artistSim = query.artist
+        ? artistSimilarity(query.artist, result.matchedArtist || '')
+        : 1;
+    if (artistSim < 0.7) {return false;}
+    if (query.durationSec && result.durationSec) {
+        if (Math.abs(Number(query.durationSec) - Number(result.durationSec)) > 5) {
+            return false;
+        }
+    } else if (query.durationSec && !result.durationSec) {
+        // Duration unverifiable: demand a near-perfect name match.
+        if (titleSim < 0.92 || artistSim < 0.85) {return false;}
+    }
+    return true;
+}
+
+/** Highest score a still-pending provider could reach (tier base + bonuses). */
+function maxPossibleScore(def) {
+    const tierBase = def.wordByWord ? 1000 : def.plainOnly ? 200 : 600;
+    // scoreCandidate bonuses: wbw 50 + title 80 + artist 60 + duration 40
+    // + translation 12 + romanized 5 + line count 10 = 257.
+    return tierBase + 257;
+}
+
+/**
+ * Run providers in parallel and collect successes sorted by score
+ * (array also carries .errors). With earlyReturn (auto best-only mode):
+ *  - an excellent word-by-word result returns immediately;
+ *  - a result no pending provider can outscore returns immediately
+ *    (e.g. synced in hand, only plain-text YouTubeMusic still pending);
+ *  - an excellent synced/plain result starts a short grace window for
+ *    a better tier to arrive, then returns the best so far.
+ * Without earlyReturn (searchAll) every provider is awaited, subject
+ * to per-provider timeout caps. Abandoned providers keep running in
+ * the background; their rejections are handled here, never unhandled.
+ */
+function collectResults(query, defs, options) {
+    const opts = options || {};
+    const earlyReturn = !!opts.earlyReturn;
+    const syncedGraceMs = opts.syncedGraceMs === undefined ? 1200 : opts.syncedGraceMs;
+    const plainGraceMs = opts.plainGraceMs === undefined ? 1800 : opts.plainGraceMs;
+    return new Promise(resolve => {
+        const ok = [];
+        const errors = [];
+        const pending = new Set(defs);
+        let done = false;
+        let graceTimer = null;
+
+        const finish = () => {
+            if (done) {return;}
+            done = true;
+            if (graceTimer) {clearTimeout(graceTimer);}
+            ok.sort((a, b) => b.score - a.score);
+            ok.errors = errors;
+            resolve(ok);
+        };
+
+        const maybeFinishEarly = () => {
+            if (!earlyReturn || done || !ok.length) {return;}
+            const best = ok.reduce((a, b) => (b.score > a.score ? b : a));
+            if (isExcellentMatch(best, query) && hasWordTiming(best.lyrics)) {
+                finish();
+                return;
+            }
+            const pendingMax = Math.max(0, ...[...pending].map(maxPossibleScore));
+            if (best.score > pendingMax) {
+                finish();
+                return;
+            }
+            if (!graceTimer && isExcellentMatch(best, query)) {
+                const graceMs = hasLineTiming(best.lyrics) ? syncedGraceMs : plainGraceMs;
+                graceTimer = setTimeout(finish, graceMs);
+            }
+        };
+
+        if (!defs.length) {
+            finish();
+            return;
+        }
+        defs.forEach(def => {
+            runProvider(def, query).then(
+                result => {
+                    pending.delete(def);
+                    if (result && result.success) {ok.push(result);}
+                    else {
+                        errors.push({
+                            provider: def.name,
+                            error: (result && result.error) || 'unknown error'
+                        });
+                    }
+                    if (!pending.size) {finish();}
+                    else {maybeFinishEarly();}
+                },
+                err => {
+                    pending.delete(def);
+                    errors.push({
+                        provider: def.name,
+                        error: (err && err.message) || String(err)
+                    });
+                    if (!pending.size) {finish();}
+                    else {maybeFinishEarly();}
+                }
+            );
+        });
+    });
+}
+
+/**
  * Fetch lyrics. With a provider name, queries only that source.
  * Without one (or 'auto'), queries every enabled provider in parallel
- * and returns the best-scoring result.
+ * and returns the best-scoring result, returning early once an
+ * excellent word-by-word result lands (see collectResults).
  */
 async function fetchLyrics(opts) {
     const query = normalizeQuery(opts);
@@ -225,13 +366,15 @@ async function fetchLyrics(opts) {
             return { success: false, error: `${name} 未啟用：${def.note}`, provider: name };
         }
         try {
-            return await runProvider(def, query);
+            return await runProvider(def, query, { uncapped: true });
         } catch (err) {
             return { success: false, error: err.message || String(err), provider: name };
         }
     }
 
-    const results = await searchAllInternal(query);
+    const results = await collectResults(query, PROVIDER_DEFS.filter(isEnabled), {
+        earlyReturn: true
+    });
     if (results.length) {return results[0];}
     return {
         success: false,
@@ -241,21 +384,7 @@ async function fetchLyrics(opts) {
 }
 
 async function searchAllInternal(query) {
-    const defs = PROVIDER_DEFS.filter(isEnabled);
-    const settled = await Promise.allSettled(defs.map(def => runProvider(def, query)));
-    const ok = [];
-    const errors = [];
-    settled.forEach((s, i) => {
-        if (s.status === 'fulfilled' && s.value && s.value.success) {ok.push(s.value);}
-        else
-        {errors.push({
-            provider: defs[i].name,
-            error: (s.reason && s.reason.message) || 'unknown error'
-        });}
-    });
-    ok.sort((a, b) => b.score - a.score);
-    ok.errors = errors;
-    return ok;
+    return collectResults(query, PROVIDER_DEFS.filter(isEnabled), { earlyReturn: false });
 }
 
 /** Query every enabled provider in parallel; returns successes sorted by score. */
@@ -271,8 +400,11 @@ async function searchAll(opts) {
  * Returns [{ title, artist, source, id, preview, durationSec? }].
  */
 async function searchCandidates(input, opts = {}) {
-    const timeoutMs =
-        opts.timeoutMs && opts.timeoutMs > 0 ? Number(opts.timeoutMs) : DEFAULT_TIMEOUT_MS;
+    // Candidate search is interactive; cap each source at 6s.
+    const timeoutMs = Math.min(
+        opts.timeoutMs && opts.timeoutMs > 0 ? Number(opts.timeoutMs) : DEFAULT_TIMEOUT_MS,
+        6000
+    );
     let title = '';
     let artist = '';
     let queryText = '';
@@ -523,5 +655,9 @@ module.exports = {
     scoreMatch,
     scoreCandidate,
     hasWordTiming,
-    hasLineTiming
+    hasLineTiming,
+    // internal, exported for offline mock-provider tests
+    _collectResults: collectResults,
+    _isExcellentMatch: isExcellentMatch,
+    _providerTimeoutMs: providerTimeoutMs
 };

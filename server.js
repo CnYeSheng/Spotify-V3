@@ -1,4 +1,13 @@
 // server.js
+require('dotenv').config();
+// Windows/macOS: Node 預設只信任內建 CA，防毒/代理以自簽 CA 攔截 HTTPS 時
+// 會出現 "self-signed certificate in certificate chain"。若 Node 支援
+// --use-system-ca，自動以該旗標重新啟動讓 Node 信任系統 CA（驗證不關閉；
+// Linux 不需要、舊 Node 不支援時照常啟動）。設 SPOTIFY_USE_SYSTEM_CA=false 可停用。
+const spotifyTls = require('./utils/spotifyTls');
+if (require.main === module && spotifyTls.maybeReexecWithSystemCa({ script: __filename })) {
+    return; // 子程序（帶 --use-system-ca）才是真正的伺服器
+}
 const express = require('express');
 const https = require('https');
 const fs = require('fs');
@@ -14,7 +23,23 @@ const soloistBridge = require('./api/soloist-bridge');
 const lyricsService = require('./lyrics');
 const logger = require('./utils/logger');
 const monitor = require('./utils/monitor');
-require('dotenv').config();
+
+// Spotify 專用 HTTP client：預設完整 TLS 驗證；僅當使用者明確設
+// SPOTIFY_ALLOW_INSECURE_TLS=true 才略過憑證驗證（只影響 Spotify 連線，
+// 不全域關閉驗證）。見 utils/spotifyTls.js 與 README。
+const spotifyHttpsAgent = spotifyTls.createSpotifyHttpsAgent();
+if (spotifyHttpsAgent) {
+    console.warn(
+        '⚠️ SPOTIFY_ALLOW_INSECURE_TLS=true：Spotify 連線已略過 TLS 憑證驗證，' +
+        '失去防中間人攻擊保護。僅限本機除錯，用完請移除此設定。'
+    );
+}
+const spotifyAxios = axios.create(
+    spotifyHttpsAgent ? { httpsAgent: spotifyHttpsAgent } : {}
+);
+// Polling endpoints hit the same TLS failure every few seconds; log it
+// once per 5 minutes (with suppressed count) instead of per request.
+const logTlsErrorOnce = spotifyTls.createDedupLogger();
 
 const kvStorage = new KVStorageManager();
 const enhancedStorage = new EnhancedStorage();
@@ -99,7 +124,7 @@ async function makeSpotifyAPICall(url, options, sessionId) {
 
     try {
         spotifyRateLimiter.recordCall(sessionId);
-        const response = await axios({
+        const response = await spotifyAxios({
             ...options,
             url: url,
             timeout: 15000 // 15 second timeout
@@ -275,7 +300,9 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
                 return;
             } else {
                 // 暫停時間過長，算作新的播放
-                if (process.env.VERBOSE_LOGS === 'true') console.log(`▶️ Resumed after long pause (${Math.floor(pauseDuration/1000)}s), counting as new play`);
+                if (process.env.VERBOSE_LOGS === 'true') {
+                    console.log(`▶️ Resumed after long pause (${Math.floor(pauseDuration/1000)}s), counting as new play`);
+                }
                 tracker.wasPaused = false;
                 tracker.lastPauseTime = null;
             }
@@ -334,7 +361,9 @@ async function trackSongChange(sessionId, track, userId, progressMs = 0, accessT
 
             if (trackId) {
                 tracker.songCount++;
-                if (process.env.VERBOSE_LOGS === 'true') console.log(`🎵 ${isRepeatedSong ? '🔄 Loop detected:' : 'Song changed:'} ${track.name} (User: ${userId.substring(0, 8)}...) Count: ${tracker.songCount}`);
+                if (process.env.VERBOSE_LOGS === 'true') {
+                    console.log(`🎵 ${isRepeatedSong ? '🔄 Loop detected:' : 'Song changed:'} ${track.name} (User: ${userId.substring(0, 8)}...) Count: ${tracker.songCount}`);
+                }
             } else {
                 // Playback stopped
                 if (tracker.isInitialRecorded) {
@@ -600,7 +629,7 @@ app.get('/callback', async (req, res) => {
     const { code, state: sessionId } = req.query;
     
     try {
-        const response = await axios.post('https://accounts.spotify.com/api/token', 
+        const response = await spotifyAxios.post('https://accounts.spotify.com/api/token', 
             new URLSearchParams({
                 grant_type: 'authorization_code',
                 code: code,
@@ -624,7 +653,7 @@ app.get('/callback', async (req, res) => {
         // Identify user to allow session reuse for synchronization
         let finalSessionId = sessionId;
         try {
-            const userProfileResponse = await axios.get('https://api.spotify.com/v1/me', {
+            const userProfileResponse = await spotifyAxios.get('https://api.spotify.com/v1/me', {
                 headers: { 'Authorization': `Bearer ${sessionData.accessToken}` }
             });
             const userId = userProfileResponse.data.id;
@@ -656,7 +685,11 @@ app.get('/callback', async (req, res) => {
         
         res.redirect(`/?auth=success&session=${finalSessionId}`);
     } catch (error) {
-        console.error('Error getting access token:', error.response?.data || error.message);
+        if (spotifyTls.isTlsCertificateError(error)) {
+            console.error(spotifyTls.describeTlsError(error));
+        } else {
+            console.error('Error getting access token:', error.response?.data || error.message);
+        }
         res.status(500).send('Authentication failed');
     }
 });
@@ -699,10 +732,14 @@ app.get('/api/current-track', async (req, res) => {
     // Check if token needs refresh (more lenient - allow 1 minute grace period)
     const oneMinuteFromNow = Date.now() + (1 * 60 * 1000);
     if (session.expiresAt <= oneMinuteFromNow) {
-        console.log('🔄 Token expires soon, attempting refresh...');
+        if (process.env.VERBOSE_LOGS === 'true') {
+            console.log('🔄 Token expires soon, attempting refresh...');
+        }
         const refreshed = await refreshAccessToken(session, req.sessionId);
         if (!refreshed) {
-            console.log('⚠️ Token refresh failed, but allowing current request to proceed');
+            if (process.env.VERBOSE_LOGS === 'true') {
+                console.log('⚠️ Token refresh failed, but allowing current request to proceed');
+            }
             // Don't immediately return 401, let the request proceed and handle errors gracefully
         }
     }
@@ -904,12 +941,16 @@ app.get('/api/current-track', async (req, res) => {
 
         res.json(currentTrack);
     } catch (error) {
-        console.error(`❌ Error in /api/current-track:`, {
-            status: error.response?.status,
-            statusText: error.response?.statusText,
-            message: error.message,
-            data: error.response?.data
-        });
+        if (spotifyTls.isTlsCertificateError(error)) {
+            logTlsErrorOnce('current-track-tls', spotifyTls.describeTlsError(error));
+        } else {
+            console.error(`❌ Error in /api/current-track:`, {
+                status: error.response?.status,
+                statusText: error.response?.statusText,
+                message: error.message,
+                data: error.response?.data
+            });
+        }
         
         // Handle rate limiting
         if (error.status === 429) {
@@ -922,12 +963,16 @@ app.get('/api/current-track', async (req, res) => {
         }
         
         if (error.response?.status === 401) {
-            console.log('🔑 Authentication error detected, attempting token refresh...');
+            if (process.env.VERBOSE_LOGS === 'true') {
+                console.log('🔑 Authentication error detected, attempting token refresh...');
+            }
             // Ensure req exists before accessing it
             if (req && req.sessionId) {
                 const refreshed = await refreshAccessToken(session, req.sessionId);
                 if (!refreshed) {
-                    console.log('⚠️ Token refresh failed, returning 401');
+                    if (process.env.VERBOSE_LOGS === 'true') {
+                        console.log('⚠️ Token refresh failed, returning 401');
+                    }
                     return res.status(401).json({ 
                         error: 'Token expired, please re-authenticate',
                         needsAuth: true 
@@ -2167,7 +2212,9 @@ async function authenticateSpotify(req, res, next) {
     // Proactively refresh token if it expires within 5 minutes
     const fiveMinutesFromNow = Date.now() + (5 * 60 * 1000);
     if (session.expiresAt <= fiveMinutesFromNow) {
-        console.log('🔄 Token expires soon, refreshing proactively...');
+        if (process.env.VERBOSE_LOGS === 'true') {
+            console.log('🔄 Token expires soon, refreshing proactively...');
+        }
         try {
             const refreshed = await refreshAccessToken(session, req.sessionId);
             if (!refreshed) {
@@ -2184,44 +2231,92 @@ async function authenticateSpotify(req, res, next) {
     }
 }
 
-// Enhanced refresh access token with better logging
-async function refreshAccessToken(session, sessionId) {
+// Token refresh guard: concurrent calls for a session join one attempt;
+// repeated failures back off exponentially (5s, 10s, 20s, ... up to 5min;
+// TLS certificate errors at least 30s) and identical error logs are
+// de-duplicated to once per 5 minutes with a suppressed count, instead
+// of one line per poll. (/api/refresh-token is a silent frontend poll,
+// so it is guarded too; restarting the server clears the backoff.)
+const tokenRefreshGuard = new spotifyTls.RefreshGuard();
+
+async function refreshAccessToken(session, sessionId, options) {
     if (!session.refreshToken) {
-        console.log('ℹ️ No refresh token available');
+        if (process.env.VERBOSE_LOGS === 'true') {
+            console.log('ℹ️ No refresh token available');
+        }
         return false;
     }
-    try {
-        // console.log('🔄 Refreshing access token...');
-        const response = await axios.post('https://accounts.spotify.com/api/token',
-            new URLSearchParams({
-                grant_type: 'refresh_token',
-                refresh_token: session.refreshToken,
-                client_id: CLIENT_ID,
-                client_secret: CLIENT_SECRET
-            }),
-            {
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded'
+    const result = await tokenRefreshGuard.run(
+        sessionId || session,
+        async () => {
+            const response = await spotifyAxios.post('https://accounts.spotify.com/api/token',
+                new URLSearchParams({
+                    grant_type: 'refresh_token',
+                    refresh_token: session.refreshToken,
+                    client_id: CLIENT_ID,
+                    client_secret: CLIENT_SECRET
+                }),
+                {
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    timeout: 15000
                 }
+            );
+            session.accessToken = response.data.access_token;
+            if (response.data.refresh_token) {
+                session.refreshToken = response.data.refresh_token;
             }
-        );
-        session.accessToken = response.data.access_token;
-        if (response.data.refresh_token) {
-            session.refreshToken = response.data.refresh_token;
+            session.expiresAt = Date.now() + (response.data.expires_in * 1000);
+            if (sessionId) {
+                await saveUserSession(sessionId, session);
+            }
+            return true;
+        },
+        {
+            force: !!(options && options.force),
+            fingerprint: error =>
+                spotifyTls.isTlsCertificateError(error)
+                    ? 'tls-certificate'
+                    : String((error && (error.code || error.message)) || error),
+            minDelayForError: error =>
+                spotifyTls.isTlsCertificateError(error) ? 30000 : 0
         }
-        session.expiresAt = Date.now() + (response.data.expires_in * 1000);
-        
-        // 同步到 KV
-        if (sessionId) {
-            await saveUserSession(sessionId, session);
+    );
+
+    if (result.status === 'ok') {
+        if (result.recoveredFailures > 0) {
+            console.log(
+                `✅ Token refresh 已恢復（先前連續失敗 ${result.recoveredFailures} 次` +
+                (result.suppressedLogs ? `，期間抑制 ${result.suppressedLogs} 行重複錯誤日誌` : '') +
+                '）'
+            );
         }
-        
-        // console.log('✅ Token refreshed successfully...');
         return true;
-    } catch (error) {
-        console.error('❌ Error refreshing token:', error.response?.data || error.message);
+    }
+    if (result.status === 'skipped') {
+        if (process.env.VERBOSE_LOGS === 'true') {
+            console.log(
+                `⏳ Token refresh 退避中，${Math.ceil(result.retryAfterMs / 1000)} 秒後再試`
+            );
+        }
         return false;
     }
+    if (result.shouldLog) {
+        const summary =
+            `（連續失敗 ${result.failures} 次，${Math.ceil(result.retryAfterMs / 1000)} 秒後再試` +
+            (result.suppressedLogs ? `；先前已抑制 ${result.suppressedLogs} 行相同錯誤` : '') +
+            '，相同錯誤 5 分鐘內只記一次）';
+        if (spotifyTls.isTlsCertificateError(result.error)) {
+            console.error(spotifyTls.describeTlsError(result.error) + '\n   ' + summary);
+        } else {
+            const detail = result.error.response?.data || result.error.message;
+            console.error(
+                '❌ Error refreshing token:',
+                typeof detail === 'string' ? detail : JSON.stringify(detail),
+                summary
+            );
+        }
+    }
+    return false;
 }
 
 // Enhanced authentication status check with proactive token refresh
@@ -2239,11 +2334,15 @@ app.get('/api/auth-status', async (req, res) => {
     // Check if token needs refresh (proactive refresh)
     const fiveMinutesFromNow = Date.now() + (5 * 60 * 1000);
     if (session.expiresAt <= fiveMinutesFromNow) {
-        if (process.env.VERBOSE_LOGS === 'true') console.log('🔄 Proactive token refresh triggered by auth-status check');
+        if (process.env.VERBOSE_LOGS === 'true') {
+            console.log('🔄 Proactive token refresh triggered by auth-status check');
+        }
         const refreshed = await refreshAccessToken(session, req.sessionId);
         if (!refreshed) {
             // Token refresh failed, but still return current status
-            console.log('⚠️ Token refresh failed in auth-status check');
+            if (process.env.VERBOSE_LOGS === 'true') {
+                console.log('⚠️ Token refresh failed in auth-status check');
+            }
             return res.json({ 
                 authenticated: false,
                 sessionId: sessionId,
@@ -3055,7 +3154,7 @@ app.get('/api/playlists', async (req, res) => {
             return res.status(500).json({ error: 'Failed to identify user' });
         }
 
-        const response = await axios.get('https://api.spotify.com/v1/me/playlists?limit=50', {
+        const response = await spotifyAxios.get('https://api.spotify.com/v1/me/playlists?limit=50', {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3095,7 +3194,7 @@ app.post('/api/playlists/:playlistId/tracks', async (req, res) => {
         const { playlistId } = req.params;
         const { trackId } = req.body;
         
-        await axios.post(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+        await spotifyAxios.post(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
             uris: [`spotify:track:${trackId}`]
         }, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
@@ -3119,7 +3218,7 @@ app.delete('/api/playlists/:playlistId/tracks', async (req, res) => {
         const { playlistId } = req.params;
         const { trackId } = req.body;
         
-        await axios.delete(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+        await spotifyAxios.delete(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` },
             data: {
                 tracks: [{ uri: `spotify:track:${trackId}` }]
@@ -3143,7 +3242,7 @@ app.get('/api/playlists/:playlistId/tracks/:trackId', async (req, res) => {
     try {
         const { playlistId, trackId } = req.params;
         
-        const response = await axios.get(`https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100`, {
+        const response = await spotifyAxios.get(`https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100`, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3163,7 +3262,7 @@ app.get('/api/liked-songs', async (req, res) => {
     }
     
     try {
-        const response = await axios.get('https://api.spotify.com/v1/me/tracks?limit=50', {
+        const response = await spotifyAxios.get('https://api.spotify.com/v1/me/tracks?limit=50', {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3193,7 +3292,7 @@ app.post('/api/playback/play-pause', async (req, res) => {
     
     try {
         // Get current playback state first
-        const statusResponse = await axios.get('https://api.spotify.com/v1/me/player', {
+        const statusResponse = await spotifyAxios.get('https://api.spotify.com/v1/me/player', {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3209,7 +3308,7 @@ app.post('/api/playback/play-pause', async (req, res) => {
             method = 'PUT';
         }
         
-        await axios({
+        await spotifyAxios({
             method,
             url,
             headers: { 'Authorization': `Bearer ${session.accessToken}` },
@@ -3245,7 +3344,7 @@ app.post('/api/playback/seek', async (req, res) => {
     const senderSessionId = req.body.sessionId || req.query.sessionId || req.headers['x-session-id'] || req.sessionId;
     
     try {
-        await axios.put(`https://api.spotify.com/v1/me/player/seek?position_ms=${position_ms}`, {}, {
+        await spotifyAxios.put(`https://api.spotify.com/v1/me/player/seek?position_ms=${position_ms}`, {}, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3275,7 +3374,7 @@ app.post('/api/playback/previous', async (req, res) => {
     const senderSessionId = req.body.sessionId || req.query.sessionId || req.headers['x-session-id'] || req.sessionId;
     
     try {
-        await axios.post('https://api.spotify.com/v1/me/player/previous', {}, {
+        await spotifyAxios.post('https://api.spotify.com/v1/me/player/previous', {}, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3303,7 +3402,7 @@ app.post('/api/playback/next', async (req, res) => {
     const senderSessionId = req.body.sessionId || req.query.sessionId || req.headers['x-session-id'] || req.sessionId;
     
     try {
-        await axios.post('https://api.spotify.com/v1/me/player/next', {}, {
+        await spotifyAxios.post('https://api.spotify.com/v1/me/player/next', {}, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3331,7 +3430,7 @@ app.post('/api/playback/volume', async (req, res) => {
     const { volume, set } = req.body;
     
     try {
-        await axios.put(`https://api.spotify.com/v1/me/player/volume?volume_percent=${volume}`, {}, {
+        await spotifyAxios.put(`https://api.spotify.com/v1/me/player/volume?volume_percent=${volume}`, {}, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         res.json({ success: true });
@@ -3349,14 +3448,14 @@ app.post('/api/playback/shuffle', async (req, res) => {
     
     try {
         // Get current shuffle state first
-        const statusResponse = await axios.get('https://api.spotify.com/v1/me/player', {
+        const statusResponse = await spotifyAxios.get('https://api.spotify.com/v1/me/player', {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
         const currentState = statusResponse.data?.shuffle_state;
         const newState = !currentState;
         
-        await axios.put(`https://api.spotify.com/v1/me/player/shuffle?state=${newState}`, {}, {
+        await spotifyAxios.put(`https://api.spotify.com/v1/me/player/shuffle?state=${newState}`, {}, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3377,7 +3476,7 @@ app.post('/api/playback/repeat', async (req, res) => {
     
     try {
         // Get current repeat state first
-        const statusResponse = await axios.get('https://api.spotify.com/v1/me/player', {
+        const statusResponse = await spotifyAxios.get('https://api.spotify.com/v1/me/player', {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3386,7 +3485,7 @@ app.post('/api/playback/repeat', async (req, res) => {
         const nextIndex = (currentIndex + 1) % repeatModes.length;
         const newState = repeatModes[nextIndex];
         
-        await axios.put(`https://api.spotify.com/v1/me/player/repeat?state=${newState}`, {}, {
+        await spotifyAxios.put(`https://api.spotify.com/v1/me/player/repeat?state=${newState}`, {}, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         
@@ -3407,7 +3506,7 @@ app.post('/api/library/add', async (req, res) => {
     const { trackId } = req.body;
     
     try {
-        await axios.put(`https://api.spotify.com/v1/me/tracks?ids=${trackId}`, {}, {
+        await spotifyAxios.put(`https://api.spotify.com/v1/me/tracks?ids=${trackId}`, {}, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         res.json({ success: true });
@@ -3426,7 +3525,7 @@ app.post('/api/library/remove', async (req, res) => {
     const { trackId } = req.body;
     
     try {
-        await axios.delete(`https://api.spotify.com/v1/me/tracks?ids=${trackId}`, {
+        await spotifyAxios.delete(`https://api.spotify.com/v1/me/tracks?ids=${trackId}`, {
             headers: { 'Authorization': `Bearer ${session.accessToken}` }
         });
         res.json({ success: true });
@@ -3751,7 +3850,9 @@ app.get('/api/lyrics/:artist/:title', async (req, res) => {
     const cacheKey = getLyricsCacheKey(artist, title, provider, params.wbw);
     const cached = getFromLyricsCache(cacheKey);
     if (cached) {
-        if (process.env.VERBOSE_LOGS === 'true') console.log(`📦 歌詞快取命中: ${artist} - ${title}`);
+        if (process.env.VERBOSE_LOGS === 'true') {
+            console.log(`📦 歌詞快取命中: ${artist} - ${title}`);
+        }
         return res.json(cached);
     }
 

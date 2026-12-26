@@ -754,6 +754,64 @@ async function fetchDeezer(query) {
 }
 
 /* ------------------------------------------------------------ YouTubeMusic */
+/**
+ * youtubei.js logs parser mismatches itself (Log.warn with a full
+ * ParsingError stack, e.g. "Type mismatch, got Message expected
+ * SectionList | MusicQueue | RichGrid") whenever YouTube changes its
+ * response shape. Those are non-fatal for us — the provider simply
+ * degrades — so install the library's official parser error handler
+ * (Parser.setParserErrorHandler) and collapse repeats into one line
+ * plus a suppressed count, instead of a stack per request.
+ */
+function createYtParserErrorHandler(options) {
+    const opts = options || {};
+    const now = opts.now || Date.now;
+    const log = opts.log || (msg => console.warn(msg));
+    const windowMs = opts.windowMs || 5 * 60 * 1000;
+    const seen = new Map(); // signature -> { lastLoggedAt, suppressed }
+    return function ytParserErrorHandler(context) {
+        const ctx = context || {};
+        const expected = Array.isArray(ctx.expected)
+            ? ctx.expected.join(' | ')
+            : ctx.expected || '';
+        const signature = `${ctx.error_type || 'parse'}:${ctx.classname || '?'}:${expected}`;
+        const entry = seen.get(signature) || { lastLoggedAt: -Infinity, suppressed: 0 };
+        if (now() - entry.lastLoggedAt >= windowMs) {
+            const extra = entry.suppressed
+                ? `（期間已抑制 ${entry.suppressed} 次相同警告）`
+                : '';
+            log(
+                `[YouTubeMusic] youtubei.js parser 警告已抑制為一行：${ctx.error_type || 'parse'}` +
+                    ` got ${ctx.classname || '?'}${expected ? ` expected ${expected}` : ''}` +
+                    `（YouTube 回應格式可能已變更，此來源將降級，不影響其他歌詞來源）${extra}`
+            );
+            entry.lastLoggedAt = now();
+            entry.suppressed = 0;
+        } else {
+            entry.suppressed += 1;
+        }
+        seen.set(signature, entry);
+    };
+}
+
+const ytParserErrorHandler = createYtParserErrorHandler();
+
+/** True for youtubei.js response-shape errors (provider unavailable, not a bug here). */
+function isYtParsingError(error) {
+    if (!error) {return false;}
+    if (error.name === 'ParsingError' || error.name === 'InnertubeError') {return true;}
+    return /ParsingError|Type mismatch, got|Something went wrong at \w+|not found!/.test(
+        String(error.message || error)
+    );
+}
+
+function ytUnavailableError(error) {
+    const detail = String((error && error.message) || error || 'unknown error')
+        .split('\n')[0]
+        .slice(0, 200);
+    return new Error(`YouTubeMusic unavailable (youtubei.js parsing error: ${detail})`);
+}
+
 let innertubePromise = null;
 function loadInnertube() {
     if (!innertubePromise) {
@@ -761,14 +819,36 @@ function loadInnertube() {
             let mod;
             try {
                 mod = require('youtubei.js');
-            } catch (_) {
-                throw new Error('YouTubeMusic: youtubei.js not installed');
+            } catch (requireErr) {
+                // youtubei.js is ESM-only; older Node cannot require() it.
+                try {
+                    mod = await import('youtubei.js');
+                } catch (_) {
+                    const code = requireErr && requireErr.code;
+                    throw new Error(
+                        code === 'MODULE_NOT_FOUND'
+                            ? 'YouTubeMusic: youtubei.js not installed'
+                            : `YouTubeMusic: cannot load youtubei.js (${(requireErr && requireErr.message) || requireErr})`
+                    );
+                }
             }
             const Innertube = mod.Innertube || mod.default;
             if (!Innertube || typeof Innertube.create !== 'function') {
                 throw new Error('YouTubeMusic: unexpected youtubei.js API');
             }
-            return Innertube.create({ generate_session_locally: true });
+            // Suppress the library's own parser stack traces (see above).
+            try {
+                if (mod.Parser && typeof mod.Parser.setParserErrorHandler === 'function') {
+                    mod.Parser.setParserErrorHandler(ytParserErrorHandler);
+                }
+            } catch (_) {
+                /* handler is best-effort; provider still works without it */
+            }
+            try {
+                return await Innertube.create({ generate_session_locally: true });
+            } catch (err) {
+                throw isYtParsingError(err) ? ytUnavailableError(err) : err;
+            }
         })();
         innertubePromise.catch(() => {
             innertubePromise = null;
@@ -822,8 +902,15 @@ async function youtubeSearch(query) {
     let search;
     try {
         search = await yt.music.search(q, { type: 'song' });
-    } catch (_) {
-        search = await yt.music.search(q);
+    } catch (err) {
+        // A response-shape mismatch will fail the same way untyped;
+        // degrade immediately instead of retrying (and re-logging).
+        if (isYtParsingError(err)) {throw ytUnavailableError(err);}
+        try {
+            search = await yt.music.search(q);
+        } catch (retryErr) {
+            throw isYtParsingError(retryErr) ? ytUnavailableError(retryErr) : retryErr;
+        }
     }
     const songs = [];
     collectYtSongs(search && (search.songs || search.contents || search), songs, 0);
@@ -832,7 +919,12 @@ async function youtubeSearch(query) {
 
 async function youtubeLyricsForSong(song, query) {
     const yt = await loadInnertube();
-    const shelf = await yt.music.getLyrics(song.id);
+    let shelf;
+    try {
+        shelf = await yt.music.getLyrics(song.id);
+    } catch (err) {
+        throw isYtParsingError(err) ? ytUnavailableError(err) : err;
+    }
     let text = '';
     if (shelf) {
         const desc = shelf.description || shelf.text || shelf.lyrics;
@@ -934,6 +1026,8 @@ module.exports = {
     fetchYouTubeMusic,
     youtubeSearch,
     youtubeLyricsForSong,
+    createYtParserErrorHandler,
+    isYtParsingError,
     fetchAmll,
     amllSearch,
     amllLyricsForItem
