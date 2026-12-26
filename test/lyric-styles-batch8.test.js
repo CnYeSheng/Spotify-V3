@@ -1,7 +1,7 @@
 'use strict';
 
 // 第八批歌詞樣式（星潮·銀河/代碼雨/靜雪/餘燼/星際歌詞/粒子歌詞，
-// 累計 40/45）：環境粒子預算純函數＋ CSS/JS 審計（舞台/嵌入列表/
+// 第九批後累計 45/45）：環境粒子預算純函數＋ CSS/JS 審計（舞台/嵌入列表/
 // music-card/面板預覽全套、Canvas 生命週期封頂、動畫只用 transform/opacity）。
 
 const { test } = require('node:test');
@@ -29,19 +29,16 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第八批註冊表：六種 implemented、累計 40/45、planned 剩 5', () => {
+test('第八批註冊表：六種 implemented、累計 45/45、planned 剩 0', () => {
   for (const id of BATCH8) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
     assert.equal(LyricStyles.validateSettings({ styleId: id }).styleId, id);
     assert.ok(!LyricStyles.getStyle(id).concept.includes('待實作'), `${id} 概念不應再標待實作`);
   }
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 40);
-  assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 5);
-  assert.deepEqual(
-    LyricStyles.STYLES.filter(s => s.status === 'planned').map(s => s.id).sort(),
-    ['candy-flight', 'glitch-channel', 'glitter-flow', 'moon-steps', 'pixel-journey'],
-    'planned 剩第九批五種');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 45);
+  assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 0,
+    '第九批後 planned 全數實作');
 });
 
 test('ambientParticleBudget：各樣式強度上限、手機降載 55%、DPR 封頂、reduced 歸零', () => {
@@ -90,11 +87,11 @@ test('ambientParticleBudget：各樣式強度上限、手機降載 55%、DPR 封
     assert.deepEqual(ambientParticleBudget(id, 'normal', 1280, false),
       { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${id} 非環境粒子樣式歸零`);
   }
-  // Canvas 樣式清單：花火＋第八批四種；常駐型三種
+  // Canvas 樣式清單：花火＋第八批四種＋第九批流麻閃粉；常駐型四種
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['code-rain', 'embers', 'fireworks', 'particle-lyrics', 'quiet-snow']);
+    ['code-rain', 'embers', 'fireworks', 'glitter-flow', 'particle-lyrics', 'quiet-snow']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
-    ['code-rain', 'embers', 'quiet-snow']);
+    ['code-rain', 'embers', 'glitter-flow', 'quiet-snow']);
 });
 
 test('第八批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種齊全', () => {

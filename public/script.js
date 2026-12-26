@@ -6389,7 +6389,9 @@ class SpotifyLyricsPlayer {
                 // 淨屏刻意不渲染歌詞，不在此列（見下方 clean-screen 分支）
                 'word-tide', 'text-flash', 'flowing-captions', 'spring-verse',
                 // 第八批：星潮·銀河/代碼雨/靜雪/餘燼/星際歌詞/粒子歌詞同樣拆字元揭示
-                'star-tide', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics'];
+                'star-tide', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics',
+                // 第九批（最後）：月落星階/流麻閃粉/糖果飛行/失真頻道/像素旅途同樣拆字元揭示
+                'moon-steps', 'glitter-flow', 'candy-flight', 'glitch-channel', 'pixel-journey'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6646,23 +6648,23 @@ class SpotifyLyricsPlayer {
         this._stageEl.style.setProperty('--clock-hour-deg', `${angles.hourDeg.toFixed(2)}deg`);
     }
 
-    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八批環境粒子）----
+    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九批環境粒子）----
     // 花火/粒子歌詞是綻放型（換句/目前字觸發、消散後停迴圈）；
-    // 代碼雨/靜雪/餘燼是常駐型（整場緩落/緩升、粒子回收重用不增生）。
-    // 五種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
+    // 代碼雨/靜雪/餘燼/流麻閃粉是常駐型（整場緩落/緩升/漂浮、粒子回收重用不增生）。
+    // 六種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
     // 只在全螢幕、頁面可見、非 reduced-motion、非暫停時跑，
     // 切走樣式/切回 classic/離開全螢幕/暫停/頁面隱藏都停 rAF 並清畫布。
     // 粒子上限/DPR/手機降載走 lyric-styles.js 的預算純函數
     // （particleBudget / ambientParticleBudget，Node 可測）。
     _isStageCanvasStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.STAGE_CANVAS_STYLE_IDS) ||
-            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics'];
+            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow'];
         return ids.includes(styleId);
     }
 
     _isAmbientParticleStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.AMBIENT_PARTICLE_STYLE_IDS) ||
-            ['code-rain', 'quiet-snow', 'embers'];
+            ['code-rain', 'quiet-snow', 'embers', 'glitter-flow'];
         return ids.includes(styleId);
     }
 
@@ -6680,7 +6682,7 @@ class SpotifyLyricsPlayer {
         return this._stageCanvasAllowed('fireworks');
     }
 
-    // 目前樣式的粒子預算：花火走 particleBudget，第八批走
+    // 目前樣式的粒子預算：花火走 particleBudget，第八/九批走
     // ambientParticleBudget（同一形狀：maxParticles/burstParticles/dprCap）
     _stageParticleBudget() {
         const settings = this._lyricStyleSettings || {};
@@ -6802,6 +6804,23 @@ class SpotifyLyricsPlayer {
                 swayAmp: 8 + Math.random() * 18,
                 swaySpeed: 0.4 + Math.random() * 0.7,
                 alpha: 0.35 + Math.random() * 0.55
+            };
+        }
+        if (styleId === 'glitter-flow') {
+            // 流麻閃粉：微片在流體中緩慢漂移旋轉、明滅閃爍（出界由繪製端環繞回收）
+            var glitterColors = ['#ffd166', '#ff8fb8', '#7ef0d4', '#b79cff', '#ffffff'];
+            return {
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * 16 * speedScale,
+                vy: (4 + Math.random() * 12) * speedScale,
+                size: 1.6 + Math.random() * 2.2,
+                rot: Math.random() * Math.PI,
+                rotSpeed: (Math.random() - 0.5) * 1.6,
+                flickerPhase: Math.random() * Math.PI * 2,
+                flickerSpeed: 1.2 + Math.random() * 2.4,
+                color: glitterColors[Math.floor(Math.random() * glitterColors.length)],
+                alpha: 0.4 + Math.random() * 0.6
             };
         }
         // embers：自底部緩升、左右漂移、明滅
@@ -6947,6 +6966,29 @@ class SpotifyLyricsPlayer {
                 ctx.fill();
             }
             ctx.globalAlpha = 1;
+            return;
+        }
+        if (styleId === 'glitter-flow') {
+            // 流麻閃粉：菱形微片緩漂旋轉、明滅閃爍，出界環繞回另一側（數量恆等於預算）
+            ctx.globalCompositeOperation = 'lighter';
+            for (const p of fx.particles) {
+                p.x += p.vx * dt + Math.sin(timeSec * 0.6 + p.flickerPhase) * 7 * dt;
+                p.y += p.vy * dt;
+                p.rot += p.rotSpeed * dt;
+                if (p.y - p.size > fx.height) p.y = -p.size;
+                if (p.x < -p.size) p.x = fx.width + p.size;
+                if (p.x > fx.width + p.size) p.x = -p.size;
+                const twinkle = 0.45 + 0.55 * Math.abs(Math.sin(timeSec * p.flickerSpeed + p.flickerPhase));
+                ctx.globalAlpha = Math.max(0.05, p.alpha * twinkle);
+                ctx.fillStyle = p.color;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                ctx.restore();
+            }
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
             return;
         }
         // embers：加色混合的火星，上升＋漂移＋明滅，出界回收到底部
