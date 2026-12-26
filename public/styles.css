@@ -6085,3 +6085,97 @@ html[data-theme-mode="light"] .lyrics-line.current {
 @media (max-width: 520px) {
     .theme-system-panel { left: 16px; right: 16px; width: auto; }
 }
+
+/* 淺色模式補強：舊樣式寫死的白字／半透明白底，在淺色主題下會看不見，
+   統一改吃主題變數（彩色按鈕上的白字不在此列，維持原樣） */
+html[data-theme-mode="light"] .panel-header h3,
+html[data-theme-mode="light"] .history-track-name,
+html[data-theme-mode="light"] .radio-option-compact span,
+html[data-theme-mode="light"] .setting-group label,
+html[data-theme-mode="light"] .glass-dialog-title,
+html[data-theme-mode="light"] .modal-header-row h3,
+html[data-theme-mode="light"] .download-track-title,
+html[data-theme-mode="light"] .mobile-search-item-title,
+html[data-theme-mode="light"] .mobile-search-empty-state p,
+html[data-theme-mode="light"] .song-title,
+html[data-theme-mode="light"] #sync-action-text {
+    color: var(--text);
+}
+html[data-theme-mode="light"] .settings-header,
+html[data-theme-mode="light"] #sync-count-text,
+html[data-theme-mode="light"] .radio-option span,
+html[data-theme-mode="light"] .glass-dialog-message,
+html[data-theme-mode="light"] .filter-pill,
+html[data-theme-mode="light"] .mobile-search-loading,
+html[data-theme-mode="light"] .mobile-search-empty-state,
+html[data-theme-mode="light"] .mobile-search-item-subtitle,
+html[data-theme-mode="light"] .modal-close-icon-btn,
+html[data-theme-mode="light"] .download-track-artist,
+html[data-theme-mode="light"] .download-source-tab,
+html[data-theme-mode="light"] .record-tab-btn,
+html[data-theme-mode="light"] .song-artist,
+html[data-theme-mode="light"] .download-empty-state,
+html[data-theme-mode="light"] .swipe-hint {
+    color: var(--text-dim);
+}
+html[data-theme-mode="light"] .toolbar-btn,
+html[data-theme-mode="light"] .export-btn,
+html[data-theme-mode="light"] .reset-btn,
+html[data-theme-mode="light"] .mobile-panel-action,
+html[data-theme-mode="light"] .glass-dialog-btn-secondary,
+html[data-theme-mode="light"] .download-search-btn,
+html[data-theme-mode="light"] .filter-pill:hover,
+html[data-theme-mode="light"] .record-tab-btn:hover,
+html[data-theme-mode="light"] .modal-close-icon-btn:hover,
+html[data-theme-mode="light"] .mobile-search-input-wrap .clear-btn {
+    background: var(--hover-bg);
+    color: var(--text);
+}
+html[data-theme-mode="light"] .lyric-text-input,
+html[data-theme-mode="light"] .mobile-search-input-wrap input,
+html[data-theme-mode="light"] .download-search-input {
+    background: var(--surface-elevated);
+    color: var(--text);
+}
+html[data-theme-mode="light"] .download-source-tab.active,
+html[data-theme-mode="light"] .download-source-tab:hover:not(.active),
+html[data-theme-mode="light"] .quick-tag:hover,
+html[data-theme-mode="light"] .quick-tag:active {
+    color: var(--text);
+}
+html[data-theme-mode="light"] .lyrics-line.passed {
+    color: var(--lyric-inactive);
+}
+html[data-theme-mode="light"] .lyrics-line.active .lyric-word.waiting,
+html[data-theme-mode="light"] .lyrics-content[data-rich-lyrics="true"] .lyrics-line.active .lyric-word.waiting {
+    color: var(--lyric-inactive);
+}
+html[data-theme-mode="light"] .lyrics-content[data-rich-lyrics="true"] .lyrics-line.active {
+    color: var(--lyric-active);
+}
+html[data-theme-mode="light"] .lyrics-content[data-rich-lyrics="true"] .lyrics-line.active .lyric-word.passed {
+    color: var(--lyric-active);
+    -webkit-text-fill-color: var(--lyric-active);
+}
+html[data-theme-mode="light"] .quick-tag {
+    background: var(--surface-elevated);
+    border-color: var(--border-color);
+    color: var(--text);
+}
+
+/* 主色／強調色底上的文字：依主題主色亮度自動黑白（例如墨染的主色是米白，
+   白字會看不見），由 theme-manager 計算 --on-primary / --on-accent */
+.status-tag.active,
+.playlist-item.current,
+.device-item.active,
+.search-btn,
+.save-btn,
+.action-btn.primary,
+.playlist-tab.active,
+.playlist-browse-play,
+.playlist-play-all-btn {
+    color: var(--on-primary, #ffffff);
+}
+.mode-toggle-btn.active {
+    color: var(--on-accent, #ffffff);
+}

@@ -71,6 +71,18 @@
     return 'rgba(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ', ' + alpha + ')';
   }
 
+  /** 依背景色亮度回傳可讀的前景色（黑或白），供主色按鈕上的文字使用 */
+  function readableOn(color) {
+    var rgb = parseRgb(color);
+    if (!rgb) return '#ffffff';
+    var lin = rgb.map(function (n) {
+      var v = n / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    var lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    return lum > 0.35 ? '#111111' : '#ffffff';
+  }
+
   function toHexInputValue(color) {
     var rgb = parseRgb(color);
     if (!rgb) return '#000000';
@@ -231,7 +243,9 @@
         '--lyric-active': c.lyricActive,
         '--lyric-inactive': c.lyricInactive,
         '--scrollbar-thumb': c.secondary,
-        '--scrollbar-track': c.surface
+        '--scrollbar-track': c.surface,
+        '--on-primary': readableOn(c.primary),
+        '--on-accent': readableOn(c.accent)
       };
       Object.keys(vars).forEach(function (key) { root.style.setProperty(key, vars[key]); });
 
