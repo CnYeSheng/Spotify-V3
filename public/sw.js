@@ -1,5 +1,5 @@
 const CACHE_NAME = 'spotify-lyrics-player-v2';
-const STATIC_CACHE = 'static-v27';
+const STATIC_CACHE = 'static-v28';
 const DYNAMIC_CACHE = 'dynamic-v2';
 
 // 需要快取的靜態資源（每個路徑都必須在 public/ 實際存在，
@@ -24,6 +24,7 @@ const STATIC_ASSETS = [
   '/js/modules/theme-manager.js',
   '/js/modules/lyric-animation.js',
   '/js/modules/lyric-styles.js',
+  '/js/modules/playback-logic.js',
   '/spotify-web-player.js',
   '/spotify-player-manager.js',
   '/lyrics-manager.js',

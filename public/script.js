@@ -2185,8 +2185,31 @@ class SpotifyLyricsPlayer {
 
             progressBarEl.addEventListener('pointerup', finishSeeking);
             progressBarEl.addEventListener('pointercancel', () => {
+                // 拖曳被系統中斷（來電、手勢接管等）不會有 pointerup，
+                // 也就不會送出 seek；預覽位置必須還原到目前實際進度，
+                // 否則進度條/時間/歌詞高亮會停在拖曳預覽處不動。
+                const wasSeeking = this.isSeeking;
                 this.isSeeking = false;
                 this.previewSeekPositionMs = null;
+                if (!wasSeeking || !this.currentTrack) return;
+                const restore = window.PlaybackLogic
+                    ? window.PlaybackLogic.previewRestoreState({
+                        currentProgressMs: this.getCurrentProgress(),
+                        durationMs: this.currentTrack.duration,
+                        lyricsOffsetMs: this.lyricsTimeOffset
+                    })
+                    : null;
+                const positionMs = restore ? restore.positionMs : this.getCurrentProgress();
+                if (this.progressFill) {
+                    const percent = restore
+                        ? restore.progressPercent
+                        : (this.currentTrack.duration ? (positionMs / this.currentTrack.duration) * 100 : 0);
+                    this.progressFill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+                }
+                if (this.currentTime) this.currentTime.textContent = this.formatTime(positionMs);
+                this.updateLyricsHighlight(restore ? restore.highlightTimeMs : positionMs + this.lyricsTimeOffset);
+                // 時鐘若在拖曳期間停了，一併重啟讓進度繼續走
+                this.updateProgress();
             });
             progressBarEl.style.cursor = 'grab';
         }
@@ -5428,6 +5451,7 @@ class SpotifyLyricsPlayer {
             this.lyricsContent.currentTime = Math.max(0, this.getCurrentProgress() / 1000);
             this.lyricsContent.playing = Boolean(this.currentTrack?.isPlaying);
             this._onLyricsChangedForStage();
+            this._restartProgressClockAfterLyricsChange();
             return;
         }
 
@@ -5509,6 +5533,22 @@ class SpotifyLyricsPlayer {
         this._expectedScrollTop = this.lyricsContent.scrollTop;
         this._syncLyricScrollPad();
         this._onLyricsChangedForStage();
+        this._restartProgressClockAfterLyricsChange();
+    }
+
+    // 套用新歌詞後統一重啟播放時鐘。displayLyrics/_onLyricsChangedForStage
+    // 只做一次性高亮；若 updateProgress 的 rAF 迴圈先前已停（例如套用
+    // 歌詞前剛好暫停/切歌/某一幀例外），高亮與進度條會凍結到下次輪詢
+    // （最久 15 秒）才動，看起來像「套用歌詞要等很久才生效」。
+    // updateProgress 開頭會先 cancel 既有 rAF 與 interval，重啟不會
+    // 產生重複迴圈；暫停中呼叫也安全（只跑一幀、不續排 rAF）。
+    _restartProgressClockAfterLyricsChange() {
+        if (!this.currentTrack) return;
+        try {
+            this.updateProgress();
+        } catch (error) {
+            console.warn('[Player] 套用歌詞後重啟播放時鐘失敗（已隔離）:', error);
+        }
     }
 
     updateLyricsHighlight(currentTime) {
@@ -7858,6 +7898,18 @@ class SpotifyLyricsPlayer {
         this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
     }
 
+    // applySyncEvent 收到含完整內容的 manualLyrics 時呼叫的套用入口。
+    // 先前只有呼叫端、沒有實作，同步事件一到就 throw，歌詞套不上去；
+    // 統一走 fetchManualLyricsFromServer 這條既有套用路徑（它會遞增
+    // lyricsLoadGeneration 擋舊自動載入、displayLyrics 並重啟時鐘）。
+    applyLyricsData(manualLyrics) {
+        if (!manualLyrics || !manualLyrics.lyrics) {
+            this.log('⚠️ applyLyricsData: 缺少歌詞內容，略過套用');
+            return;
+        }
+        this.fetchManualLyricsFromServer(manualLyrics);
+    }
+
     // 重置歌词时间偏移
     resetLyricsOffset() {
         this.lyricsTimeOffset = 0;
@@ -9124,6 +9176,11 @@ updateMediaSessionPosition() {
     const currentIsPlaying = this.currentTrack.isPlaying;
     const newPlayingState = !currentIsPlaying;
 
+    // 記錄手動暫停時間：seek 完成後的續播保底靠它分辨「使用者在
+    // seek 途中按了暫停」與「seek 後裝置自己停在 paused」，
+    // 前者不能被保底 resume 蓋掉。手動恢復播放時清掉。
+    this._lastManualPauseAtMs = newPlayingState ? 0 : Date.now();
+
     if (this.isSoloistActive) {
         this.currentTrack.isPlaying = newPlayingState;
         this.updatePlayButtonState(newPlayingState);
@@ -9530,49 +9587,184 @@ setVolume(volume) {
     }
 }
 
-seekTo(positionMs) {
+async seekTo(positionMs) {
     if (!this.currentTrack) return;
 
-    if (this.isSoloistActive) {
-        this.sendSoloistCommand('seek', { position_ms: Math.max(0, Math.round(positionMs)) })
-            .catch(error => this.showErrorMessage(error.message));
+    const logic = window.PlaybackLogic || null;
+    // 位置 clamp 到 duration - 1000：點最後一行歌詞或把進度條拖到
+    // 最右時，不要 seek 到曲末，否則 Spotify 會直接結束/停播。
+    const targetMs = logic
+        ? logic.clampSeekPositionMs(positionMs, this.currentTrack.duration)
+        : Math.max(0, Math.min(Math.round(positionMs) || 0,
+            Math.max(0, (this.currentTrack.duration || 0) - 1000)));
+    // seek 本身不 pause，但完成後裝置可能停在 paused；先記下 seek 前
+    // 是否在播，完成後據此補續播保底（見 _resumeAfterSeekIfNeeded）。
+    const wasPlaying = Boolean(this.currentTrack.isPlaying);
+    const seekStartedAtMs = Date.now();
+    const trackId = this.currentTrack.id;
+
+    const applySeekedPosition = () => {
+        if (!this.currentTrack || this.currentTrack.id !== trackId) return;
+        this.currentTrack.progress = targetMs;
+        this.currentTrack.lastUpdated = Date.now();
+        this.updateProgress();
+        this.updateLyricsHighlight(targetMs + this.lyricsTimeOffset);
+    };
+    const restorePreview = () => {
+        // seek 失敗時把拖曳預覽還原到目前實際進度，不要停在預覽處
+        if (!this.currentTrack) return;
+        const restore = logic
+            ? logic.previewRestoreState({
+                currentProgressMs: this.getCurrentProgress(),
+                durationMs: this.currentTrack.duration,
+                lyricsOffsetMs: this.lyricsTimeOffset
+            })
+            : null;
+        const pos = restore ? restore.positionMs : this.getCurrentProgress();
+        if (this.progressFill) {
+            const percent = restore
+                ? restore.progressPercent
+                : (this.currentTrack.duration ? (pos / this.currentTrack.duration) * 100 : 0);
+            this.progressFill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        }
+        if (this.currentTime) this.currentTime.textContent = this.formatTime(pos);
+        this.updateLyricsHighlight(restore ? restore.highlightTimeMs : pos + this.lyricsTimeOffset);
+        this.updateProgress();
+    };
+    const failSeek = (status, detail) => {
+        // seek 失敗要給使用者可見提示，不要只寫 log
+        this.log(`❌ Seek failed${status ? ` (${status})` : ''}: ${detail || ''}`);
+        this.showErrorMessage(logic ? logic.seekFailureMessage(status) : '跳轉失敗，請稍後再試');
+        restorePreview();
+    };
+
+    // 放寬 SDK 路徑判斷：isWebPlayerActive（或裝置 ID 對得上）且本機
+    // SDK 拿得到 state 就用 SDK seek。舊邏輯要求 device.id 完全一致，
+    // ID 對不上就改走 Web API seek，seek 後可能停在 paused。
+    const hasSdkPlayer = Boolean(window.spotifyWebPlayer?.player);
+    const deviceMatchesWebPlayer = Boolean(
+        this.webPlayerDeviceId &&
+        this.currentTrack.device &&
+        this.currentTrack.device.id === this.webPlayerDeviceId
+    );
+    let sdkState = null;
+    if (!this.isSoloistActive && hasSdkPlayer && (this.isWebPlayerActive || deviceMatchesWebPlayer)) {
+        try {
+            sdkState = await window.spotifyWebPlayer.getCurrentState();
+        } catch (e) {
+            sdkState = null;
+        }
+    }
+    const path = logic
+        ? logic.chooseSeekPath({
+            isSoloistActive: this.isSoloistActive,
+            isWebPlayerActive: this.isWebPlayerActive,
+            deviceMatchesWebPlayer,
+            hasSdkPlayer,
+            sdkState
+        })
+        : (this.isSoloistActive ? 'soloist' : (sdkState ? 'sdk' : 'api'));
+
+    if (path === 'soloist') {
+        try {
+            await this.sendSoloistCommand('seek', { position_ms: targetMs });
+            applySeekedPosition();
+            await this._resumeAfterSeekIfNeeded(path, { wasPlaying, seekStartedAtMs, trackId });
+        } catch (error) {
+            this.log(`❌ Seek failed: ${error.message}`);
+            this.showErrorMessage(error.message);
+            restorePreview();
+        }
         return;
     }
 
-    // 只有當 Web Player 是當前播放設備時才用 SDK seek
-    const isWebDeviceActive = this.isWebPlayerActive &&
-        this.webPlayerDeviceId &&
-        this.currentTrack.device &&
-        this.currentTrack.device.id === this.webPlayerDeviceId;
-
-    if (isWebDeviceActive && window.spotifyWebPlayer?.player) {
-        window.spotifyWebPlayer.seek(positionMs).then(success => {
-            if (success) {
-                this.currentTrack.progress = positionMs;
-                this.currentTrack.lastUpdated = Date.now();
-                this.updateProgress();
-                this.updateLyricsHighlight(positionMs + this.lyricsTimeOffset);
-            }
-        });
+    if (path === 'sdk') {
+        const success = await window.spotifyWebPlayer.seek(targetMs);
+        if (!success) {
+            failSeek(null, 'SDK seek 未成功');
+            return;
+        }
+        applySeekedPosition();
+        await this._resumeAfterSeekIfNeeded(path, { wasPlaying, seekStartedAtMs, trackId });
         return;
     }
 
     // 用 API seek（適用於所有設備）
-    fetch('/api/playback/seek', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-Session-Id': this.sessionId
-        },
-        body: JSON.stringify({ position_ms: positionMs, sessionId: this.sessionId })
-    }).then(res => res.json()).then(data => {
-        if (data.success) {
-            this.currentTrack.progress = positionMs;
-            this.currentTrack.lastUpdated = Date.now();
-            this.updateProgress();
-            this.updateLyricsHighlight(positionMs + this.lyricsTimeOffset);
+    let res;
+    let data = {};
+    try {
+        res = await fetch('/api/playback/seek', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Session-Id': this.sessionId
+            },
+            body: JSON.stringify({ position_ms: targetMs, sessionId: this.sessionId })
+        });
+        data = await res.json().catch(() => ({}));
+    } catch (e) {
+        failSeek(null, e.message);
+        return;
+    }
+    if (!res.ok || !data.success) {
+        failSeek(res.status, data.error || data.details);
+        return;
+    }
+    applySeekedPosition();
+    await this._resumeAfterSeekIfNeeded(path, { wasPlaying, seekStartedAtMs, trackId });
+}
+
+// seek 完成後的續播保底：seek 前在播才補（SDK resume / API play /
+// Soloist play），且使用者在 seek 途中手動暫停時不補，避免打架。
+// API 路徑用 PUT /api/player/play 空 body（resume 目前播放），
+// 不能用 play-pause toggle——seek 後若本來就還在播，toggle 反而
+// 會把歌暫停。保底失敗只記 log：常見原因是本來就在播放被
+// Spotify 以 restriction 擋下，不該跳錯誤嚇使用者。
+async _resumeAfterSeekIfNeeded(path, { wasPlaying, seekStartedAtMs, trackId }) {
+    const logic = window.PlaybackLogic || null;
+    const shouldResume = logic
+        ? logic.shouldResumeAfterSeek({
+            wasPlaying,
+            seekSucceeded: true,
+            manualPauseAtMs: this._lastManualPauseAtMs,
+            seekStartedAtMs
+        })
+        : wasPlaying;
+    if (!shouldResume) return;
+    // seek 途中已切歌：不要插手新歌的播放狀態
+    if (trackId && this.currentTrack?.id !== trackId) return;
+
+    let resumed = false;
+    try {
+        if (path === 'sdk') {
+            resumed = await window.spotifyWebPlayer.play();
+        } else if (path === 'soloist') {
+            await this.sendSoloistCommand('play');
+            resumed = true;
+        } else {
+            const res = await fetch('/api/player/play', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Session-Id': this.sessionId
+                },
+                body: JSON.stringify({})
+            });
+            resumed = res.ok;
+            if (!res.ok) {
+                this.log(`⚠️ seek 後 API play 保底未成功 (${res.status})，可能本來就在播放`);
+            }
         }
-    }).catch(e => this.log(`❌ Seek failed: ${e.message}`));
+    } catch (e) {
+        this.log(`⚠️ seek 後續播保底失敗: ${e.message}`);
+        return;
+    }
+
+    if (resumed && this.currentTrack && this.currentTrack.id === trackId) {
+        this.currentTrack.isPlaying = true;
+        this.updatePlayButtonState(true);
+        this.updateProgress();
+    }
 }
 
 toggleShuffle() {

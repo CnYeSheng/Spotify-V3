@@ -532,13 +532,16 @@ SpotifyLyricsPlayer.prototype.overrideLyrics = function(lyrics, lyricsType, sour
         this.log(`⏭️ 這份歌詞是同步收到的，跳過再次存檔/廣播（避免無限迴圈）`);
     }
     
-    // 重新顯示歌詞
+    // 重新顯示歌詞（displayLyrics 結尾會重啟播放時鐘）
     this.displayLyrics();
     this.updateStatus('lyrics', true);
-    
-    // 立即更新高亮位置
+
+    // 立即更新高亮位置：用推算的目前進度 + 歌詞偏移，不要用
+    // currentTrack.progress——那是輪詢當下的錨點（最久 15 秒前），
+    // 又沒加 lyricsTimeOffset，高亮會落在過期位置，看起來像
+    // 套用歌詞延遲生效。
     if (this.currentTrack) {
-        this.updateLyricsHighlight(this.currentTrack.progress);
+        this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
     }
     
     // 添加覆蓋提示
