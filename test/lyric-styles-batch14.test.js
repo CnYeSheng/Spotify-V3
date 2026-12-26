@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十四批歌詞樣式（體素街機/暗房顯影/重工電鋸火花/血月鴉群/
-// 空間玻璃視窗/隧道遠光，累計 74 implemented；planned 38）：
+// 空間玻璃視窗/隧道遠光，累計 79 implemented；planned 33）：
 // 重工電鋸火花共用既有 Canvas/rAF（ambientParticleBudget 預算
 // 封頂、向下扇形噴濺），其餘五種純 CSS 預算歸零；暗房安全燈與
 // 隧道遠光慢呼吸、峰值亮度封頂不頻閃（光敏安全），CSS/JS 審計
@@ -33,7 +33,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十四批註冊表：六種 implemented（origin folia-mod）、累計 74 implemented、planned 38 即將推出', () => {
+test('第十四批註冊表：六種 implemented（origin folia-mod）、累計 79 implemented、planned 33 即將推出', () => {
   for (const id of BATCH14) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -46,10 +46,10 @@ test('第十四批註冊表：六種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 74,
-    '74 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 79,
+    '79 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 38, 'planned 38 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 33, 'planned 33 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -101,10 +101,10 @@ test('第十四批其餘五種純 CSS：ambientParticleBudget 歸零、Canvas �
       `${id} 純 CSS 不應啟用 Canvas`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
+    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
-    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow'],
-    '電鋸是綻放型非常駐型');
+    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow', 'underwater-classroom'],
+    '電鋸是綻放型非常駐型、水底教室是常駐型');
 });
 
 test('第十四批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種齊全', () => {
@@ -178,7 +178,7 @@ test('光敏安全：暗房安全燈/隧道遠光/電鋸切口慢呼吸、峰值
 });
 
 test('第十四批渲染接線：六種拆字揭示（上限 240 沿用）、電鋸三處綻放觸發', () => {
-  assert.ok(script.includes("'voxel-arcade', 'darkroom', 'chainsaw-sparks', 'blood-moon-crows', 'spatial-glass', 'tunnel-headlight']"),
+  assert.ok(script.includes("'voxel-arcade', 'darkroom', 'chainsaw-sparks', 'blood-moon-crows', 'spatial-glass', 'tunnel-headlight'"),
     '六種都在拆字揭示清單');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
   assert.ok(script.includes("if (styleId === 'chainsaw-sparks' && !isInterlude && text) this._burstStageParticles(null, 1);"),

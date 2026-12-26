@@ -6406,7 +6406,9 @@ class SpotifyLyricsPlayer {
                 // 第十三批：雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/波普網點同樣拆字元揭示
                 'thunder-anvil', 'misty-jiangnan', 'cassette-98', 'sunset-highway', 'pop-halftone',
                 // 第十四批：體素街機/暗房顯影/重工電鋸火花/血月鴉群/空間玻璃視窗/隧道遠光同樣拆字元揭示
-                'voxel-arcade', 'darkroom', 'chainsaw-sparks', 'blood-moon-crows', 'spatial-glass', 'tunnel-headlight'];
+                'voxel-arcade', 'darkroom', 'chainsaw-sparks', 'blood-moon-crows', 'spatial-glass', 'tunnel-headlight',
+                // 第十五批：建築工程藍圖/黑色電影/非歐傳送門/水底教室/末班地鐵同樣拆字元揭示
+                'blueprint', 'film-noir', 'non-euclidean-portal', 'underwater-classroom', 'last-metro'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6722,25 +6724,26 @@ class SpotifyLyricsPlayer {
         this._stageEl.style.setProperty('--clock-hour-deg', `${angles.hourDeg.toFixed(2)}deg`);
     }
 
-    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九/十/十一/十二/十四批粒子）----
+    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八/九/十/十一/十二/十四/十五批粒子）----
     // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花是綻放型（換句/目前字
     // 觸發、消散後停迴圈；IronTime 火花偏水平濺射＋衝擊波、電蝕刻痕
     // 電火花＋電弧折線、電鋸火花向下扇形噴濺）；
-    // 代碼雨/靜雪/餘燼/流麻閃粉/生物螢光是常駐型（整場緩落/緩升/漂浮、粒子回收重用不增生）。
-    // 十種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
+    // 代碼雨/靜雪/餘燼/流麻閃粉/生物螢光/水底教室是常駐型（整場緩落/
+    // 緩升/漂浮、粒子回收重用不增生）。
+    // 十一種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
     // 只在全螢幕、頁面可見、非 reduced-motion、非暫停時跑，
     // 切走樣式/切回 classic/離開全螢幕/暫停/頁面隱藏都停 rAF 並清畫布。
     // 粒子上限/DPR/手機降載走 lyric-styles.js 的預算純函數
     // （particleBudget / ambientParticleBudget，Node 可測）。
     _isStageCanvasStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.STAGE_CANVAS_STYLE_IDS) ||
-            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks'];
+            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks', 'underwater-classroom'];
         return ids.includes(styleId);
     }
 
     _isAmbientParticleStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.AMBIENT_PARTICLE_STYLE_IDS) ||
-            ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence'];
+            ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence', 'underwater-classroom'];
         return ids.includes(styleId);
     }
 
@@ -6758,7 +6761,7 @@ class SpotifyLyricsPlayer {
         return this._stageCanvasAllowed('fireworks');
     }
 
-    // 目前樣式的粒子預算：花火走 particleBudget，第八/九/十/十一/十二/十四批走
+    // 目前樣式的粒子預算：花火走 particleBudget，第八/九/十/十一/十二/十四/十五批走
     // ambientParticleBudget（同一形狀：maxParticles/burstParticles/dprCap）
     _stageParticleBudget() {
         const settings = this._lyricStyleSettings || {};
@@ -6954,6 +6957,19 @@ class SpotifyLyricsPlayer {
                 flickerSpeed: 0.5 + Math.random() * 1.1,
                 color: bioColors[Math.floor(Math.random() * bioColors.length)],
                 alpha: 0.35 + Math.random() * 0.55
+            };
+        }
+        if (styleId === 'underwater-classroom') {
+            // 水底教室：氣泡自底部緩升、左右搖曳（出界由繪製端回收到底部）
+            return {
+                x: Math.random() * width,
+                y: initial ? Math.random() * height : height + 10 + Math.random() * 50,
+                vy: -(14 + Math.random() * 30) * speedScale,
+                size: 1.6 + Math.random() * 4.6,
+                swayPhase: Math.random() * Math.PI * 2,
+                swayAmp: 5 + Math.random() * 13,
+                swaySpeed: 0.5 + Math.random() * 0.9,
+                alpha: 0.3 + Math.random() * 0.5
             };
         }
         // embers：自底部緩升、左右漂移、明滅
@@ -7178,6 +7194,31 @@ class SpotifyLyricsPlayer {
             }
             ctx.globalAlpha = 1;
             ctx.globalCompositeOperation = 'source-over';
+            return;
+        }
+        if (styleId === 'underwater-classroom') {
+            // 水底教室：空心氣泡環＋左上高光點，緩升搖曳，出界回收到底部
+            for (const p of fx.particles) {
+                p.y += p.vy * dt;
+                if (p.y + p.size < 0) {
+                    Object.assign(p, this._spawnAmbientParticle(styleId, false));
+                    continue;
+                }
+                const swayX = Math.sin(timeSec * p.swaySpeed + p.swayPhase) * p.swayAmp;
+                ctx.globalAlpha = p.alpha;
+                ctx.strokeStyle = '#c9f4ff';
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.arc(p.x + swayX, p.y, p.size, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.globalAlpha = Math.min(1, p.alpha * 1.5);
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(p.x + swayX - p.size * 0.35, p.y - p.size * 0.35,
+                    Math.max(0.7, p.size * 0.22), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
             return;
         }
         // embers：加色混合的火星，上升＋漂移＋明滅，出界回收到底部

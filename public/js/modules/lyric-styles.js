@@ -13,16 +13,17 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十至十四批已實作其中 29 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 第十至十五批已實作其中 34 種（52Hz/虹光/花箋/多巴胺/MiSide
  * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
  * CSS 立方體/電蝕刻痕/霜花結晶/生物螢光/鈷藍網格/積木字牆/
  * 重字/琉璃幻境/雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/
  * 波普網點/體素街機/暗房顯影/重工電鋸火花/血月鴉群/
- * 空間玻璃視窗/隧道遠光），其餘 38 種 planned（面板顯示「即將推出」、
+ * 空間玻璃視窗/隧道遠光/建築工程藍圖/黑色電影/非歐傳送門/
+ * 水底教室/末班地鐵），其餘 33 種 planned（面板顯示「即將推出」、
  * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 74 / planned 38）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 79 / planned 33）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -128,7 +129,8 @@
   // 鈷藍網格/積木字牆/重字/琉璃幻境）、第十三批再實作 5 種
   // （雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/波普網點）、第十四批
   // 再實作 6 種（體素街機/暗房顯影/重工電鋸火花/血月鴉群/
-  // 空間玻璃視窗/隧道遠光），其餘 38 種 planned：面板顯示「即將推出」、不可選入設定
+  // 空間玻璃視窗/隧道遠光）、第十五批再實作 5 種（建築工程藍圖/
+  // 黑色電影/非歐傳送門/水底教室/末班地鐵），其餘 33 種 planned：面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
   // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
@@ -162,11 +164,11 @@
     { id: 'blood-moon-crows', name: '血月鴉群', concept: '血月舞台：暗紅滿月高懸、枯枝與鴉群剪影緩漂，字詞在月光下逐字浮現，目前字染血月紅。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'spatial-glass', name: '空間玻璃視窗', concept: '空間玻璃舞台：懸浮磨砂玻璃面板層疊漂移，字詞在透明視窗間逐字折射亮起，目前字是霧面玻璃膠囊。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'tunnel-headlight', name: '隧道遠光', concept: '隧道舞台：同心拱圈向遠處收束、雙遠光燈暈緩慢逼近（不頻閃），字詞迎面逐字被車燈照亮。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'blueprint', name: '建築工程藍圖', concept: '推想：藍圖格紙與工程標註線，字詞如圖面標籤逐字繪出。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'film-noir', name: '黑色電影', concept: '推想：黑白電影光影與百葉窗條紋，字詞如字幕逐字顯影。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'non-euclidean-portal', name: '非歐傳送門', concept: '推想：不可能幾何傳送門扭曲空間，字詞穿越門框逐字翻轉。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'underwater-classroom', name: '水底教室', concept: '推想：沉入水底的教室場景，字詞隨氣泡與水光波紋漂浮。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'last-metro', name: '末班地鐵', concept: '推想：末班地鐵月台與車廂燈光，字詞如站牌逐字亮起。', status: 'planned', group: '場景系', origin: 'folia-mod' },
+    { id: 'blueprint', name: '建築工程藍圖', concept: '藍圖舞台：深藍格紙與尺寸標註線、圓規刻度環緩轉，字詞如圖面標籤逐字繪出，目前字是黃色標註牌。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'film-noir', name: '黑色電影', concept: '黑色電影舞台：黑白高反差光影、百葉窗斜紋與慢呼吸聚光，字詞如老電影字幕逐字顯影，目前字是白字黑底字幕條。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'non-euclidean-portal', name: '非歐傳送門', concept: '傳送門舞台：不可能方框層疊反向緩旋、中央漩渦門洞，字詞穿越門框逐字翻正點亮。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'underwater-classroom', name: '水底教室', concept: '水底教室舞台：沉水黑板與課桌剪影、水面光柱緩搖，Canvas 氣泡緩升，字詞隨水光逐字漂浮點亮。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'last-metro', name: '末班地鐵', concept: '末班地鐵舞台：深夜月台站牌帶與路線點、列車剪影亮窗緩移，字詞如站牌逐字亮起，目前字是琥珀站名牌。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'hanabi-lizi', name: '煙花', concept: '推想：夜空煙花綻放，字詞在花火光點間逐字閃耀。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'doomsday-viaduct', name: '末日高架', concept: '推想：末日廢墟高架橋場景，字詞在斷裂路面與塵光中浮現。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'paper-flash', name: '紙頁快閃', concept: '推想：報紙版面快閃更換，中心詞放大、周邊正文逐段刷新。', status: 'planned', group: '紙感拼貼系', origin: 'folia-mod' },
@@ -413,18 +415,19 @@
     };
   }
 
-  // 第八/九/十/十一/十二/十四批 Canvas 樣式（與花火共用同一張畫布、
-  // 同一條 rAF，同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/流麻閃粉/
-  // 生物螢光是常駐環境粒子，粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花
+  // 第八/九/十/十一/十二/十四/十五批 Canvas 樣式（與花火共用同一張
+  // 畫布、同一條 rAF，同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/
+  // 流麻閃粉/生物螢光/水底教室是常駐環境粒子，粒子歌詞/IronTime/
+  // 電蝕刻痕/重工電鋸火花
   // 是目前字觸發的綻放（IronTime 另帶衝擊波、電蝕刻痕另帶電弧折線、
   // 電鋸火花向下扇形噴濺）。其餘樣式純
   // CSS，不在此列、預算歸零，保證不會無謂啟動 Canvas 迴圈。
-  var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence'];
-  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks'];
+  var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence', 'underwater-classroom'];
+  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks', 'underwater-classroom'];
 
   /**
-   * 環境粒子預算（第八/九/十/十一/十二/十四批 Canvas 用，比照花火 particleBudget 模式）：
-   * 常駐型（代碼雨字元柱/靜雪雪花/餘燼火星/流麻閃粉微片/生物螢光浮游光點）整場都在跑，上限比
+   * 環境粒子預算（第八/九/十/十一/十二/十四/十五批 Canvas 用，比照花火 particleBudget 模式）：
+   * 常駐型（代碼雨字元柱/靜雪雪花/餘燼火星/流麻閃粉微片/生物螢光浮游光點/水底教室氣泡）整場都在跑，上限比
    * 花火的一次性綻放更低；粒子歌詞/重工電鋸火花是綻放型，另給 burstParticles。
    * 窄螢幕（<768px）降載至 55%，DPR 上限 calm 1.5 / 其餘 2，
    * reduced-motion 或非 Canvas 樣式直接歸零（不啟動 rAF）。
@@ -476,6 +479,11 @@
         calm: { maxParticles: 66, burstParticles: 15 },
         normal: { maxParticles: 114, burstParticles: 26 },
         chaotic: { maxParticles: 180, burstParticles: 42 }
+      },
+      'underwater-classroom': {
+        calm: { maxParticles: 30, burstParticles: 0 },
+        normal: { maxParticles: 52, burstParticles: 0 },
+        chaotic: { maxParticles: 84, burstParticles: 0 }
       }
     };
     var table = tables[styleId];

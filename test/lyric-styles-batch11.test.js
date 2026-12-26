@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十一批歌詞樣式（JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
-// CSS 立方體/電蝕刻痕，累計 74 implemented；planned 38）：
+// CSS 立方體/電蝕刻痕，累計 79 implemented；planned 33）：
 // pvLayoutForLine 構圖純函數＋電蝕刻痕電弧預算純函數＋CSS/JS
 // 審計（舞台/嵌入列表/music-card/面板預覽全套、Canvas 生命週期
 // 封頂、動畫只用 transform/opacity）。
@@ -31,7 +31,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 74 implemented、planned 38 即將推出', () => {
+test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 79 implemented、planned 33 即將推出', () => {
   for (const id of BATCH11) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -44,10 +44,10 @@ test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 74,
-    '74 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 79,
+    '79 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 38, 'planned 38 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 33, 'planned 33 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -94,9 +94,9 @@ test('ambientParticleBudget 電蝕刻痕：強度上限、手機降載 55%、DPR
       { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${id} 純 CSS 歸零`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
+    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
-    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow'],
+    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'quiet-snow', 'underwater-classroom'],
     '電蝕刻痕是綻放型非常駐型（生物螢光為第十二批常駐型）');
 });
 
