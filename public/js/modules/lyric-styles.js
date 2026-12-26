@@ -80,7 +80,9 @@
 
   // 本次盤點補齊的 22 種（Folium 模組市場公開清單名稱，概念原創）：
   // 第六批實作 6 種（話語/黑膠唱片/巨幕/摘星/波光/活字）、
-  // 第七批實作 5 種（字潮/文閃/流動字幕/彈簧詩行/淨屏），其餘 11 種 planned。
+  // 第七批實作 5 種（字潮/文閃/流動字幕/彈簧詩行/淨屏）、
+  // 第八批實作 6 種（星潮·銀河/代碼雨/靜雪/餘燼/星際歌詞/粒子歌詞），
+  // 其餘 5 種 planned。
   var MARKET_STYLES = [
     { id: 'huayu', name: '話語', concept: '整首歌如一段聊天記錄：目前句是發出的訊息氣泡逐字點亮，前後句是上下訊息，底部有輸入框感的節奏。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'vinyl', name: '黑膠唱片', concept: '封面作碟心的黑膠舞台：唱片紋路環繞、唱臂斜落，歌詞沿碟面弧線逐字亮起。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
@@ -90,7 +92,7 @@
     { id: 'letterpress', name: '活字', concept: '鉛字字盤舞台：字詞如活字模逐個壓印上紙，帶墨色邊框與印刷錯位感。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'word-tide', name: '字潮', concept: '深海潮汐舞台：字詞沿波峰波谷起伏，目前字如浪尖泛起泡沫光，背景雙層潮帶緩慢橫移。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'text-flash', name: '文閃', concept: '海報色塊舞台：實心字與鏤空字鏈式交替，目前字翻成強調色塊，換句硬切進場不頻閃。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'star-tide', name: '星潮·銀河', concept: '星海流星背景中，歌詞字在隨機位置放大浮現再淡出（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'star-tide', name: '星潮·銀河', concept: '斜貫銀河帶與流星劃過的星海舞台：字詞以不同景深錯落浮沉，目前字放大如星光綻放。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'moon-steps', name: '月落星階', concept: '沿螺旋階梯穿過月相與星海，歌詞沿弧逐字點亮（待實作）。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
     { id: 'glitter-flow', name: '流麻閃粉', concept: '流體顏料與閃粉微片漂浮，逐字入場帶景深（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'candy-flight', name: '糖果飛行', concept: '糖衣立體字在分層糖果場景中失重漫遊（待實作）。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
@@ -98,11 +100,11 @@
     { id: 'pixel-journey', name: '像素旅途', concept: '像素風景間穿行，踩著歌詞字前進的冒險舞台（待實作）。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'flowing-captions', name: '流動字幕', concept: '動態排版字幕：四種構圖逐句輪換（置中/靠左/靠右/錯落），逐字跟拍點亮並帶字幕底線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'clean-screen', name: '淨屏', concept: '淨屏模式：全螢幕不渲染歌詞與翻譯、只留封面背景與一條細進度線，嵌入列表仍可讀全部歌詞。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
-    { id: 'code-rain', name: '代碼雨', concept: '字元如雨落下，歌詞在代碼瀑布中逐字浮現（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'quiet-snow', name: '靜雪', concept: '雪花靜落的透明舞台，歌詞在雪幕後逐字清晰（待實作）。', status: 'planned', group: '場景系', origin: 'folia-mod' },
-    { id: 'embers', name: '餘燼', concept: '餘燼火星緩升，歌詞字帶燃燒邊緣逐字亮起（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'interstellar', name: '星際歌詞', concept: '星際空間中歌詞字漂浮遠近，逐字如訊號亮起（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'particle-lyrics', name: '粒子歌詞', concept: '歌詞由粒子聚散成形，唱到的字粒子綻放（待實作）。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'code-rain', name: '代碼雨', concept: '等寬字元雨幕舞台：Canvas 字元柱緩落，歌詞在雨幕前逐字以終端綠光浮現。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'quiet-snow', name: '靜雪', concept: '靜雪舞台：Canvas 雪花緩落搖曳，待唱字如隔雪霧、目前字逐字清晰落定。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'embers', name: '餘燼', concept: '炭火餘燼舞台：Canvas 火星自底部緩升明滅，歌詞字帶燃燒邊緣逐字亮起。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'interstellar', name: '星際歌詞', concept: '星際軌道舞台：橢圓軌道環繞深空，字詞以遠近景深漂浮，目前字如訊號脈衝亮起。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'particle-lyrics', name: '粒子歌詞', concept: '粒子聚散舞台：目前字周圍 Canvas 粒子小綻放，唱過的字留下點陣光痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'spring-verse', name: '彈簧詩行', concept: '詩行如彈簧：字詞沿螺旋相位錯落，目前字彈跳過衝再回彈落定，兩側有彈簧軌線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' }
   ];
   STYLES = STYLES.concat(MARKET_STYLES);
@@ -317,6 +319,57 @@
     };
   }
 
+  // 第八批 Canvas 樣式（與花火共用同一張畫布、同一條 rAF，
+  // 同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼是常駐環境粒子，
+  // 粒子歌詞是目前字觸發的小綻放。星潮·銀河/星際歌詞純 CSS，
+  // 不在此列、預算歸零，保證不會無謂啟動 Canvas 迴圈。
+  var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers'];
+  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics'];
+
+  /**
+   * 環境粒子預算（第八批 Canvas 用，比照花火 particleBudget 模式）：
+   * 常駐型（代碼雨字元柱/靜雪雪花/餘燼火星）整場都在跑，上限比
+   * 花火的一次性綻放更低；粒子歌詞是綻放型，另給 burstParticles。
+   * 窄螢幕（<768px）降載至 55%，DPR 上限 calm 1.5 / 其餘 2，
+   * reduced-motion 或非 Canvas 樣式直接歸零（不啟動 rAF）。
+   * 未知強度退回 normal、寬度未知不降載，與 particleBudget 一致。
+   */
+  function ambientParticleBudget(styleId, intensity, viewportWidth, reducedMotion) {
+    var tables = {
+      'code-rain': {
+        calm: { maxParticles: 42, burstParticles: 0 },
+        normal: { maxParticles: 72, burstParticles: 0 },
+        chaotic: { maxParticles: 110, burstParticles: 0 }
+      },
+      'quiet-snow': {
+        calm: { maxParticles: 36, burstParticles: 0 },
+        normal: { maxParticles: 64, burstParticles: 0 },
+        chaotic: { maxParticles: 100, burstParticles: 0 }
+      },
+      'embers': {
+        calm: { maxParticles: 28, burstParticles: 0 },
+        normal: { maxParticles: 52, burstParticles: 0 },
+        chaotic: { maxParticles: 84, burstParticles: 0 }
+      },
+      'particle-lyrics': {
+        calm: { maxParticles: 60, burstParticles: 14 },
+        normal: { maxParticles: 110, burstParticles: 24 },
+        chaotic: { maxParticles: 180, burstParticles: 40 }
+      }
+    };
+    var table = tables[styleId];
+    if (reducedMotion || !table) return { maxParticles: 0, burstParticles: 0, dprCap: 1 };
+    var level = INTENSITIES.indexOf(intensity) >= 0 ? intensity : DEFAULT_INTENSITY;
+    var base = table[level];
+    var width = Number(viewportWidth);
+    var scale = Number.isFinite(width) && width > 0 && width < 768 ? 0.55 : 1;
+    return {
+      maxParticles: Math.floor(base.maxParticles * scale),
+      burstParticles: base.burstParticles > 0
+        ? Math.max(6, Math.floor(base.burstParticles * scale)) : 0,
+      dprCap: level === 'calm' ? 1.5 : 2
+    };
+  }
 
   /**
    * 時計指針角度：只用舞台已餵入的資料推導，不改餵入介面。
@@ -626,6 +679,9 @@
     quantizeProgress: quantizeProgress,
     revealedCount: revealedCount,
     particleBudget: particleBudget,
+    AMBIENT_PARTICLE_STYLE_IDS: AMBIENT_PARTICLE_STYLE_IDS,
+    STAGE_CANVAS_STYLE_IDS: STAGE_CANVAS_STYLE_IDS,
+    ambientParticleBudget: ambientParticleBudget,
     clockAngles: clockAngles,
     needsWordSpace: needsWordSpace,
     wordTokenTexts: wordTokenTexts,

@@ -181,8 +181,10 @@ class SpotifyLyricsPlayer {
         this._stageClockTimer = null; // 舞台自驅時鐘（不依賴進度 rAF 迴圈）
         this._stageCoverUrl = null; // 全螢幕封面背景目前 URL（換歌才交叉淡化）
         this._stageCoverLayer = -1; // 目前顯示的封面層索引（雙層交替）
-        // 花火 Canvas 粒子引擎狀態（只在花火樣式啟用，其餘樣式完全不跑 rAF）
-        this._stageFx = { canvas: null, ctx: null, rafId: 0, particles: [], lastTs: 0, width: 0, height: 0, dpr: 1 };
+        // 舞台 Canvas 粒子引擎狀態（花火＋第八批代碼雨/靜雪/餘燼/粒子歌詞
+        // 共用同一張畫布與同一條 rAF，mode 記錄目前是哪種樣式在跑；
+        // 其餘樣式完全不跑 rAF）
+        this._stageFx = { canvas: null, ctx: null, rafId: 0, particles: [], lastTs: 0, width: 0, height: 0, dpr: 1, mode: '' };
         this.fontSize = 'medium';
         this.updateInterval = null;
         this.lyricsUpdateTimeout = null;
@@ -5829,22 +5831,22 @@ class SpotifyLyricsPlayer {
         this._lyricStyleSettings = window.LyricStyles.loadSettings(window.localStorage);
         this._stageFx.canvas = this._stageEl.querySelector('.lyric-stage-canvas');
         this._stageFx.ctx = this._stageFx.canvas ? this._stageFx.canvas.getContext('2d') : null;
-        // 花火粒子：頁面隱藏立即停 rAF；舞台尺寸變化只重設畫布不重播粒子
+        // 舞台粒子：頁面隱藏立即停 rAF 並清畫布（回到可見後由舞台
+        // 自驅時鐘的 _updateLyricStage 重新啟動常駐型粒子）；
+        // 舞台尺寸變化只重設畫布不重播粒子
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) this._stopStageFireworks(true);
+            if (document.hidden) this._stopStageCanvas(true);
         });
+        const resizeCanvasIfNeeded = () => {
+            if (this._lyricStyleSettings &&
+                this._isStageCanvasStyle(this._lyricStyleSettings.styleId)) {
+                this._resizeStageCanvas();
+            }
+        };
         if (typeof ResizeObserver !== 'undefined') {
-            new ResizeObserver(() => {
-                if (this._lyricStyleSettings && this._lyricStyleSettings.styleId === 'fireworks') {
-                    this._resizeStageCanvas();
-                }
-            }).observe(this._stageEl);
+            new ResizeObserver(resizeCanvasIfNeeded).observe(this._stageEl);
         } else {
-            window.addEventListener('resize', () => {
-                if (this._lyricStyleSettings && this._lyricStyleSettings.styleId === 'fireworks') {
-                    this._resizeStageCanvas();
-                }
-            }, { passive: true });
+            window.addEventListener('resize', resizeCanvasIfNeeded, { passive: true });
         }
 
         // 登入/登出切換播放器可見性時，全螢幕版面要跟著開/關；
@@ -6086,9 +6088,13 @@ class SpotifyLyricsPlayer {
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         this._stageReducedMotion = Boolean(reduced);
         this._stageEl.classList.toggle('stage-reduced-motion', Boolean(reduced));
-        // 切離花火／切回 classic／離開全螢幕／reduced-motion：
-        // 粒子 rAF 立即停並清畫布，不留背景迴圈（嵌入列表沒有粒子層）
-        if (!fullscreenActive || settings.styleId !== 'fireworks' || reduced) this._stopStageFireworks(true);
+        // 切離 Canvas 樣式／切回 classic／離開全螢幕（嵌入列表）／
+        // reduced-motion：粒子 rAF 立即停並清畫布，不留背景迴圈；
+        // Canvas 樣式之間互切也先清掉上一種的粒子，避免混跑
+        if (!fullscreenActive || reduced || !this._isStageCanvasStyle(settings.styleId) ||
+            (this._stageFx.mode && this._stageFx.mode !== settings.styleId)) {
+            this._stopStageCanvas(true);
+        }
         // 強度變數同時寫舞台盒與歌詞容器，嵌入列表的目前句光暈吃同一組
         const stageVars = {
             '--stage-motion': String(params.motionScale),
@@ -6238,7 +6244,7 @@ class SpotifyLyricsPlayer {
         if (next2) next2.textContent = '';
         if (translation) translation.textContent = '';
         if (interlude) interlude.hidden = true;
-        this._stopStageFireworks(true);
+        this._stopStageCanvas(true);
         this._stageState.key = 'placeholder';
         this._stageState.words = [];
         this._stageState.chars = [];
@@ -6288,6 +6294,12 @@ class SpotifyLyricsPlayer {
         // 時計：間奏時指針也要走（以間奏/下一句起訖推導），其餘樣式不做事
         if (this._lyricStyleSettings.styleId === 'clockwork') {
             this._updateStageClock(now, line, index);
+        }
+        // 第八批常駐環境粒子（代碼雨/靜雪/餘燼）：間奏也持續，
+        // 暫停/隱藏/reduced-motion 時 _ensureStageAmbient 內部會擋下，
+        // 恢復播放或回到可見後由本時鐘（120ms）自動重新啟動
+        if (this._isAmbientParticleStyle(this._lyricStyleSettings.styleId)) {
+            this._ensureStageAmbient();
         }
     }
 
@@ -6375,7 +6387,9 @@ class SpotifyLyricsPlayer {
                 'huayu', 'vinyl', 'mega-screen', 'stargazing', 'wave-glow', 'letterpress',
                 // 第七批：字潮/文閃/流動字幕/彈簧詩行同樣拆字元揭示（上限 240）；
                 // 淨屏刻意不渲染歌詞，不在此列（見下方 clean-screen 分支）
-                'word-tide', 'text-flash', 'flowing-captions', 'spring-verse'];
+                'word-tide', 'text-flash', 'flowing-captions', 'spring-verse',
+                // 第八批：星潮·銀河/代碼雨/靜雪/餘燼/星際歌詞/粒子歌詞同樣拆字元揭示
+                'star-tide', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6431,8 +6445,9 @@ class SpotifyLyricsPlayer {
         current.classList.remove('stage-enter');
         void current.offsetWidth;
         current.classList.add('stage-enter');
-        // 花火：換句時在舞台中央偏上綻放一發（間奏不放，留給呼吸點）
+        // 花火/粒子歌詞：換句時在舞台中央偏上綻放一發（間奏不放，留給呼吸點）
         if (styleId === 'fireworks' && !isInterlude && text) this._burstStageFireworks(null, 1);
+        if (styleId === 'particle-lyrics' && !isInterlude && text) this._burstStageParticles(null, 1);
     }
 
     _stageWordState(span, words, i) {
@@ -6548,9 +6563,12 @@ class SpotifyLyricsPlayer {
                 word.el.classList.remove('waiting', 'active', 'passed');
                 word.el.classList.add(state);
                 word.el.style.setProperty('--word-fill', `${bucket * 5}%`);
-                // 花火：目前字切換時在該字位置小綻放
+                // 花火/粒子歌詞：目前字切換時在該字位置小綻放
                 if (becameActive && this._lyricStyleSettings.styleId === 'fireworks') {
                     this._burstStageFireworks(word.el, 0.55);
+                }
+                if (becameActive && this._lyricStyleSettings.styleId === 'particle-lyrics') {
+                    this._burstStageParticles(word.el, 0.55);
                 }
             });
             return;
@@ -6565,10 +6583,14 @@ class SpotifyLyricsPlayer {
         const bucket = Math.round(window.LyricStyles.quantizeProgress((now - start) / (end - start), 20) * 20);
         if (bucket === this._stageState.lineBucket) return;
         this._stageState.lineBucket = bucket;
-        // 花火整行退化（無逐字也無字元拆分時）：每 25% 進度一發
+        // 花火/粒子歌詞整行退化（無逐字也無字元拆分時）：每 25% 進度一發
         if (this._lyricStyleSettings.styleId === 'fireworks' &&
             this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
             this._burstStageFireworks(null, 0.7);
+        }
+        if (this._lyricStyleSettings.styleId === 'particle-lyrics' &&
+            this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
+            this._burstStageParticles(null, 0.7);
         }
         this._stageEl.style.setProperty('--stage-line-progress', String(bucket / 20));
         // 字元揭示（第二批無逐字退化）：只更新變化區間的字元狀態，
@@ -6584,9 +6606,12 @@ class SpotifyLyricsPlayer {
                     chars[i].classList.add(i < revealed - 1 ? 'passed' : i === revealed - 1 ? 'active' : 'waiting');
                 }
                 this._stageState.charRevealed = revealed;
-                // 花火拆字揭示：新揭示字元位置小綻放
+                // 花火/粒子歌詞拆字揭示：新揭示字元位置小綻放
                 if (this._lyricStyleSettings.styleId === 'fireworks' && revealed > 0) {
                     this._burstStageFireworks(chars[revealed - 1], 0.45);
+                }
+                if (this._lyricStyleSettings.styleId === 'particle-lyrics' && revealed > 0) {
+                    this._burstStageParticles(chars[revealed - 1], 0.45);
                 }
             }
         }
@@ -6621,12 +6646,29 @@ class SpotifyLyricsPlayer {
         this._stageEl.style.setProperty('--clock-hour-deg', `${angles.hourDeg.toFixed(2)}deg`);
     }
 
-    // ---- 花火 Canvas 粒子引擎（第三批）----
-    // 只在花火樣式、頁面可見、非 reduced-motion、非暫停時跑 rAF；
-    // 粒子自然消散或切走樣式就停迴圈並清畫布，不留背景工作。
-    _stageFireworksAllowed() {
+    // ---- 舞台 Canvas 粒子引擎（第三批花火＋第八批環境粒子）----
+    // 花火/粒子歌詞是綻放型（換句/目前字觸發、消散後停迴圈）；
+    // 代碼雨/靜雪/餘燼是常駐型（整場緩落/緩升、粒子回收重用不增生）。
+    // 五種共用同一張畫布與同一條 rAF，同一時間只有一種樣式在跑；
+    // 只在全螢幕、頁面可見、非 reduced-motion、非暫停時跑，
+    // 切走樣式/切回 classic/離開全螢幕/暫停/頁面隱藏都停 rAF 並清畫布。
+    // 粒子上限/DPR/手機降載走 lyric-styles.js 的預算純函數
+    // （particleBudget / ambientParticleBudget，Node 可測）。
+    _isStageCanvasStyle(styleId) {
+        const ids = (window.LyricStyles && window.LyricStyles.STAGE_CANVAS_STYLE_IDS) ||
+            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics'];
+        return ids.includes(styleId);
+    }
+
+    _isAmbientParticleStyle(styleId) {
+        const ids = (window.LyricStyles && window.LyricStyles.AMBIENT_PARTICLE_STYLE_IDS) ||
+            ['code-rain', 'quiet-snow', 'embers'];
+        return ids.includes(styleId);
+    }
+
+    _stageCanvasAllowed(styleId) {
         if (!this._stageFx.canvas || !this._stageFx.ctx) return false;
-        if (!this._lyricStyleSettings || this._lyricStyleSettings.styleId !== 'fireworks') return false;
+        if (!this._lyricStyleSettings || this._lyricStyleSettings.styleId !== styleId) return false;
         if (!this._isFullscreenStageActive() || document.hidden) return false;
         if (this._stageReducedMotion) return false;
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -6634,12 +6676,26 @@ class SpotifyLyricsPlayer {
         return true;
     }
 
+    _stageFireworksAllowed() {
+        return this._stageCanvasAllowed('fireworks');
+    }
+
+    // 目前樣式的粒子預算：花火走 particleBudget，第八批走
+    // ambientParticleBudget（同一形狀：maxParticles/burstParticles/dprCap）
+    _stageParticleBudget() {
+        const settings = this._lyricStyleSettings || {};
+        if (settings.styleId === 'fireworks') {
+            return window.LyricStyles.particleBudget(
+                settings.intensity, window.innerWidth, this._stageReducedMotion);
+        }
+        return window.LyricStyles.ambientParticleBudget(
+            settings.styleId, settings.intensity, window.innerWidth, this._stageReducedMotion);
+    }
+
     _resizeStageCanvas() {
         const fx = this._stageFx;
         if (!fx.canvas || !this._stageEl) return false;
-        const budget = window.LyricStyles.particleBudget(
-            this._lyricStyleSettings ? this._lyricStyleSettings.intensity : 'normal',
-            window.innerWidth, this._stageReducedMotion);
+        const budget = this._stageParticleBudget();
         const width = this._stageEl.clientWidth;
         const height = this._stageEl.clientHeight;
         if (!width || !height) return false;
@@ -6654,12 +6710,23 @@ class SpotifyLyricsPlayer {
         return true;
     }
 
-    _burstStageFireworks(anchorEl, scale) {
-        if (!this._stageFireworksAllowed() || !this._resizeStageCanvas()) return;
+    _startStageCanvasLoop() {
         const fx = this._stageFx;
-        const budget = window.LyricStyles.particleBudget(
-            this._lyricStyleSettings.intensity, window.innerWidth, false);
-        if (budget.maxParticles <= 0) return;
+        if (!fx.rafId) {
+            fx.lastTs = 0;
+            fx.rafId = requestAnimationFrame(ts => this._tickStageCanvas(ts));
+        }
+    }
+
+    // 綻放型（花火/粒子歌詞）：anchorEl 為目前字元素，null 則舞台中央偏上
+    _burstStageParticles(anchorEl, scale) {
+        const styleId = this._lyricStyleSettings ? this._lyricStyleSettings.styleId : '';
+        if (!this._stageCanvasAllowed(styleId) || !this._resizeStageCanvas()) return;
+        const fx = this._stageFx;
+        if (fx.mode && fx.mode !== styleId) this._stopStageCanvas(true);
+        fx.mode = styleId;
+        const budget = this._stageParticleBudget();
+        if (budget.maxParticles <= 0 || budget.burstParticles <= 0) return;
         let cx = fx.width * 0.5;
         let cy = fx.height * 0.4;
         if (anchorEl && this._stageEl) {
@@ -6674,17 +6741,19 @@ class SpotifyLyricsPlayer {
         const colors = ['--primary', '--accent', '--lyric-active']
             .map(name => styles.getPropertyValue(name).trim()).filter(Boolean);
         if (!colors.length) colors.push('#ffd166', '#ff7b9c', '#8ecae6');
+        // 粒子歌詞綻放比花火收斂（速度/壽命/尺寸較小，像字周圍聚散的星塵）
+        const gentle = styleId === 'particle-lyrics';
         const count = Math.max(6, Math.round(budget.burstParticles * (scale || 1)));
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 55 + Math.random() * 215;
-            const life = 0.7 + Math.random() * 0.85;
+            const speed = gentle ? 28 + Math.random() * 105 : 55 + Math.random() * 215;
+            const life = gentle ? 0.5 + Math.random() * 0.65 : 0.7 + Math.random() * 0.85;
             fx.particles.push({
                 x: cx, y: cy, px: cx, py: cy,
                 vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed - 42,
+                vy: Math.sin(angle) * speed - (gentle ? 18 : 42),
                 life, maxLife: life,
-                size: 1.1 + Math.random() * 2.1,
+                size: gentle ? 0.9 + Math.random() * 1.7 : 1.1 + Math.random() * 2.1,
                 color: colors[Math.floor(Math.random() * colors.length)]
             });
         }
@@ -6692,17 +6761,101 @@ class SpotifyLyricsPlayer {
         if (fx.particles.length > budget.maxParticles) {
             fx.particles.splice(0, fx.particles.length - budget.maxParticles);
         }
-        if (!fx.rafId) {
-            fx.lastTs = 0;
-            fx.rafId = requestAnimationFrame(ts => this._tickStageFireworks(ts));
+        this._startStageCanvasLoop();
+    }
+
+    _burstStageFireworks(anchorEl, scale) {
+        if (this._lyricStyleSettings && this._lyricStyleSettings.styleId === 'fireworks') {
+            this._burstStageParticles(anchorEl, scale);
         }
     }
 
-    _tickStageFireworks(ts) {
+    // 常駐型粒子工廠：initial=true 時散布在畫面內（進場即有雨/雪/火星），
+    // 之後回收時從邊緣重新進入。粒子物件回收重用，數量恆等於預算上限。
+    _spawnAmbientParticle(styleId, initial) {
+        const fx = this._stageFx;
+        const width = Math.max(1, fx.width);
+        const height = Math.max(1, fx.height);
+        const speedScale = { calm: 0.7, normal: 1, chaotic: 1.35 }[
+            this._lyricStyleSettings ? this._lyricStyleSettings.intensity : 'normal'] || 1;
+        if (styleId === 'code-rain') {
+            const columnWidth = 18;
+            const columns = Math.max(1, Math.floor(width / columnWidth));
+            const glyphs = '01<>/\\|+=*#$%&@;:';
+            return {
+                x: Math.floor(Math.random() * columns) * columnWidth + columnWidth / 2,
+                y: initial ? Math.random() * height : -20 - Math.random() * 120,
+                vy: (95 + Math.random() * 165) * speedScale,
+                size: 12 + Math.random() * 5,
+                glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+                glyphs,
+                alpha: 0.5 + Math.random() * 0.5
+            };
+        }
+        if (styleId === 'quiet-snow') {
+            return {
+                x: Math.random() * width,
+                y: initial ? Math.random() * height : -8 - Math.random() * 40,
+                vy: (20 + Math.random() * 38) * speedScale,
+                size: 1 + Math.random() * 2.3,
+                swayPhase: Math.random() * Math.PI * 2,
+                swayAmp: 8 + Math.random() * 18,
+                swaySpeed: 0.4 + Math.random() * 0.7,
+                alpha: 0.35 + Math.random() * 0.55
+            };
+        }
+        // embers：自底部緩升、左右漂移、明滅
+        return {
+            x: Math.random() * width,
+            y: initial ? height * (0.35 + Math.random() * 0.65) : height + 6 + Math.random() * 50,
+            vx: (Math.random() - 0.5) * 22,
+            vy: -(24 + Math.random() * 52) * speedScale,
+            size: 0.8 + Math.random() * 1.7,
+            flickerPhase: Math.random() * Math.PI * 2,
+            flickerSpeed: 2 + Math.random() * 4,
+            alpha: 0.45 + Math.random() * 0.55
+        };
+    }
+
+    // 常駐型啟動/維持：由舞台自驅時鐘每 120ms 呼叫（間奏也呼叫）。
+    // 不允許跑（暫停/隱藏/reduced-motion/非全螢幕）時直接停並清畫布；
+    // 強度或寬度變化使預算改變時，粒子數即時修剪/補齊到新上限。
+    _ensureStageAmbient() {
+        const styleId = this._lyricStyleSettings ? this._lyricStyleSettings.styleId : '';
+        if (!this._isAmbientParticleStyle(styleId)) return;
+        if (!this._stageCanvasAllowed(styleId)) {
+            // 暫停期間時鐘仍每 120ms 呼叫：已停妥就不重複清畫布
+            if (this._stageFx.mode || this._stageFx.rafId || this._stageFx.particles.length) {
+                this._stopStageCanvas(true);
+            }
+            return;
+        }
+        if (!this._resizeStageCanvas()) return;
+        const fx = this._stageFx;
+        if (fx.mode !== styleId) {
+            this._stopStageCanvas(true);
+            fx.mode = styleId;
+        }
+        const budget = this._stageParticleBudget();
+        if (budget.maxParticles <= 0) {
+            this._stopStageCanvas(true);
+            return;
+        }
+        if (fx.particles.length > budget.maxParticles) {
+            fx.particles.length = budget.maxParticles;
+        }
+        while (fx.particles.length < budget.maxParticles) {
+            fx.particles.push(this._spawnAmbientParticle(styleId, fx.particles.length === 0 || !fx.rafId));
+        }
+        this._startStageCanvasLoop();
+    }
+
+    _tickStageCanvas(ts) {
         const fx = this._stageFx;
         fx.rafId = 0;
-        if (!this._stageFireworksAllowed() || fx.particles.length === 0) {
-            this._stopStageFireworks(true);
+        const styleId = fx.mode;
+        if (!styleId || !this._stageCanvasAllowed(styleId) || fx.particles.length === 0) {
+            this._stopStageCanvas(true);
             return;
         }
         const dt = Math.min(0.05, fx.lastTs ? (ts - fx.lastTs) / 1000 : 0.016);
@@ -6710,6 +6863,14 @@ class SpotifyLyricsPlayer {
         const ctx = fx.ctx;
         ctx.setTransform(fx.dpr, 0, 0, fx.dpr, 0, 0);
         ctx.clearRect(0, 0, fx.width, fx.height);
+        if (this._isAmbientParticleStyle(styleId)) {
+            this._drawAmbientParticles(ctx, styleId, ts / 1000, dt);
+            // 常駐型：只要還允許跑就續跑（暫停/隱藏在下一幀開頭被擋下並清畫布）
+            fx.rafId = requestAnimationFrame(next => this._tickStageCanvas(next));
+            return;
+        }
+        // 綻放型（花火/粒子歌詞）：重力＋阻力、拖尾線段、消散後停迴圈
+        const gentle = styleId === 'particle-lyrics';
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         fx.particles = fx.particles.filter(p => {
@@ -6717,7 +6878,7 @@ class SpotifyLyricsPlayer {
             if (p.life <= 0) return false;
             p.px = p.x;
             p.py = p.y;
-            p.vy += 255 * dt; // 重力
+            p.vy += (gentle ? 120 : 255) * dt; // 重力（粒子歌詞較輕）
             p.vx *= (1 - 0.55 * dt); // 空氣阻力
             p.vy *= (1 - 0.22 * dt);
             p.x += p.vx * dt;
@@ -6735,24 +6896,96 @@ class SpotifyLyricsPlayer {
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
         if (fx.particles.length > 0) {
-            fx.rafId = requestAnimationFrame(next => this._tickStageFireworks(next));
+            fx.rafId = requestAnimationFrame(next => this._tickStageCanvas(next));
         } else {
             ctx.clearRect(0, 0, fx.width, fx.height);
             fx.lastTs = 0;
+            fx.mode = '';
         }
     }
 
-    _stopStageFireworks(clear) {
+    _drawAmbientParticles(ctx, styleId, timeSec, dt) {
+        const fx = this._stageFx;
+        if (styleId === 'code-rain') {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (const p of fx.particles) {
+                p.y += p.vy * dt;
+                if (Math.random() < dt * 2.2) {
+                    p.glyph = p.glyphs[Math.floor(Math.random() * p.glyphs.length)];
+                }
+                if (p.y - p.size * 3 > fx.height) {
+                    Object.assign(p, this._spawnAmbientParticle(styleId, false));
+                    continue;
+                }
+                ctx.font = `${p.size}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+                // 頭字最亮、兩格拖尾漸暗（每顆最多 3 次 fillText，數量已封頂）
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = '#d9ffe9';
+                ctx.fillText(p.glyph, p.x, p.y);
+                ctx.globalAlpha = p.alpha * 0.5;
+                ctx.fillStyle = '#37e08b';
+                ctx.fillText(p.glyph, p.x, p.y - p.size * 1.15);
+                ctx.globalAlpha = p.alpha * 0.22;
+                ctx.fillText(p.glyph, p.x, p.y - p.size * 2.3);
+            }
+            ctx.globalAlpha = 1;
+            return;
+        }
+        if (styleId === 'quiet-snow') {
+            ctx.fillStyle = '#ffffff';
+            for (const p of fx.particles) {
+                p.y += p.vy * dt;
+                if (p.y - p.size > fx.height) {
+                    Object.assign(p, this._spawnAmbientParticle(styleId, false));
+                    continue;
+                }
+                const swayX = Math.sin(timeSec * p.swaySpeed + p.swayPhase) * p.swayAmp;
+                ctx.globalAlpha = p.alpha;
+                ctx.beginPath();
+                ctx.arc(p.x + swayX, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            return;
+        }
+        // embers：加色混合的火星，上升＋漂移＋明滅，出界回收到底部
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of fx.particles) {
+            p.x += p.vx * dt + Math.sin(timeSec * 1.7 + p.flickerPhase) * 9 * dt;
+            p.y += p.vy * dt;
+            if (p.y + p.size < 0 || p.x < -12 || p.x > fx.width + 12) {
+                Object.assign(p, this._spawnAmbientParticle(styleId, false));
+                continue;
+            }
+            const flicker = 0.62 + 0.38 * Math.sin(timeSec * p.flickerSpeed + p.flickerPhase);
+            ctx.globalAlpha = Math.max(0.06, p.alpha * flicker);
+            ctx.fillStyle = p.size > 1.9 ? '#ffc46b' : '#ff7a33';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+    }
+
+    _stopStageCanvas(clear) {
         const fx = this._stageFx;
         if (!fx) return;
         if (fx.rafId) cancelAnimationFrame(fx.rafId);
         fx.rafId = 0;
         fx.lastTs = 0;
         fx.particles = [];
+        fx.mode = '';
         if (clear && fx.ctx && fx.canvas) {
             fx.ctx.setTransform(1, 0, 0, 1, 0, 0);
             fx.ctx.clearRect(0, 0, fx.canvas.width, fx.canvas.height);
         }
+    }
+
+    // 相容舊呼叫點命名（花火時代）：一律轉到共用引擎的停止
+    _stopStageFireworks(clear) {
+        this._stopStageCanvas(clear);
     }
 
     _initLyricAnimation() {

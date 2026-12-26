@@ -35,7 +35,7 @@ const {
   STORAGE_KEY
 } = LyricStyles;
 
-test('註冊表完整性：盤點 44 列 + 經典列表 = 45 列，34 種 implemented，id 唯一', () => {
+test('註冊表完整性：盤點 44 列 + 經典列表 = 45 列，40 種 implemented，id 唯一', () => {
   assert.equal(STYLES.length, 44, 'Folia 盤點應為 44 列');
   assert.equal(ALL_STYLES.length, 45, '加上本專案經典列表共 45 列');
 
@@ -43,13 +43,13 @@ test('註冊表完整性：盤點 44 列 + 經典列表 = 45 列，34 種 implem
   assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
 
   const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
-  assert.equal(implemented.length, 34, '共 34/45 implemented（經典列表 + 第一至四批各 5 + 第五批 2 + 第六批 6 + 第七批 5）');
+  assert.equal(implemented.length, 40, '共 40/45 implemented（經典列表 + 第一至四批各 5 + 第五批 2 + 第六批 6 + 第七批 5 + 第八批 6）');
   assert.deepEqual(
     implemented.map(s => s.id).sort(),
-    ['backdrop', 'chorus', 'classic', 'clean-screen', 'clockwork', 'cloud-steps', 'condensed-color',
-     'confide', 'fireworks', 'floating-name', 'flowing-captions', 'huayu', 'kinetic-lab', 'letterpress', 'light-painting',
-     'loop', 'lumen-flow', 'mega-screen', 'metaphor', 'mindscape', 'mirror-stage', 'mist-note', 'monet', 'sonnet',
-     'spring-verse', 'stargazing', 'stillness', 'teleprompter', 'text-flash', 'townscape', 'tuning', 'vinyl', 'wave-glow', 'word-tide']
+    ['backdrop', 'chorus', 'classic', 'clean-screen', 'clockwork', 'cloud-steps', 'code-rain', 'condensed-color',
+     'confide', 'embers', 'fireworks', 'floating-name', 'flowing-captions', 'huayu', 'interstellar', 'kinetic-lab', 'letterpress', 'light-painting',
+     'loop', 'lumen-flow', 'mega-screen', 'metaphor', 'mindscape', 'mirror-stage', 'mist-note', 'monet', 'particle-lyrics', 'quiet-snow', 'sonnet',
+     'spring-verse', 'star-tide', 'stargazing', 'stillness', 'teleprompter', 'text-flash', 'townscape', 'tuning', 'vinyl', 'wave-glow', 'word-tide']
   );
 
   assert.ok(STYLES.every(s => s.name !== '名稱待確認'), '44 列名稱已全數盤點補齊');
@@ -57,7 +57,7 @@ test('註冊表完整性：盤點 44 列 + 經典列表 = 45 列，34 種 implem
   const mod = STYLES.filter(s => s.origin === 'folia-mod');
   assert.equal(builtin.length, 19, 'Folia 內建 19 種（v0.7.22 的 15 + 霧箋/町景/隱喻/調諧）');
   assert.equal(mod.length, 25, '模組樣式 25 種（原已知 3 + 市場補齊 22）');
-  assert.equal(STYLES.filter(s => s.status === 'planned').length, 11, 'planned 剩 11 種');
+  assert.equal(STYLES.filter(s => s.status === 'planned').length, 5, 'planned 剩 5 種');
 
   for (const style of ALL_STYLES) {
     assert.ok(style.id && style.name && style.concept, `${style.id} 缺欄位`);
@@ -86,7 +86,10 @@ test('註冊表完整性：盤點 44 列 + 經典列表 = 45 列，34 種 implem
   for (const id of ['word-tide', 'text-flash', 'flowing-captions', 'spring-verse', 'clean-screen']) {
     assert.ok(isImplemented(id), `第七批 ${id} 應可選`);
   }
-  assert.ok(!isImplemented('star-tide'));
+  for (const id of ['star-tide', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics']) {
+    assert.ok(isImplemented(id), `第八批 ${id} 應可選`);
+  }
+  assert.ok(!isImplemented('moon-steps'));
 });
 
 test('段落切分：間奏/空行斷段、時間間隔斷段、未同步不亂切', () => {
@@ -172,7 +175,10 @@ test('設定驗證：預設 classic、planned/未知樣式退回、強度與透�
   for (const id of ['word-tide', 'text-flash', 'flowing-captions', 'spring-verse', 'clean-screen']) {
     assert.equal(validateSettings({ styleId: id, intensity: 'normal' }).styleId, id, `第七批 ${id} 可選入設定`);
   }
-  assert.equal(validateSettings({ styleId: 'star-tide' }).styleId, 'classic', 'planned 不可被選入設定');
+  for (const id of ['star-tide', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics']) {
+    assert.equal(validateSettings({ styleId: id, intensity: 'normal' }).styleId, id, `第八批 ${id} 可選入設定`);
+  }
+  assert.equal(validateSettings({ styleId: 'moon-steps' }).styleId, 'classic', 'planned 不可被選入設定');
   assert.equal(validateSettings({ styleId: 'nope' }).styleId, 'classic');
   assert.equal(validateSettings({ intensity: 'wild' }).intensity, 'normal');
   assert.equal(validateSettings({ transparentBackdrop: 'yes' }).transparentBackdrop, false, '只接受布林 true');
@@ -198,7 +204,7 @@ test('設定讀寫：localStorage key、往返一致、壞 storage 不丟例外'
   assert.deepEqual(loadSettings(storage), saved);
 
   // 存入 planned 樣式會被正規化成 classic
-  saveSettings(storage, { styleId: 'star-tide' });
+  saveSettings(storage, { styleId: 'moon-steps' });
   assert.equal(loadSettings(storage).styleId, 'classic');
 
   const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
@@ -391,10 +397,10 @@ test('全螢幕舞台啟用判斷：開關開＋舞台樣式才啟用，classic/
   assert.equal(isFullscreenStageActive({ styleId: 'loop', fullscreenStage: false }), false, '關開關恢復原版面');
   assert.equal(isFullscreenStageActive({ styleId: 'classic' }), false, 'classic 不全螢幕');
   assert.equal(isFullscreenStageActive({ styleId: 'classic', fullscreenStage: true }), false);
-  assert.equal(isFullscreenStageActive({ styleId: 'star-tide' }), false, 'planned 退回 classic 不啟用');
+  assert.equal(isFullscreenStageActive({ styleId: 'moon-steps' }), false, 'planned 退回 classic 不啟用');
   assert.equal(isFullscreenStageActive(null), false);
   assert.equal(isFullscreenStageActive(undefined), false);
-  // 33 種舞台樣式全數可在全螢幕啟用
+  // 39 種舞台樣式全數可在全螢幕啟用
   for (const style of ALL_STYLES.filter(s => s.status === 'implemented' && s.id !== 'classic')) {
     assert.equal(isFullscreenStageActive({ styleId: style.id }), true, `${style.id} 應可全螢幕`);
   }
@@ -403,7 +409,7 @@ test('全螢幕舞台啟用判斷：開關開＋舞台樣式才啟用，classic/
 test('lastStageStyleId 驗證：記住上次舞台樣式、舊設定相容、不合法退回流光', () => {
   assert.equal(DEFAULT_STAGE_STYLE_ID, 'lumen-flow');
   assert.ok(isStageStyleId('lumen-flow') && isStageStyleId('loop'));
-  assert.ok(!isStageStyleId('classic') && !isStageStyleId('star-tide') && !isStageStyleId(null));
+  assert.ok(!isStageStyleId('classic') && !isStageStyleId('moon-steps') && !isStageStyleId(null));
   // 舊設定缺欄位：classic 退回流光、舞台樣式以目前為準
   assert.equal(validateSettings({ styleId: 'classic' }).lastStageStyleId, 'lumen-flow');
   assert.equal(validateSettings({ styleId: 'loop' }).lastStageStyleId, 'loop');
@@ -416,7 +422,7 @@ test('lastStageStyleId 驗證：記住上次舞台樣式、舊設定相容、不
   assert.equal(validateSettings({ styleId: 'backdrop', lastStageStyleId: 'loop' }).lastStageStyleId,
     'backdrop');
   // 不合法記憶（classic/planned/未知/非字串）退回流光
-  for (const bad of ['classic', 'star-tide', 'nope', 42, null, undefined]) {
+  for (const bad of ['classic', 'moon-steps', 'nope', 42, null, undefined]) {
     assert.equal(validateSettings({ styleId: 'classic', lastStageStyleId: bad }).lastStageStyleId,
       'lumen-flow', `不合法 lastStageStyleId（${String(bad)}）退回流光`);
   }
