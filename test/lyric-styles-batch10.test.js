@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十批歌詞樣式（52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime，
-// 累計 51 implemented；planned 61）：IronTime 鍛打火花預算純函數＋
+// 累計 57 implemented；planned 55）：IronTime 鍛打火花預算純函數＋
 // CSS/JS 審計（舞台/嵌入列表/music-card/面板預覽全套、Canvas
 // 生命週期封頂、動畫只用 transform/opacity、MiSide 唱完墜落接線）。
 
@@ -30,7 +30,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十批註冊表：六種 implemented（origin folia-mod）、累計 51 implemented、planned 61 即將推出', () => {
+test('第十批註冊表：六種 implemented（origin folia-mod）、累計 57 implemented、planned 55 即將推出', () => {
   for (const id of BATCH10) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -44,10 +44,10 @@ test('第十批註冊表：六種 implemented（origin folia-mod）、累計 51 
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
   assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 51,
-    '51 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 57,
+    '57 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 61, 'planned 61 種，面板顯示「即將推出」不可選');
+  assert.equal(planned.length, 55, 'planned 55 種，面板顯示「即將推出」不可選');
   for (const style of planned) {
     assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
     assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
@@ -82,7 +82,7 @@ test('ambientParticleBudget IronTime：強度上限、手機降載 55%、DPR 封
       { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${id} 純 CSS 歸零`);
   }
   assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['code-rain', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
+    ['code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'iron-time', 'particle-lyrics', 'quiet-snow']);
   assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
     ['code-rain', 'embers', 'glitter-flow', 'quiet-snow'],
     'IronTime 是綻放型非常駐型');
@@ -140,7 +140,7 @@ test('第十批渲染接線：六種拆字揭示、IronTime 四路綻放、MiSid
   for (const id of BATCH10) {
     assert.ok(script.includes(`'${id}'`), `script.js 應接線 ${id}（拆字揭示清單）`);
   }
-  assert.ok(script.includes("'hz52', 'aurora', 'huajian', 'dopamine', 'miside-drop', 'iron-time']"),
+  assert.ok(script.includes("'hz52', 'aurora', 'huajian', 'dopamine', 'miside-drop', 'iron-time',"),
     '六種都在拆字揭示清單（上限 240 沿用既有判斷）');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
   // IronTime：換句/目前字/拆字揭示/整行 25% 四路綻放（比照粒子歌詞）

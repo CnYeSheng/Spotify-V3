@@ -92,7 +92,7 @@ test('全螢幕不顯示上下句（含 prev2/next2），目前句與翻譯不�
     '非全螢幕 .lyric-stage-prev 應維持顯示');
 });
 
-test('SW 快取版號遞增至 static-v21', () => {
-  assert.ok(swSource.includes("const STATIC_CACHE = 'static-v21';"),
-    'sw.js STATIC_CACHE 應為 static-v21');
+test('SW 快取版號遞增至 static-v22', () => {
+  assert.ok(swSource.includes("const STATIC_CACHE = 'static-v22';"),
+    'sw.js STATIC_CACHE 應為 static-v22');
 });

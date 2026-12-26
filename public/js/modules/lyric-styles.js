@@ -13,11 +13,13 @@
  * 2026-12-26 擴充盤點再自 Folium 模組市場公開清單
  * （folium-compound.cielaniska.top 歌詞動畫分類）與官方文件
  * 補入 67 種模組樣式名稱（LIZI 系列 59 + 非 LIZI 8）；
- * 第十批已實作其中 6 種（52Hz/虹光/花箋/多巴胺/MiSide 掉落/
- * IronTime），其餘 61 種 planned（面板顯示「即將推出」、不可選入），
+ * 第十、十一批已實作其中 12 種（52Hz/虹光/花箋/多巴胺/MiSide
+ * 掉落/IronTime/JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
+ * CSS 立方體/電蝕刻痕），其餘 55 種 planned（面板顯示「即將推出」、
+ * 不可選入），
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
  * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 51 / planned 61）。
+ * 112 列 = 經典列表 + 盤點 111 列（implemented 57 / planned 55）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -117,8 +119,9 @@
   // 擴充盤點 67 種（2026-12-26，Folium 模組市場公開清單歌詞動畫分類
   // 與 Folia 官方 Folium 文件；LIZI 系列 59 + 非 LIZI 8：52Hz/虹光/
   // 花箋/多巴胺/MiSide 掉落/IronTime/JIZURA 文字 PV/阿虞）。
-  // 第十批實作前 6 種（52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime），
-  // 其餘 61 種 planned：面板顯示「即將推出」、不可選入設定
+  // 第十批實作前 6 種（52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime）、
+  // 第十一批再實作 6 種（JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
+  // CSS 立方體/電蝕刻痕），其餘 55 種 planned：面板顯示「即將推出」、不可選入設定
   // （validateSettings 只接受 implemented）；概念皆為依名稱推想的
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
   // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
@@ -129,12 +132,12 @@
     { id: 'dopamine', name: '多巴胺', concept: '高飽和糖果色塊與彈跳大字，逐字蹦出多巴胺式快感。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'miside-drop', name: 'MiSide 掉落', concept: '打字機逐字浮現，整句唱完如重物墜地彈跳後淡出（只取掉落概念原創詮釋）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'iron-time', name: 'IronTime', concept: '鍛打舞台：字詞被錘擊落定，火花與衝擊波隨逐字濺開。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'jizura-pv', name: 'JIZURA 文字 PV', concept: '推想：文字 PV 排版引擎感：多風格構圖逐句切換、鏡頭跟唱。', status: 'planned', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'ayu', name: '阿虞', concept: '推想：封面與同步歌詞並排的沉浸版面，逐詞高亮可捲覽前後句。', status: 'planned', group: '列表系', origin: 'folia-mod' },
-    { id: 'sent', name: '已發送', concept: '推想：訊息氣泡逐字點亮上浮，靈動島與語音條隨節奏起伏。', status: 'planned', group: '列表系', origin: 'folia-mod' },
-    { id: 'sent-ios26', name: '已發送 · iOS 26', concept: '推想：玻璃擬態訊息介面，氣泡與逐字光澤帶新系統的通透感。', status: 'planned', group: '列表系', origin: 'folia-mod' },
-    { id: 'css-cube', name: 'CSS 立方體', concept: '推想：字詞貼在旋轉立方體各面，逐字翻面朝向觀眾點亮。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'electro-etch', name: '電蝕刻痕', concept: '推想：電弧在金屬板上蝕刻字痕，逐字冒火花留下焦痕。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'jizura-pv', name: 'JIZURA 文字 PV', concept: '文字 PV 動態排版：四種構圖逐句切換，字詞跟拍彈跳點亮、鏡頭緩推（只取文字 PV 概念原創詮釋）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'ayu', name: '阿虞', concept: '封面氛圍與同步歌詞並排的沉浸版面：左側封面光暈、右側歌詞欄逐詞高亮。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'sent', name: '已發送', concept: '深色訊息介面：目前句是已發出的氣泡逐字點亮上浮，頂部狀態藥丸與語音條隨節奏起伏。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'sent-ios26', name: '已發送 · iOS 26', concept: '玻璃擬態訊息氣泡：通透磨砂與虹彩邊光，逐字光澤掃過（訊息氣泡概念原創詮釋，不用任何系統介面資產）。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'css-cube', name: 'CSS 立方體', concept: '字詞如立方體各面逐字翻面朝向觀眾點亮，背景線框立方體緩慢旋轉。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'electro-etch', name: '電蝕刻痕', concept: '電弧在深色金屬板上蝕刻字痕，逐字迸出電火花、唱過留下焦亮刻痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'frost-crystal', name: '霜花結晶', concept: '推想：霜花冰晶自邊緣向內生長，字詞在冰面上逐字凝結清晰。', status: 'planned', group: '場景系', origin: 'folia-mod' },
     { id: 'bioluminescence', name: '生物螢光', concept: '推想：深海螢光生物群圍繞字詞明滅，逐字泛起幽藍綠光。', status: 'planned', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'cobalt-grid', name: '鈷藍網格', concept: '推想：鈷藍透視網格地面延伸，字詞沿格線逐格亮起前進。', status: 'planned', group: '3D透視系', origin: 'folia-mod' },
@@ -403,16 +406,16 @@
     };
   }
 
-  // 第八/九/十批 Canvas 樣式（與花火共用同一張畫布、同一條 rAF，
-  // 同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/流麻閃粉是常駐
-  // 環境粒子，粒子歌詞/IronTime 是目前字觸發的綻放（IronTime
-  // 另帶一圈衝擊波）。其餘樣式純 CSS，不在此列、預算歸零，
-  // 保證不會無謂啟動 Canvas 迴圈。
+  // 第八/九/十/十一批 Canvas 樣式（與花火共用同一張畫布、同一條
+  // rAF，同一時間只有一種樣式在跑）：代碼雨/靜雪/餘燼/流麻閃粉是
+  // 常駐環境粒子，粒子歌詞/IronTime/電蝕刻痕是目前字觸發的綻放
+  // （IronTime 另帶衝擊波、電蝕刻痕另帶電弧折線）。其餘樣式純
+  // CSS，不在此列、預算歸零，保證不會無謂啟動 Canvas 迴圈。
   var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow'];
-  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time'];
+  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch'];
 
   /**
-   * 環境粒子預算（第八/九/十批 Canvas 用，比照花火 particleBudget 模式）：
+   * 環境粒子預算（第八/九/十/十一批 Canvas 用，比照花火 particleBudget 模式）：
    * 常駐型（代碼雨字元柱/靜雪雪花/餘燼火星/流麻閃粉微片）整場都在跑，上限比
    * 花火的一次性綻放更低；粒子歌詞是綻放型，另給 burstParticles。
    * 窄螢幕（<768px）降載至 55%，DPR 上限 calm 1.5 / 其餘 2，
@@ -450,6 +453,11 @@
         calm: { maxParticles: 70, burstParticles: 16 },
         normal: { maxParticles: 120, burstParticles: 28 },
         chaotic: { maxParticles: 190, burstParticles: 44 }
+      },
+      'electro-etch': {
+        calm: { maxParticles: 64, burstParticles: 14 },
+        normal: { maxParticles: 110, burstParticles: 24 },
+        chaotic: { maxParticles: 170, burstParticles: 38 }
       }
     };
     var table = tables[styleId];
@@ -569,6 +577,20 @@
     var line = Number.isFinite(Number(lineIndex)) ? Math.floor(Number(lineIndex)) : 0;
     var section = Number.isFinite(Number(sectionIndex)) ? Math.floor(Number(sectionIndex)) : 0;
     var n = line + section;
+    return ((n % 4) + 4) % 4;
+  }
+
+  /**
+   * JIZURA 文字 PV 構圖輪換（第十一批）：依句序＋段落序號決定
+   * 四種原創文字 PV 構圖之一（0 置中海報 / 1 靠左色帶 / 2 靠右
+   * 直欄感 / 3 錯落斜排），同句永遠同構圖、不隨進度跳動；段落
+   * 切換時相位錯開。非有限數視為 0、負數取模回繞，回傳 0..3。
+   * 與流動字幕錯開相位（+1），兩種樣式同句構圖不重疊。
+   */
+  function pvLayoutForLine(lineIndex, sectionIndex) {
+    var line = Number.isFinite(Number(lineIndex)) ? Math.floor(Number(lineIndex)) : 0;
+    var section = Number.isFinite(Number(sectionIndex)) ? Math.floor(Number(sectionIndex)) : 0;
+    var n = line + section * 2 + 1;
     return ((n % 4) + 4) % 4;
   }
 
@@ -781,6 +803,7 @@
     needsWordSpace: needsWordSpace,
     wordTokenTexts: wordTokenTexts,
     captionLayoutForLine: captionLayoutForLine,
+    pvLayoutForLine: pvLayoutForLine,
     isStageStyleId: isStageStyleId,
     settingsForFullscreenToggle: settingsForFullscreenToggle,
     isFullscreenStageActive: isFullscreenStageActive,
