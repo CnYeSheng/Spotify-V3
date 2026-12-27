@@ -1,0 +1,10 @@
+{
+  "format": "folium-signature",
+  "version": 1,
+  "modId": "lizi-510-blockwall",
+  "modVersion": "1.0.2",
+  "digest": "sha256:c95181ae5bc3cc7dd0cb9db23f2092db013167e10a074c95caf86d780dcab168",
+  "keyId": "folium-ci-2026-1",
+  "signedAt": "2026-12-14T04:46:19.239Z",
+  "signature": "ymi2x6xPkv16TyYTcY5A4UdSwLuV+FLqYLjfCXBSPsct3s5gNNILLJLXVx+g8NSq79hJkPjWBTiJvDzyxEN7DQ=="
+}

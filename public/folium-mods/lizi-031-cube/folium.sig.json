@@ -1,0 +1,10 @@
+{
+  "format": "folium-signature",
+  "version": 1,
+  "modId": "lizi-031-cube",
+  "modVersion": "1.0.1",
+  "digest": "sha256:c95074aae14ae4a6263bdd30de760695db747f53e40d586d15eba815b9db8d10",
+  "keyId": "folium-ci-2026-1",
+  "signedAt": "2026-12-14T04:43:20.463Z",
+  "signature": "y4hI524jXD7N0Yrr2LtQJOCuf2rmkTOBaZPybCQw0b1QGZCZE03VymOBemQSsFYHoE11IHmLWdfS4waSmWJcDw=="
+}

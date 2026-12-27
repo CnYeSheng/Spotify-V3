@@ -1,0 +1,10 @@
+{
+  "format": "folium-signature",
+  "version": 1,
+  "modId": "lizi-010-embers",
+  "modVersion": "1.0.2",
+  "digest": "sha256:2666322103304c8a4c42f1087b9221cce443df9fed0893c9282f2a6e8efeac85",
+  "keyId": "folium-ci-2026-1",
+  "signedAt": "2026-12-14T04:42:46.243Z",
+  "signature": "MMEC0r5jcHXUTvkc6fT2xQ3VC0/iorbdhzZSSFtf4cz07NK+pfiJ1YA47LpsZZ6ycTmJ+cL1W159WUvGAHO3Bw=="
+}

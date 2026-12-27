@@ -1,0 +1,10 @@
+{
+  "format": "folium-signature",
+  "version": 1,
+  "modId": "lizi-614-portal",
+  "modVersion": "1.0.1",
+  "digest": "sha256:6405f87b20e74b9f346e08c68cf5ef6c4078b26eac8e4097d4230a0b5f53b658",
+  "keyId": "folium-ci-2026-1",
+  "signedAt": "2026-12-14T04:49:49.339Z",
+  "signature": "T7PdTq1WWqQidScf+B2rA/m8S94m9WzcWLZydcfSmhNercTg3RXOxq4TcABQSlZU3A+E4oLJL5dmW9/UCnQaDw=="
+}

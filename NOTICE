@@ -980,3 +980,322 @@ Folium vendored modules wave 2 batch 1: non-LIZI community/official (2026-12-27)
     path bilingual-ruby-lyrics, commit e4602a686c1088c90b44aeccfeeba544901708e1
     (folium-compound mods/community/bilingual-ruby-lyrics; vendored unmodified under
     public/folium-mods/bilingual-ruby-lyrics/, preview/build/test files excluded.)
+
+Folium vendored modules wave 2 batch 2: LIZI community modules (2026-12-27)
+----------------------------------------------------------------------
+
+  - code-rain: lizi-027-code-rain "LIZI 027 代码雨" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-027-code-rain, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-027-code-rain; vendored unmodified under
+    public/folium-mods/lizi-027-code-rain/, preview/build/test files excluded.)
+  - quiet-snow: lizi-008-snow "LIZI 008 静雪" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-008-snow, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-008-snow; vendored unmodified under
+    public/folium-mods/lizi-008-snow/, preview/build/test files excluded.)
+  - embers: lizi-010-embers "LIZI 010 余烬" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-010-embers, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-010-embers; vendored unmodified under
+    public/folium-mods/lizi-010-embers/, preview/build/test files excluded.)
+  - interstellar: lizi-002-starfield "LIZI 002 星际歌词" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-002-starfield, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-002-starfield; vendored unmodified under
+    public/folium-mods/lizi-002-starfield/, preview/build/test files excluded.)
+  - particle-lyrics: lizi-001-particles "LIZI 001 粒子歌词" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-001-particles, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-001-particles; vendored unmodified under
+    public/folium-mods/lizi-001-particles/, preview/build/test files excluded.)
+  - spring-verse: lizi-663-spring-verse "LIZI 663 弹簧诗行" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-663-spring-verse, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-663-spring-verse; vendored unmodified under
+    public/folium-mods/lizi-663-spring-verse/, preview/build/test files excluded.)
+  - css-cube: lizi-031-cube "LIZI 031 CSS 立方体" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-031-cube, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-031-cube; vendored unmodified under
+    public/folium-mods/lizi-031-cube/, preview/build/test files excluded.)
+  - electro-etch: lizi-067-etch "LIZI 067 电蚀刻痕" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-067-etch, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-067-etch; vendored unmodified under
+    public/folium-mods/lizi-067-etch/, preview/build/test files excluded.)
+  - frost-crystal: lizi-083-frost "LIZI 083 霜花结晶" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-083-frost, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-083-frost; vendored unmodified under
+    public/folium-mods/lizi-083-frost/, preview/build/test files excluded.)
+  - bioluminescence: lizi-099-bioluma "LIZI 099 生物荧光" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-099-bioluma, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-099-bioluma; vendored unmodified under
+    public/folium-mods/lizi-099-bioluma/, preview/build/test files excluded.)
+  - cobalt-grid: lizi-305-cobalt-grid "LIZI 305 钴蓝网格" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-305-cobalt-grid, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-305-cobalt-grid; vendored unmodified under
+    public/folium-mods/lizi-305-cobalt-grid/, preview/build/test files excluded.)
+  - block-wall: lizi-510-blockwall "LIZI 510 积木字墙" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-510-blockwall, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-510-blockwall; vendored unmodified under
+    public/folium-mods/lizi-510-blockwall/, preview/build/test files excluded.)
+  - heavy-word: lizi-514-heavy-type "LIZI 514 重字" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-514-heavy-type, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-514-heavy-type; vendored unmodified under
+    public/folium-mods/lizi-514-heavy-type/, preview/build/test files excluded.)
+  - glaze-realm: lizi-519-prism-euphoria "LIZI 519 琉璃幻境" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-519-prism-euphoria, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-519-prism-euphoria; vendored unmodified under
+    public/folium-mods/lizi-519-prism-euphoria/, preview/build/test files excluded.)
+  - thunder-anvil: lizi-542-thunderhead "LIZI 542 雷暴云砧" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-542-thunderhead, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-542-thunderhead; vendored unmodified under
+    public/folium-mods/lizi-542-thunderhead/, preview/build/test files excluded.)
+  - misty-jiangnan: lizi-552-rainpavilion "LIZI 552 烟雨江南" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-552-rainpavilion, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-552-rainpavilion; vendored unmodified under
+    public/folium-mods/lizi-552-rainpavilion/, preview/build/test files excluded.)
+  - cassette-98: lizi-558-tape-memory "LIZI 558 98磁带记忆" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-558-tape-memory, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-558-tape-memory; vendored unmodified under
+    public/folium-mods/lizi-558-tape-memory/, preview/build/test files excluded.)
+  - sunset-highway: lizi-559-highway "LIZI 559 落日公路" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-559-highway, commit 6d6768c384c896f60def621a6bf12f9421597772
+    (folium-compound mods/community/lizi-559-highway; vendored unmodified under
+    public/folium-mods/lizi-559-highway/, preview/build/test files excluded.)
+  - pop-halftone: lizi-561-popart "LIZI 561 波普网点" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-561-popart, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-561-popart; vendored unmodified under
+    public/folium-mods/lizi-561-popart/, preview/build/test files excluded.)
+  - voxel-arcade: lizi-563-arcade "LIZI 563 体素街机" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-563-arcade, commit 6d6768c384c896f60def621a6bf12f9421597772
+    (folium-compound mods/community/lizi-563-arcade; vendored unmodified under
+    public/folium-mods/lizi-563-arcade/, preview/build/test files excluded.)
+  - darkroom: lizi-564-darkroom "LIZI 564 暗房显影" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-564-darkroom, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-564-darkroom; vendored unmodified under
+    public/folium-mods/lizi-564-darkroom/, preview/build/test files excluded.)
+  - chainsaw-sparks: lizi-568-chainsaw-sparks "LIZI 568 重工电锯火花" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-568-chainsaw-sparks, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-568-chainsaw-sparks; vendored unmodified under
+    public/folium-mods/lizi-568-chainsaw-sparks/, preview/build/test files excluded.)
+  - blood-moon-crows: lizi-570-bloodmoon-crows "LIZI 570 血月鸦群" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-570-bloodmoon-crows, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-570-bloodmoon-crows; vendored unmodified under
+    public/folium-mods/lizi-570-bloodmoon-crows/, preview/build/test files excluded.)
+  - spatial-glass: lizi-581-spatial-glass "LIZI 581 空间玻璃视窗" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-581-spatial-glass, commit 5f3db874c6443d28d5d1e14461623a74245ce9d6
+    (folium-compound mods/community/lizi-581-spatial-glass; vendored unmodified under
+    public/folium-mods/lizi-581-spatial-glass/, preview/build/test files excluded.)
+  - tunnel-headlight: lizi-582-tunnel "LIZI 582 隧道远光" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-582-tunnel, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-582-tunnel; vendored unmodified under
+    public/folium-mods/lizi-582-tunnel/, preview/build/test files excluded.)
+  - blueprint: lizi-584-architectural-blueprint "LIZI 584 建筑工程蓝图" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-584-architectural-blueprint, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-584-architectural-blueprint; vendored unmodified under
+    public/folium-mods/lizi-584-architectural-blueprint/, preview/build/test files excluded.)
+  - film-noir: lizi-604-noir "LIZI 604 黑色电影" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-604-noir, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-604-noir; vendored unmodified under
+    public/folium-mods/lizi-604-noir/, preview/build/test files excluded.)
+  - non-euclidean-portal: lizi-614-portal "LIZI 614 非欧传送门" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-614-portal, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-614-portal; vendored unmodified under
+    public/folium-mods/lizi-614-portal/, preview/build/test files excluded.)
+  - underwater-classroom: lizi-617-underwater "LIZI 617 水底教室" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-617-underwater, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-617-underwater; vendored unmodified under
+    public/folium-mods/lizi-617-underwater/, preview/build/test files excluded.)
+  - last-metro: lizi-618-last-metro "LIZI 618 末班地铁" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-618-last-metro, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-618-last-metro; vendored unmodified under
+    public/folium-mods/lizi-618-last-metro/, preview/build/test files excluded.)
+  - hanabi-lizi: lizi-620-fireworks "LIZI 620 烟花" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-620-fireworks, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-620-fireworks; vendored unmodified under
+    public/folium-mods/lizi-620-fireworks/, preview/build/test files excluded.)
+  - doomsday-viaduct: lizi-621-overpass "LIZI 621 末日高架" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-621-overpass, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-621-overpass; vendored unmodified under
+    public/folium-mods/lizi-621-overpass/, preview/build/test files excluded.)
+  - paper-flash: lizi-628-paperflash "LIZI 628 纸页快闪" v1.2.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-628-paperflash, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-628-paperflash; vendored unmodified under
+    public/folium-mods/lizi-628-paperflash/, preview/build/test files excluded.)
+  - motion-path: lizi-629-motionpath "LIZI 629 运动路径" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-629-motionpath, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-629-motionpath; vendored unmodified under
+    public/folium-mods/lizi-629-motionpath/, preview/build/test files excluded.)
+  - star-trail-tracking: lizi-631-startrack "LIZI 631 星轨跟拍" v1.0.2 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-631-startrack, commit 9656e76b3bfd7e9625ccedf326b2c40d907da514
+    (folium-compound mods/community/lizi-631-startrack; vendored unmodified under
+    public/folium-mods/lizi-631-startrack/, preview/build/test files excluded.)
+  - mirror-tide: lizi-660-mirror-tide "LIZI 660 镜潮" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-660-mirror-tide, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-660-mirror-tide; vendored unmodified under
+    public/folium-mods/lizi-660-mirror-tide/, preview/build/test files excluded.)
+  - abyss-specimen: lizi-664-deep-specimen "LIZI 664 深渊标本" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-664-deep-specimen, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-664-deep-specimen; vendored unmodified under
+    public/folium-mods/lizi-664-deep-specimen/, preview/build/test files excluded.)
+  - color-newspaper: lizi-665-color-gazette "LIZI 665 彩色刊报" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-665-color-gazette, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-665-color-gazette; vendored unmodified under
+    public/folium-mods/lizi-665-color-gazette/, preview/build/test files excluded.)
+  - perler-workshop: lizi-666-perler-beads "LIZI 666 拼豆工坊" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-666-perler-beads, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-666-perler-beads; vendored unmodified under
+    public/folium-mods/lizi-666-perler-beads/, preview/build/test files excluded.)
+  - polarity-typesetting: lizi-668-polarity-kinetics "LIZI 668 极性排版" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-668-polarity-kinetics, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-668-polarity-kinetics; vendored unmodified under
+    public/folium-mods/lizi-668-polarity-kinetics/, preview/build/test files excluded.)
+  - four-seasons-path: lizi-671-four-seasons "LIZI 671 四季林径" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-671-four-seasons, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-671-four-seasons; vendored unmodified under
+    public/folium-mods/lizi-671-four-seasons/, preview/build/test files excluded.)
+  - bopo-white-paper: lizi-672-bobo-pop "LIZI 672 啵啵白纸" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-672-bobo-pop, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-672-bobo-pop; vendored unmodified under
+    public/folium-mods/lizi-672-bobo-pop/, preview/build/test files excluded.)
+  - neon-rain-alley: lizi-674-neon-alley "LIZI 674 霓虹雨巷" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-674-neon-alley, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-674-neon-alley; vendored unmodified under
+    public/folium-mods/lizi-674-neon-alley/, preview/build/test files excluded.)
+  - flipbook-theatre: lizi-675-flipbook-theater "LIZI 675 手翻书剧场" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-675-flipbook-theater, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-675-flipbook-theater; vendored unmodified under
+    public/folium-mods/lizi-675-flipbook-theater/, preview/build/test files excluded.)
+  - suspended-balance: lizi-678-kinetic-mobile "LIZI 678 悬塑平衡术" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-678-kinetic-mobile, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-678-kinetic-mobile; vendored unmodified under
+    public/folium-mods/lizi-678-kinetic-mobile/, preview/build/test files excluded.)
+  - macro-terminal-cinema: lizi-679-macro-cli-cinema "LIZI 679 微距终端影院" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-679-macro-cli-cinema, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-679-macro-cli-cinema; vendored unmodified under
+    public/folium-mods/lizi-679-macro-cli-cinema/, preview/build/test files excluded.)
+  - fl-track-deck: lizi-680-fl-track-deck "LIZI 680 FL 音轨台" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-680-fl-track-deck, commit 5f3db874c6443d28d5d1e14461623a74245ce9d6
+    (folium-compound mods/community/lizi-680-fl-track-deck; vendored unmodified under
+    public/folium-mods/lizi-680-fl-track-deck/, preview/build/test files excluded.)
+  - kinetic-typesetting: lizi-681-kinetic-type "LIZI 681 动能排版" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-681-kinetic-type, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-681-kinetic-type; vendored unmodified under
+    public/folium-mods/lizi-681-kinetic-type/, preview/build/test files excluded.)
+  - convex-lens-theatre: lizi-683-convex-mirror "LIZI 683 凸镜剧场" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-683-convex-mirror, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-683-convex-mirror; vendored unmodified under
+    public/folium-mods/lizi-683-convex-mirror/, preview/build/test files excluded.)
+  - swiss-collage: lizi-685-swiss-collage "LIZI 685 瑞士拼贴" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-685-swiss-collage, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-685-swiss-collage; vendored unmodified under
+    public/folium-mods/lizi-685-swiss-collage/, preview/build/test files excluded.)
+  - optical-slit: lizi-686-slit-scan "LIZI 686 光学狭缝" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-686-slit-scan, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-686-slit-scan; vendored unmodified under
+    public/folium-mods/lizi-686-slit-scan/, preview/build/test files excluded.)
+  - dada-collage: lizi-690-dada-collage "LIZI 690 达达剪贴" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-690-dada-collage, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-690-dada-collage; vendored unmodified under
+    public/folium-mods/lizi-690-dada-collage/, preview/build/test files excluded.)
+  - washi-poem-mirror: lizi-696-washi-poetry "LIZI 696 和纸诗镜" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-696-washi-poetry, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-696-washi-poetry; vendored unmodified under
+    public/folium-mods/lizi-696-washi-poetry/, preview/build/test files excluded.)
+  - glow-emoji-pile: lizi-697-glitter-stack "LIZI 697 流光表情堆" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-697-glitter-stack, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-697-glitter-stack; vendored unmodified under
+    public/folium-mods/lizi-697-glitter-stack/, preview/build/test files excluded.)
+  - timebreak-blade: lizi-699-chrono-guillotine "LIZI 699 断时巨刃" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-699-chrono-guillotine, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-699-chrono-guillotine; vendored unmodified under
+    public/folium-mods/lizi-699-chrono-guillotine/, preview/build/test files excluded.)
+  - weightless-architecture: lizi-700-zero-gravity "LIZI 700 失重建筑" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-700-zero-gravity, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-700-zero-gravity; vendored unmodified under
+    public/folium-mods/lizi-700-zero-gravity/, preview/build/test files excluded.)
+  - soundtrack-lockmirror: lizi-701-daw-lens "LIZI 701 声轨锁镜" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-701-daw-lens, commit 5f3db874c6443d28d5d1e14461623a74245ce9d6
+    (folium-compound mods/community/lizi-701-daw-lens; vendored unmodified under
+    public/folium-mods/lizi-701-daw-lens/, preview/build/test files excluded.)
+  - pixel-odyssey: lizi-702-pixel-odyssey "LIZI 702 像素奇旅" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-702-pixel-odyssey, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-702-pixel-odyssey; vendored unmodified under
+    public/folium-mods/lizi-702-pixel-odyssey/, preview/build/test files excluded.)
+  - raster-word-realm: lizi-714-optical-diffraction "LIZI 714 光栅字境" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-714-optical-diffraction, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-714-optical-diffraction; vendored unmodified under
+    public/folium-mods/lizi-714-optical-diffraction/, preview/build/test files excluded.)
+  - handwriting: lizi-715-handwriting "LIZI 715 手写" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-715-handwriting, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-715-handwriting; vendored unmodified under
+    public/folium-mods/lizi-715-handwriting/, preview/build/test files excluded.)
+  - spatial-wandering-line: lizi-716-walking-line "LIZI 716 空间游走之线" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-716-walking-line, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-716-walking-line; vendored unmodified under
+    public/folium-mods/lizi-716-walking-line/, preview/build/test files excluded.)
+  - dark-industrial-archive: lizi-717-industrial-archive "LIZI 717 暗工业档案" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-717-industrial-archive, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-717-industrial-archive; vendored unmodified under
+    public/folium-mods/lizi-717-industrial-archive/, preview/build/test files excluded.)
+  - signal-tear: lizi-720-signal-tear "LIZI 720 信号撕裂" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-720-signal-tear, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-720-signal-tear; vendored unmodified under
+    public/folium-mods/lizi-720-signal-tear/, preview/build/test files excluded.)

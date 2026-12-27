@@ -1,0 +1,10 @@
+{
+  "format": "folium-signature",
+  "version": 1,
+  "modId": "lizi-628-paperflash",
+  "modVersion": "1.2.2",
+  "digest": "sha256:b5eb4550c1745be48ef27842594ade69820ab448a81b5ad950a14c75c3c57f20",
+  "keyId": "folium-ci-2026-1",
+  "signedAt": "2026-12-14T04:51:42.203Z",
+  "signature": "zjOF16WaNHeZ1x7Q3VRO+tT5Mmo35JmQnwjDgvVmhEUmZW7KmbkNlQFoOPxWvGiS4FLc3ise5Ure0gZyti05CA=="
+}
