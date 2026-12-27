@@ -372,3 +372,45 @@ LIZI original stage forms (woshi32s/liziair), port batch 2 of 8
     public/stages/542-thunderhead-cumulonimbus.html. The
     embedded Three.js library is NOT included; lightning is
     capped to a single brief brightening on an 11s cycle.
+
+LIZI stage forms, port batch 3 of 8 (community modules first)
+  Community source (preferred): https://github.com/furry-maimai-fork/lizi-mods
+  (checked at commit 6d6768c; read as text only, its code was not
+  executed). Each module below carries an AGPL-3.0 LICENSE file and
+  an SPDX AGPL-3.0-or-later header, Copyright (C) 2026
+  furry-maimai-fork; its stage.mjs embeds the original LIZI stage
+  HTML and client.mjs defaults are opacity 1 / accentColor #96a5ff.
+  woshi32s's own folia-mod-lizi-* series contains only
+  folia-mod-lizi-imessage-504 (MIT), no module for this batch.
+  - misty-jiangnan (煙雨江南): LIZI 552 烟雨江南, module
+    lizi-552-rainpavilion (screen-blend over host background).
+  - sunset-highway (落日公路): LIZI 559 落日合成器公路, module
+    lizi-559-highway (keeps its own scene background).
+  - pop-halftone (波普網點): LIZI 561 波普网点分镜, module
+    lizi-561-popart (screen-blend over host background).
+  - voxel-arcade (體素街機): LIZI 563 体素街机厅, module
+    lizi-563-arcade (keeps its own scene background).
+  Upstream source (no community module in the lizi-mods tree):
+  https://github.com/woshi32s/liziair (commit 66f66c0, read as
+  text only). License basis as batch 1: README explicitly declares
+  AGPL-3.0; contradictions noted: NO LICENSE file, package.json
+  declares "MIT", non-commercial disclaimer.
+  - cassette-98 (98 磁帶記憶): LIZI 558 98磁带记忆,
+    public/stages/558-vhs-camcorder-1998.html.
+  - darkroom (暗房顯影): LIZI 564 暗房显影,
+    public/stages/564-polaroid-darkroom-develop.html.
+  - chainsaw-sparks (重工電鋸火花): LIZI 568 重工电锯火花,
+    public/stages/568-chainsaw-industrial-sparks.html. Canvas
+    spark palette in public/script.js likewise.
+  - blood-moon-crows (血月鴉群): LIZI 570 血月鸦群,
+    public/stages/570-blood-moon-crow.html. The original red
+    flash overlay is NOT reproduced as flashing (photosensitivity
+    cap); only a slow moon glow remains.
+  All 8 stage files are non-empty; none skipped. The embedded
+  Three.js library in each stage file is NOT included; rendering
+  logic, layout, palettes, animation and defaults are reproduced
+  with native CSS/Canvas equivalents (3D voxel scenes approximated
+  in composition, noted per section in public/styles.css
+  "LIZI port layer batch 3"). The previous original stage blocks,
+  previews and dedicated keyframes for these 8 styles were deleted,
+  not overlaid.

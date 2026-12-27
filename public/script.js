@@ -7242,7 +7242,9 @@ class SpotifyLyricsPlayer {
         const forge = styleId === 'iron-time';
         const etch = styleId === 'electro-etch';
         const saw = styleId === 'chainsaw-sparks';
-        const palette = forge || saw ? ['#ffd166', '#ff9e3d', '#ff6b1a', '#fff3d6']
+        // 重工電鋸火花 LIZI 568 移植：火花 255,228,180／橙 255,132,40／熔融 255,80,10／藍白 159,216,255
+        const palette = saw ? ['#ffe4b4', '#ff8428', '#ff500a', '#9fd8ff']
+            : forge ? ['#ffd166', '#ff9e3d', '#ff6b1a', '#fff3d6']
             // 電蝕刻痕 LIZI 067 移植：火花 255,244,214／橙 255,142,48／暗紅 198,56,22／衝擊 196,240,255
             : etch ? ['#fff4d6', '#ff8e30', '#c63816', '#c4f0ff']
             // 花火 Folia hanabi 移植：night 角色火花色（hanabi/color.ts ROLES.night.sparks）

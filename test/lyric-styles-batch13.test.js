@@ -150,9 +150,9 @@ test('第十三批渲染接線：五種拆字揭示（上限 240 沿用）', () 
 });
 
 test('第十三批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
+  // LIZI 第 3 批已刪煙雨/磁帶/落日/波普原創 keyframes，改驗移植 keyframes
   for (const name of ['lyricThunderCloud', 'lyricThunderBolt', 'lyricThunderGlow',
-    'lyricJiangnanMist', 'lyricJiangnanInk', 'lyricCassetteReel', 'lyricCassetteMark',
-    'lyricSunsetSink', 'lyricSunsetRoad', 'lyricSunsetGlow', 'lyricPopBurst', 'lyricPopPop']) {
+    'liziRainInk', 'liziVhsNoise', 'liziVhsTrack', 'liziChromeDrive', 'liziPopBurst']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);

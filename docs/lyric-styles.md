@@ -1750,3 +1750,23 @@ app.js 僅有目錄條目，無原碼可對照，不編造、維持原創。
 | 重字 heavy-word | 514 重字 `public/stages/514-weight-of-words.html` | 淺底 #ececea 深字、墜落彈跳、推土機黃 #f0b41c；Three.js 不搬 |
 | 琉璃幻境 glaze-realm | 519 琉璃幻境 `public/stages/519-prism-euphoria.html` | 極光色盤、宋體 blur 進場 .95s；Three.js 不搬 |
 | 雷暴雲砧 thunder-anvil | 542 雷暴云砧 `public/stages/542-thunderhead-cumulonimbus.html` | 雲砧/雨絲、閃電 11s 單次亮起封頂 ≤.18；Three.js 不搬 |
+
+第 3 批移植 8 種（SW `static-v50`，無空檔跳過；舊原創主舞台
+區塊/預覽/專屬 keyframes 直接刪除，非覆蓋堆疊。552/559/561/563
+來源優先社區模組 furry-maimai-fork/lizi-mods（commit 6d6768c，
+逐模組 LICENSE AGPL-3.0、client 預設 opacity 1/accent #96a5ff）；
+558/564/568/570 社區樹無模組本體，用上游 woshi32s/liziair
+（66f66c0，README AGPL-3.0 聲明、無 LICENSE/package.json MIT
+矛盾）。8 種皆內嵌 Three.js 不搬，3D 體素場景以 CSS 等效構圖
+重現並註明差異）：
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 煙雨江南 misty-jiangnan | 552 烟雨江南 `lizi-552-rainpavilion` | 粉牆黛瓦/石橋/烏篷船/柳絲雨絲、天 #bfc9c8 霧 #c7cfca、宋體 700、accent [178,84,72] |
+| 98 磁帶記憶 cassette-98 | 558 98磁带记忆 `public/stages/558-vhs-camcorder-1998.html` | VHS 尋像器雪花/掃描線、OSD 綠 #d9f2dc、體素字 #fff7e2 RGB 色差、accent [214,116,64] |
+| 落日公路 sunset-highway | 559 落日合成器公路 `lizi-559-highway` | 條紋落日 #ff2f9a、網格青 #37d8ff、italic 鍍鉻字、accent [255,0,127] |
+| 波普網點 pop-halftone | 561 波普网点分镜 `lizi-561-popart` | CMYK 半調、爆炸星背板、擬聲詞 POW!/BAM! 等、粉 #ff2e88/黃 #ffd21e/青 #14c8ff |
+| 體素街機 voxel-arcade | 563 体素街机厅 `lizi-563-arcade` | 16 色 PAL、逐字掉落拼合、CRT 掃描線、accent [60,230,255] |
+| 暗房顯影 darkroom | 564 暗房显影 `public/stages/564-polaroid-darkroom-develop.html` | 銀鹽結晶生長、安全燈 #ff3a1c 封頂 .72、相紙 #fff1de、accent [198,116,78] |
+| 重工電鋸火花 chainsaw-sparks | 568 重工电锯火花 `public/stages/568-chainsaw-industrial-sparks.html` | 鋼板等離子切穿、未唱藍白 #9fd8ff/唱中熔融/唱過暗藍氧化、Canvas 火花原色盤 |
+| 血月鴉群 blood-moon-crows | 570 血月鸦群 `public/stages/570-blood-moon-crow.html` | 血月 #8c1420、鴉群剪影、宋體碑文餘燼描邊、flash 不頻閃封頂 |

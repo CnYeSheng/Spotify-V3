@@ -152,9 +152,8 @@ test('第十四批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
 
 test('光敏安全：暗房安全燈/隧道遠光/電鋸切口慢呼吸、峰值亮度封頂不頻閃', () => {
   const cases = [
-    ['lyricDarkroomLamp', '.72'],
-    ['lyricTunnelBeam', '.66'],
-    ['lyricSawCut', '.75']
+    ['liziSafelight', '.72'], // LIZI 564 移植安全燈（原 lyricDarkroomLamp 已刪）
+    ['lyricTunnelBeam', '.66']
   ];
   for (const [name, cap] of cases) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
@@ -193,10 +192,9 @@ test('第十四批渲染接線：六種拆字揭示（上限 240 沿用）、電
 });
 
 test('第十四批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricVoxelTerrain', 'lyricVoxelFloat', 'lyricVoxelStack',
-    'lyricDarkroomPaper', 'lyricDarkroomLamp', 'lyricDarkroomDevelop',
-    'lyricSawSpin', 'lyricSawCut', 'lyricSawGlow',
-    'lyricBloodMoon', 'lyricCrowDrift', 'lyricBloodGlow',
+  // LIZI 第 3 批已刪體素/暗房/電鋸/血月原創 keyframes，改驗移植 keyframes
+  for (const name of ['liziVoxelDrop', 'liziSafelight', 'liziSilverDevelop',
+    'liziPlasmaCut', 'liziEmberStele',
     'lyricGlassFloat', 'lyricGlassDrift', 'lyricGlassGlow',
     'lyricTunnelRush', 'lyricTunnelBeam', 'lyricTunnelGlow']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
