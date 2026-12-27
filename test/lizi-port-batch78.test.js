@@ -24,8 +24,16 @@ const KEPT7 = ['kinetic-typesetting', 'convex-lens-theatre', 'swiss-collage',
 const KEPT8 = ['weightless-architecture', 'soundtrack-lockmirror',
   'pixel-odyssey', 'raster-word-realm', 'handwriting',
   'spatial-wandering-line', 'dark-industrial-archive', 'signal-tear'];
-test('LIZI 第 7+8 批：16 種空檔無社區本體維持原創', () => {
-  for (const id of [...KEPT7, ...KEPT8]) {
+test('LIZI 第 7+8 批：第 7 批已補移植、第 8 批空檔維持原創', () => {
+  for (const id of KEPT7) {
+    const style = LyricStyles.getStyle(id);
+    assert.equal(style.status, 'implemented', id);
+    assert.ok(style.concept.includes('移植（furry-maimai-fork/lizi-mods'), id + ' 補移植註明');
+    assert.ok(LyricStyles.isInteractiveStyleId(id), id + ' 互動保留');
+    assert.ok(css.includes('data-style="' + id + '"'), id + ' 補移植 CSS');
+    assert.ok(css.includes('.preview-' + id), id + ' 預覽保留');
+  }
+  for (const id of KEPT8) {
     const style = LyricStyles.getStyle(id);
     assert.equal(style.status, 'implemented', id);
     assert.ok(style.concept.includes('上游舞台檔為空檔且無社區模組本體，維持原創'), id + ' 維持原創註明');
@@ -58,9 +66,9 @@ test('LIZI 第 7+8 批：NOTICE/docs 載明來源/空檔/cnb 查證，sw v54', (
   assert.ok(docs.includes('第 7 批維持原創 8 種'), 'docs 第 7 批維持原創');
   assert.ok(docs.includes('第 8 批維持原創 8 種'), 'docs 第 8 批維持原創');
   assert.ok(docs.includes('cnb.cool fork 查證'), 'docs cnb');
-  assert.equal((audit.match(/第 7 批跳過維持原創不編造/g) || []).length, 8, '盤點表第 7 批 8 列');
+  assert.equal((audit.match(/已移植（LIZI 空檔補移植第 3 批）/g) || []).length, 8, '盤點表補移植第 3 批 8 列');
   assert.equal((audit.match(/第 8 批跳過維持原創不編造/g) || []).length, 8, '盤點表第 8 批 8 列');
   assert.ok(audit.includes('LIZI 原版已移植 32 種'), '最終移植數字');
   assert.ok(audit.includes('LIZI 剩 32 種全為空檔'), '最終空檔數字');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v56';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v57';"));
 });

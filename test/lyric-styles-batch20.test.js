@@ -93,7 +93,7 @@ test('第二十批每種都有歌詞×場景互動：整行進度與目前字各
   assert.ok(ruleBodies('.lyric-stage[data-style="glow-emoji-pile"] .lyric-stage-backdrop::after')
     .some(b => b.includes('translateX(calc(var(--word-ratio, 0) * 300%))')), '表情流光隨目前字橫移');
   assert.ok(ruleBodies('.lyric-stage[data-style="glow-emoji-pile"] .stage-word.active')
-    .some(b => b.includes('hue-rotate(calc(var(--wi, 0) * 19deg))')), '表情目前字色相隨字序');
+    .some(b => b.includes('#7224c2')), '表情目前字流光紫移植');
   // 斷時巨刃：裂帶隨進度延伸、刃光隨目前字斜掃、四等分幕次換色
   assert.ok(ruleBodies('.lyric-stage[data-style="timebreak-blade"] .lyric-stage-backdrop::before')
     .some(b => b.includes('scaleX(var(--line-progress, 0))')), '斷時裂帶隨進度延伸');
@@ -188,7 +188,7 @@ test('第二十批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
 });
 
 test('第二十批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricWashiInk', 'lyricEmojiPop', 'lyricBladeRejoin',
+  for (const name of ['liziWashiInk', 'liziGlitterPop', 'liziBladeRejoin',
     'lyricWeightlessFloat', 'lyricLockMirror', 'lyricPixelQuest']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);

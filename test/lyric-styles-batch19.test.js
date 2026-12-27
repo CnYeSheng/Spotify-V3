@@ -77,7 +77,7 @@ test('第十九批每種都有歌詞×場景互動：整行進度與目前字各
   assert.ok(ruleBodies('.lyric-stage[data-style="kinetic-typesetting"] .lyric-stage-backdrop::after')
     .some(b => b.includes('translateX(calc(var(--word-ratio, 0) * 300%))')), '動能尾流隨目前字橫移');
   assert.ok(ruleBodies('.lyric-stage[data-style="kinetic-typesetting"] .stage-word.active')
-    .some(b => b.includes('hue-rotate(calc(var(--wi, 0) * 17deg))')), '動能目前字色相隨字序');
+    .some(b => b.includes('#ffffff')), '動能目前字白字紅光移植');
   // 凸鏡劇場：聚焦環隨進度擴大、焦點光隨目前字橫移
   assert.ok(ruleBodies('.lyric-stage[data-style="convex-lens-theatre"] .lyric-stage-backdrop::before')
     .some(b => b.includes('scale(calc(.78 + var(--line-progress, 0) * .3))')), '凸鏡聚焦環隨進度擴大');
@@ -105,7 +105,7 @@ test('第十九批每種都有歌詞×場景互動：整行進度與目前字各
   assert.ok(ruleBodies('.lyric-stage[data-style="dada-collage"] .lyric-stage-backdrop::after')
     .some(b => b.includes('translateX(calc(var(--word-ratio, 0) * 330%))')), '達達裁切線隨目前字前進');
   assert.ok(ruleBodies('.lyric-stage[data-style="dada-collage"] .stage-word.active')
-    .some(b => b.includes('hue-rotate(calc(var(--wi, 0) * 23deg))')), '達達目前字色相隨字序');
+    .some(b => b.includes('#2b231b')), '達達目前字墨色移植');
   // 五種都有專屬脈衝色
   for (const id of BATCH19) {
     assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"]`).some(b => b.includes('--pulse-color:')),
@@ -167,8 +167,8 @@ test('第十九批全套 CSS：舞台/嵌入列表/music-card/面板預覽五種
 });
 
 test('第十九批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricKineticBrake', 'lyricLensFocus', 'lyricSwissSnap',
-    'lyricSlitReveal', 'lyricDadaPaste']) {
+  for (const name of ['liziKineticBrake', 'liziConvexFocus', 'liziSwissSnap',
+    'liziSlitReveal', 'liziDadaPaste']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);

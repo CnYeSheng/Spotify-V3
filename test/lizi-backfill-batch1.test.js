@@ -3,7 +3,7 @@
  * 620/660/664/665/666。folium-compound 索引查證 lizi-mods
  * 較新提交 80d2dd5 含模組本體（本機 main 仍 6d6768c），
  * 以索引 repo mods/community/ 副本為準、只讀未執行，逐
- * 模組 LICENSE AGPL-3.0。舊原創刪除；sw static-v56。 */
+ * 模組 LICENSE AGPL-3.0。舊原創刪除；sw static-v57。 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -67,5 +67,5 @@ test('補移植第 1 批：NOTICE/docs/盤點與 sw v55', () => {
   assert.ok(layer.includes('data-lyric-fullscreen="on"'));
   assert.ok(layer.includes('prefers-reduced-motion'));
   assert.ok(layer.includes('max-width: 640px'));
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v56';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v57';"));
 });

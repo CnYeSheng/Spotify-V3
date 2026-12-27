@@ -1914,3 +1914,18 @@ LIZI 空檔補移植第 2 批（2026-12-27，來源同第 1 批；671/674/
 | 懸塑平衡術 suspended-balance | 678 悬塑平衡术 `lizi-678-kinetic-mobile` | Calder 橫臂/朱紅 #d93829/字牌翻正 |
 | 微距終端影院 macro-terminal-cinema | 679 微距终端影院 `lizi-679-macro-cli-cinema` | 純黑/RGB 像素格/拉焦色散/JetBrains Mono |
 | FL 音軌台 fl-track-deck | 680 FL 音轨台 `lizi-680-fl-track-deck` | 雙軌 #FF9D3B/#34D399/26 階卷帘/Transport |
+
+LIZI 空檔補移植第 3 批（2026-12-27，來源同第 1 批；697 序列幀
+表情資產不搬，舊原創刪除 134 規則／171 選擇器／8 keyframes，
+sw static-v57）：
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 動能排版 kinetic-typesetting | 681 动能排版 `lizi-681-kinetic-type` | 28 分鏡/純黑/主色 #FF1A1A/seg2 |
+| 凸鏡劇場 convex-lens-theatre | 683 凸镜剧场 `lizi-683-convex-mirror` | 凸鏡窗 78vmin/圓角 16%/機械臂穩鏡 |
+| 瑞士拼貼 swiss-collage | 685 瑞士拼贴 `lizi-685-swiss-collage` | 12×8 格線/#0c0c0e/#ff4830/Impact |
+| 光學狹縫 optical-slit | 686 光学狭缝 `lizi-686-slit-scan` | 柱面狹縫折射/底 #060608/紅 #ff3355 |
+| 達達剪貼 dada-collage | 690 达达剪贴 `lizi-690-dada-collage` | 牛皮紙 #cbb79a/撕紙膠帶/8fps 定格 |
+| 和紙詩鏡 washi-poem-mirror | 696 和纸诗镜 `lizi-696-washi-poetry` | 和紙 #f4f2ed/毛筆游絲/水彩取色 |
+| 流光表情堆 glow-emoji-pile | 697 流光表情堆 `lizi-697-glitter-stack` | 純白底/流光字/表情瀑布/Q 彈 |
+| 斷時巨刃 timebreak-blade | 699 断时巨刃 `lizi-699-chrono-guillotine` | 工業排字/紅刃 #ff2a4b/色散掃描線 |

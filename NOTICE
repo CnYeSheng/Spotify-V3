@@ -724,3 +724,36 @@ LIZI empty-stage backfill batch 2 of 4 (2026-12-27)
   differences noted per style. Previous original stage
   blocks, previews and dedicated keyframes were deleted,
   not overlaid (139 rules / 174 selectors / 10 keyframes).
+
+LIZI empty-stage backfill batch 3 of 4 (2026-12-27)
+  Same source and license basis as backfill batch 1
+  (folium-compound index copies at commit 80d2dd5, read as
+  text only; per-module AGPL-3.0 LICENSE, SPDX
+  AGPL-3.0-or-later, Copyright (C) 2026 furry-maimai-fork;
+  LIZI forms credited to woshi32s, author-authorized public
+  use with attribution; upstream stage files 0 bytes).
+  - kinetic-typesetting: LIZI 681 动能排版,
+    lizi-681-kinetic-type (681-star-kinetic.html).
+  - convex-lens-theatre: LIZI 683 凸镜剧场,
+    lizi-683-convex-mirror (683-convex-mirror.html).
+  - swiss-collage: LIZI 685 瑞士拼贴, lizi-685-swiss-collage
+    (685-swiss-collage.html); beat inversion defaults off
+    and is not reproduced as flashing.
+  - optical-slit: LIZI 686 光学狭缝, lizi-686-slit-scan
+    (686-slit-scan.html).
+  - dada-collage: LIZI 690 达达剪贴, lizi-690-dada-collage
+    (690-dada-paper-collage.html).
+  - washi-poem-mirror: LIZI 696 和纸诗镜,
+    lizi-696-washi-poetry (696-washi-poetry-rig.html).
+  - glow-emoji-pile: LIZI 697 流光表情堆,
+    lizi-697-glitter-stack (697-glitter-meme-stack.html);
+    sequence-frame emoji assets are NOT included and flash
+    speed is capped for photosensitivity.
+  - timebreak-blade: LIZI 699 断时巨刃,
+    lizi-699-chrono-guillotine (699-chrono-guillotine.html);
+    strobe is capped, not reproduced as flashing.
+  Native CSS equivalents reproduce rendering, layout,
+  palettes, animation and defaults, 3D/shot differences
+  noted per style. Previous original stage blocks, previews
+  and dedicated keyframes were deleted, not overlaid
+  (134 rules / 171 selectors / 8 keyframes).
