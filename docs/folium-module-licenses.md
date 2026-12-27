@@ -51,7 +51,7 @@
 | 動字實驗台（`kinetic-lab`） | 动字实验台（`visualizer-motionlab`） | baixiao | 可直接移植 | MIT；https://github.com/baixiao0919/folia-motionlab | README「第三方與許可」：接入代碼與頁面以 MIT 發布（無獨立 LICENSE 檔，僅 LICENSE-yura.txt）；yura.js / three.js 皆 MIT |
 | 話語（`huayu`） | 话语 Huayu（`huayu`） | furry-maimai-fork | 可直接移植 | AGPL-3.0-only；https://github.com/furry-maimai-fork/zilux2-folia | repo 根 LICENSE AGPL-3.0 全文，README 明載「整體按 GNU AGPL-3.0-only 發布」；上游 Zilux2（KaFuuChino2006）AGPL；Three.js MIT 部分不搬 |
 | 黑膠唱片（`vinyl`） | 黑胶唱片（`vinyl-disc`） | pomepii | 可直接移植 | MIT；https://github.com/Zhangyx0824/folia-mod-vinyl-disc | README 連結 vinyl-disc/LICENSE 標示 MIT（模組子目錄 LICENSE） |
-| 巨幕（`mega-screen`） | 巨幕歌词动画（`cinerama`） | tumuyan | 可直接移植 | AGPL-3.0（證據較弱）；https://cnb.cool/ai-zoomer/fork-from/folia | 來源為 Folia fork（cnb.cool），repo 根 LICENSE 為 AGPL-3.0 全文，模組在 mods/ 下未見獨立授權聲明；移植前建議再向作者 tumuyan 確認。本批未搬 |
+| 巨幕（`mega-screen`） | 巨幕歌词动画（`cinerama`） | tumuyan | 可直接移植 | AGPL-3.0（證據較弱）；https://cnb.cool/ai-zoomer/fork-from/folia | 來源為 Folia fork（cnb.cool），repo 根 LICENSE 為 AGPL-3.0 全文，模組在 mods/ 下未見獨立授權聲明；移植前建議再向作者 tumuyan 確認。2026-12-27 實查 cnb HEAD 72aba91 `mods/` 無此模組本體，跳過維持原創（見移植進度收尾） |
 | 摘星（`stargazing`） | 摘星 Stargazing（`zhaixing`） | furry-maimai-fork | 可直接移植 | AGPL-3.0-only；https://github.com/furry-maimai-fork/zilux2-folia | repo 根 LICENSE AGPL-3.0 全文，README 明載「整體按 GNU AGPL-3.0-only 發布」；上游 Zilux2（KaFuuChino2006）AGPL；Three.js MIT 部分不搬 |
 | 波光（`wave-glow`） | 动感波光（`wave-light`） | pomepii | 可直接移植 | MIT；https://github.com/Zhangyx0824/folia-mod-wave-light | README 連結 wave-light/LICENSE 標示 MIT（模組子目錄 LICENSE） |
 | 活字（`letterpress`） | 活字印刷（`letterpress`） | furry-maimai-fork | 可直接移植 | AGPL-3.0；https://github.com/furry-maimai-fork/letterpress | repo 根 LICENSE AGPL-3.0 全文；上游 Aria（zsjsll114）AGPL-3.0（README 來源表） |
@@ -139,7 +139,7 @@
 | 暗工業檔案（`dark-industrial-archive`） | LIZI 717 暗工业档案（`lizi-717-industrial-archive`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
 | 信號撕裂（`signal-tear`） | LIZI 720 信号撕裂（`lizi-720-signal-tear`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
 | 動感波光（`dynamic-wave-glow`） | 动感波光（`wave-light`） | pomepii | 可直接移植 | MIT；https://github.com/Zhangyx0824/folia-mod-wave-light | README 連結 wave-light/LICENSE 標示 MIT（模組子目錄 LICENSE） |
-| 跳一跳（`jump-jump`） | 跳一跳歌词特效（`visualizer-jump`） | tumuyan | 可直接移植 | AGPL-3.0（證據較弱）；https://cnb.cool/ai-zoomer/fork-from/folia | 來源為 Folia fork（cnb.cool），repo 根 LICENSE 為 AGPL-3.0 全文，模組在 mods/ 下未見獨立授權聲明；移植前建議再向作者 tumuyan 確認。本批未搬 |
+| 跳一跳（`jump-jump`） | 跳一跳歌词特效（`visualizer-jump`） | tumuyan | 可直接移植 | AGPL-3.0（證據較弱）；https://cnb.cool/ai-zoomer/fork-from/folia | 來源為 Folia fork（cnb.cool），repo 根 LICENSE 為 AGPL-3.0 全文，模組在 mods/ 下未見獨立授權聲明；移植前建議再向作者 tumuyan 確認。2026-12-27 實查 cnb HEAD 72aba91 `mods/` 無此模組本體，跳過維持原創（見移植進度收尾） |
 | 甜甜歌詞（`sweet-lyrics`） | 甜甜歌词（`sweet-lyrics`） | WJK | 可直接移植 | MIT；https://github.com/zgp2686/sweet-lyrics | repo 根 LICENSE：MIT © 2026 WJK；內嵌呆萌手寫體為 SIL OFL 1.1，移植不含字體檔 |
 | 雙語·注音歌詞（`bilingual-ruby`） | 双语 · 注音歌词（`bilingual-ruby-lyrics`） | Rizum | 可直接移植 | AGPL-3.0-or-later；https://github.com/Rizumu85/folia-bilingual-ruby-lyrics | repo 根 LICENSE AGPL-3.0 全文，README 明載 AGPL-3.0-or-later |
 | 空白（`blank-stage`） | 空白 Blank（`blank`） | furry-maimai-fork | 可直接移植 | AGPL-3.0；https://github.com/furry-maimai-fork/blank | repo 根 LICENSE AGPL-3.0 全文，README 明載整體 AGPL-3.0；上游 Folia-CE 社區版 AGPL-3.0 |
@@ -160,3 +160,13 @@
 - 第四批（2026-12-27）：提示詞/JIZURA 文字 PV/動字實驗台/黑膠唱片/
   波光/動感波光已移植取代原創版（波光與動感波光同源 wave-light，
   以亮度/速度參數區隔）。
+- 第五批（2026-12-27）：IronTime/已發送/甜甜歌詞/阿虞已移植
+  取代原創版。
+- 收尾（2026-12-27）：可直接移植 31 種中已移植 28 種。空白
+  （blank-stage）與淨屏同源，為保留區隔維持原創。巨幕
+  （mega-screen）與跳一跳（jump-jump）跳過：2026-12-27 實查
+  來源 cnb.cool/ai-zoomer/fork-from/folia HEAD（72aba91），
+  根 LICENSE 為 AGPL-3.0 全文，但 `mods/` 下並無 cinerama /
+  visualizer-jump 模組本體（僅 Folia 官方範例等），授權證據
+  無法加強且無源可搬，維持原創；待作者 tumuyan 明確授權或
+  模組來源出現後再評估。不可移植 67 種與查不到 1 種維持原創。

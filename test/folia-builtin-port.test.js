@@ -79,5 +79,5 @@ test('Folia 移植：NOTICE 移植清單與 SW 版號', () => {
   assert.ok(notice.includes('public/styles.css'), 'NOTICE 列 styles.css');
   assert.ok(notice.includes('public/script.js'), 'NOTICE 列 script.js');
   assert.ok(!notice.includes('(none yet'), 'NOTICE 不再是待移植');
-  assert.ok(sw.includes("static-v45"), 'SW static-v45');
+  assert.ok(sw.includes("static-v46"), 'SW static-v46');
 });

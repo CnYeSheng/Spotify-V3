@@ -253,6 +253,18 @@ Folium market module styles (license audit + port batches 1-5)
     Zhangyx0824/folia-mod-wave-light, MIT, author pomepii
     (both styles map to the same module; wave-glow uses
     calmer brightness/speed settings).
+  Ported in batch 5:
+  - iron-time (IronTime): voidkio/iron-time, MIT,
+    Copyright (c) 2026 voidkio.
+  - sent (已發送): woshi32s/folia-mod-lizi-imessage-504,
+    MIT, Copyright (c) 2026 LIZI (author's own repository;
+    distinct from the lizi-mods ported forms above).
+  - sweet-lyrics (甜甜歌詞): zgp2686/sweet-lyrics, MIT,
+    Copyright (c) 2026 WJK. The bundled Dymon ShouXieTi
+    handwriting font (SIL OFL 1.1) is NOT included.
+  - ayu (阿虞): ayu045512/Folia---immersive-playback-page,
+    MIT, Copyright (c) 2026 ayu045512. Music-recognition,
+    dock, queue and album-detail features are NOT included.
   NOT ported (original implementations only, no code/CSS/artwork
   copied): the 64 LIZI ported-form styles from
   furry-maimai-fork/lizi-mods (bridge code AGPL-3.0, but the
@@ -263,9 +275,13 @@ Folium market module styles (license audit + port batches 1-5)
   projects), plus all other folia-mod styles not yet ported.
   Style names/concepts referenced from the Folium module market
   public listing (https://folium-compound.cielaniska.top/).
-  2026-12-27 screenshot additions (dynamic-wave-glow, jump-jump,
-  sweet-lyrics, bilingual-ruby, blank-stage,
-  flowing-captions-simple, flowing-captions-full): no license
-  information for these modules was found in the market listing,
-  so they are likewise original implementations referencing only
-  names/concepts.
+  Of the 31 portable styles in the audit, 28 are now ported
+  (batches 1-5). blank-stage maps to the same blank module as
+  clean-screen and stays an original lyrics-showing variant to
+  keep the two distinct. mega-screen (cinerama) and jump-jump
+  (visualizer-jump) by tumuyan are NOT ported: their listed
+  source is a Folia fork on cnb.cool whose root LICENSE is
+  AGPL-3.0, but the module bodies are absent from that
+  repository (checked 2026-12-27 at HEAD 72aba91), so the
+  license evidence could not be strengthened and there is no
+  source to port; they remain original implementations.

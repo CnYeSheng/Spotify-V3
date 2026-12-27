@@ -161,7 +161,7 @@ test('接線：面板/按鈕/FAB/SW/CSS 疊加層與隱藏停 rAF', () => {
   assert.ok(css.includes('data-lyric-display="single"'));
   assert.ok(layer.includes('visibilitychange'), '隱藏停 rAF');
   assert.ok(layer.includes('prefers-reduced-motion'), 'reduced-motion');
-  assert.ok(sw.includes("static-v45"), 'SW 版號遞增');
+  assert.ok(sw.includes("static-v46"), 'SW 版號遞增');
   assert.ok(sw.includes('/js/modules/visual-presets.js'));
   assert.ok(sw.includes('/js/modules/visual-layer.js'));
 });

@@ -1691,3 +1691,22 @@ reduced-motion、光敏安全。SW `static-v36`。
 | 黑膠唱片 vinyl | Zhangyx0824/folia-mod-vinyl-disc | MIT | 碟心 72%、直徑 62%、20s/圈、溝槽唱臂、已唱封面主色 |
 | 波光 wave-glow | Zhangyx0824/folia-mod-wave-light | MIT | 左右同心圓、居中大字、翻譯成塊；靜版 .7 |
 | 動感波光 dynamic-wave-glow | Zhangyx0824/folia-mod-wave-light（同源） | MIT | 行波＋水印光暈、字高約 8.5%、亮度/速度 1 |
+
+第五批移植 4 種：
+
+| 樣式 | 來源 | 授權 | 移植重點 |
+|---|---|---|---|
+| IronTime iron-time | voidkio/iron-time | MIT | 落錘逐字、白熱→氧化、衝擊波環、余燼；閃光/震屏封頂 |
+| 已發送 sent | woshi32s/folia-mod-lizi-imessage-504 | MIT | iMessage 藍氣泡 #0b84ff、灰歷史、靈動島 |
+| 甜甜歌詞 sweet-lyrics | zgp2686/sweet-lyrics | MIT | 奶白粉 #ffd9ec、暖金星 #ffc15e、五色燈循環；手寫體不搬 |
+| 阿虞 ayu | ayu045512/Folia---immersive-playback-page | MIT | 封面模糊場景、封面卡圓角、鄰行 blur 1.4px；識曲/底欄不搬 |
+
+移植收尾（2026-12-27）：可直接移植 31 種中已移植 28 種
+（第一批 6＋第二至五批 22）；空白 blank-stage 與淨屏同源
+（blank 模組）為保留區隔維持原創顯示歌詞版；巨幕
+mega-screen 與跳一跳 jump-jump 跳過——來源 cnb.cool
+Folia fork 根 LICENSE 為 AGPL-3.0，但 2026-12-27 實查該
+repo HEAD（72aba91）`mods/` 下並無 cinerama/visualizer-jump
+模組本體，授權證據無法加強且無源可搬，維持原創，待作者
+tumuyan 明確授權或來源出現後再評估。不可移植 67 種與
+查不到 1 種維持原創不變。
