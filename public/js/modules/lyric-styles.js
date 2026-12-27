@@ -251,6 +251,18 @@
   ];
   STYLES = STYLES.concat(SCREENSHOT_STYLES);
 
+  // 波2 新增市場模組 5 種（2026-12-27）：folium-compound visualizer
+  // 分類、註冊表外、授權與 AGPL 相容者，全螢幕由模組本體渲染
+  // （public/folium-mods/<id>/，見 docs/folium-host.md）。名稱/作者照模組。
+  var VENDOR_STYLES = [
+    { id: 'cocteau-dreams', name: 'Cocteau Dreams', concept: 'Cocteau Dreams 模組本體（kisu-nitai，MIT）：迷幻 dream-pop 長曝光光軌、粗體 3D 字、碎片火花與活膜紋理融封面。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'go-code-lyrics', name: 'Go Code Lyrics', concept: 'Go Code Lyrics 模組本體（Go Code Lyrics contributors，AGPL-3.0）：電影感 Go 編輯器隨歌詞時鐘打字。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'kotonoha', name: '言叶', concept: '言叶模組本體（2025Bigeye，MIT）：羅馬音/振り仮名/中文三行聯動、逐詞對齊、動態光束相連。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'molten-iron-fireworks', name: '铁树银花', concept: '铁树银花模組本體（YNXLDSMJT，MIT）：金色火花向四周炸裂，如傳統焰火打鐵花。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'room', name: '房间', concept: '房间模組本體（furry-maimai-fork，AGPL-3.0）：薄荷綠縱深隧道、透視地毯、流星光點、逐詞空間浮現、關鍵詞著色。', status: 'implemented', group: '場景系', origin: 'folia-mod' }
+  ];
+  STYLES = STYLES.concat(VENDOR_STYLES);
+
   var ALL_STYLES = [CLASSIC_STYLE].concat(STYLES);
 
   function getStyle(id) {

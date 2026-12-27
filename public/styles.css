@@ -23081,3 +23081,16 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="signal-tear"] .lyric-s
     color: var(--accent, #1ed760);
     font-weight: 600;
 }
+
+/* 波2 新增市場模組 5 種：嵌入列表/music-card 換裝與面板名片預覽
+   （全螢幕舞台由模組本體渲染，此處不畫舞台） */
+html[data-lyric-style="cocteau-dreams"] .lyrics-container.lyric-embedded-list #lyrics-content { --embedded-bg: linear-gradient(160deg,#1b1035,#3a1c5e 55%,#0d0721); --embedded-ink:#f3eaff; --embedded-dim:rgba(220,200,255,.55); --embedded-accent:#ff8ad8; --embedded-align:center; --embedded-current-bg:linear-gradient(90deg,#ff8ad8,#8ad8ff); --embedded-current-radius:12px; --embedded-current-shadow:0 0 18px rgba(255,138,216,.55); }
+html[data-lyric-style="go-code-lyrics"] .lyrics-container.lyric-embedded-list #lyrics-content { --embedded-bg: linear-gradient(180deg,#0b1220,#0e1626 55%,#070c16); --embedded-ink:#d6e4f0; --embedded-dim:rgba(150,175,200,.55); --embedded-accent:#00add8; --embedded-align:left; --embedded-current-bg:linear-gradient(90deg,#12314a,#0e2238); --embedded-current-radius:6px; --embedded-current-shadow:inset 3px 0 0 #00add8; }
+html[data-lyric-style="kotonoha"] .lyrics-container.lyric-embedded-list #lyrics-content { --embedded-bg: linear-gradient(165deg,#101820,#1a2a3a 55%,#0a1018); --embedded-ink:#eaf4ff; --embedded-dim:rgba(180,205,235,.55); --embedded-accent:#7ec8ff; --embedded-align:center; --embedded-current-bg:linear-gradient(90deg,rgba(126,200,255,.35),rgba(126,200,255,.12)); --embedded-current-radius:10px; --embedded-current-shadow:0 0 14px rgba(126,200,255,.45); }
+html[data-lyric-style="molten-iron-fireworks"] .lyrics-container.lyric-embedded-list #lyrics-content { --embedded-bg: radial-gradient(circle at 50% 30%,#3a1c05,#160a02 60%,#0a0501); --embedded-ink:#fff3d6; --embedded-dim:rgba(255,214,150,.55); --embedded-accent:#ffb347; --embedded-align:center; --embedded-current-bg:linear-gradient(90deg,#ff9d2e,#ffd76e); --embedded-current-radius:12px; --embedded-current-shadow:0 0 18px rgba(255,157,46,.6); }
+html[data-lyric-style="room"] .lyrics-container.lyric-embedded-list #lyrics-content { --embedded-bg: linear-gradient(180deg,#0d2b26,#14524a 55%,#08201c); --embedded-ink:#e6fff8; --embedded-dim:rgba(170,240,225,.55); --embedded-accent:#5eead4; --embedded-align:center; --embedded-current-bg:linear-gradient(90deg,rgba(94,234,212,.4),rgba(94,234,212,.12)); --embedded-current-radius:10px; --embedded-current-shadow:0 0 14px rgba(94,234,212,.45); }
+.lyric-style-preview.preview-cocteau-dreams { background: linear-gradient(120deg,#3a1c5e,#ff8ad8 60%,#8ad8ff); }
+.lyric-style-preview.preview-go-code-lyrics { background: linear-gradient(180deg,#0e1626,#12314a); }
+.lyric-style-preview.preview-kotonoha { background: linear-gradient(120deg,#1a2a3a,#7ec8ff); }
+.lyric-style-preview.preview-molten-iron-fireworks { background: radial-gradient(circle at 50% 40%,#ffd76e,#ff9d2e 45%,#160a02); }
+.lyric-style-preview.preview-room { background: linear-gradient(180deg,#14524a,#5eead4); }

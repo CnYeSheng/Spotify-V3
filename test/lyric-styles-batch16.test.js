@@ -47,8 +47,8 @@ test('第十六批註冊表：六種 implemented（origin folia-mod）、累計 
     assert.equal(LyricStyles.lyricPresentationMode(
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
-  assert.equal(LyricStyles.ALL_STYLES.length, 119);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119,
+  assert.equal(LyricStyles.ALL_STYLES.length, 124);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 124,
     '119 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
   assert.equal(planned.length, 0, 'planned 0 種，面板無「即將推出」殘留');

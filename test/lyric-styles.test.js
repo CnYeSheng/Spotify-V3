@@ -36,20 +36,20 @@ const {
 } = LyricStyles;
 
 test('註冊表完整性：盤點 118 列 + 經典列表 = 119 列，119 implemented / 0 planned，id 唯一', () => {
-  assert.equal(STYLES.length, 118, '盤點應為 118 列（原 44 + 擴充 67 + 截圖 7）');
-  assert.equal(ALL_STYLES.length, 119, '加上本專案經典列表共 119 列');
+  assert.equal(STYLES.length, 123, '盤點應為 118 列（原 44 + 擴充 67 + 截圖 7）');
+  assert.equal(ALL_STYLES.length, 124, '加上本專案經典列表共 119 列');
 
   const ids = ALL_STYLES.map(s => s.id);
   assert.equal(new Set(ids).size, ids.length, 'id 必須唯一');
 
   const implemented = ALL_STYLES.filter(s => s.status === 'implemented');
-  assert.equal(implemented.length, 119, '共 119 implemented（經典列表 + 第一至四批各 5 + 第五批 2 + 第六批 6 + 第七批 5 + 第八批 6 + 第九批 5 + 第十批 6 + 第十一批 6 + 第十二批 6 + 第十三批 5 + 第十四批 6 + 第十五批 5 + 第十六批 6 + 第十七批 5 + 第十八批 6 + 第十九批 5 + 第二十批 6 + 第二十一批 5 + 第二十二批 7）');
+  assert.equal(implemented.length, 124, '共 119 implemented（經典列表 + 第一至四批各 5 + 第五批 2 + 第六批 6 + 第七批 5 + 第八批 6 + 第九批 5 + 第十批 6 + 第十一批 6 + 第十二批 6 + 第十三批 5 + 第十四批 6 + 第十五批 5 + 第十六批 6 + 第十七批 5 + 第十八批 6 + 第十九批 5 + 第二十批 6 + 第二十一批 5 + 第二十二批 7）');
   assert.deepEqual(
     implemented.map(s => s.id).sort(),
-    ['abyss-specimen', 'aurora', 'ayu', 'backdrop', 'bilingual-ruby', 'bioluminescence', 'blank-stage', 'block-wall', 'blood-moon-crows', 'blueprint', 'bopo-white-paper', 'candy-flight', 'cassette-98', 'chainsaw-sparks', 'chorus', 'classic', 'clean-screen', 'clockwork', 'cloud-steps', 'cobalt-grid',
-     'code-rain', 'color-newspaper', 'condensed-color', 'confide', 'convex-lens-theatre', 'css-cube', 'dada-collage', 'dark-industrial-archive', 'darkroom', 'doomsday-viaduct', 'dopamine', 'dynamic-wave-glow', 'electro-etch', 'embers', 'film-noir', 'fireworks', 'fl-track-deck', 'flipbook-theatre', 'floating-name', 'flowing-captions', 'flowing-captions-full', 'flowing-captions-simple', 'four-seasons-path', 'frost-crystal', 'glaze-realm', 'glitch-channel', 'glitter-flow', 'glow-emoji-pile', 'hanabi-lizi', 'handwriting',
-     'heavy-word', 'huajian', 'huayu', 'hz52', 'interstellar', 'iron-time', 'jizura-pv', 'jump-jump', 'kinetic-lab', 'kinetic-typesetting', 'last-metro', 'letterpress', 'light-painting', 'loop', 'lumen-flow', 'macro-terminal-cinema', 'mega-screen', 'metaphor', 'mindscape',
-     'mirror-stage', 'mirror-tide', 'miside-drop', 'mist-note', 'misty-jiangnan', 'monet', 'moon-steps', 'motion-path', 'neon-rain-alley', 'non-euclidean-portal', 'optical-slit', 'paper-flash', 'particle-lyrics', 'perler-workshop', 'pixel-journey', 'pixel-odyssey', 'polarity-typesetting', 'pop-halftone', 'quiet-snow', 'raster-word-realm', 'sent', 'sent-ios26', 'signal-tear', 'sonnet', 'soundtrack-lockmirror', 'spatial-glass', 'spatial-wandering-line', 'spring-verse',
+    ['abyss-specimen', 'aurora', 'ayu', 'backdrop', 'bilingual-ruby', 'bioluminescence', 'blank-stage', 'block-wall', 'blood-moon-crows', 'blueprint', 'bopo-white-paper', 'candy-flight', 'cassette-98', 'chainsaw-sparks', 'chorus', 'classic', 'clean-screen', 'clockwork', 'cloud-steps', 'cobalt-grid', 'cocteau-dreams',
+     'code-rain', 'color-newspaper', 'condensed-color', 'confide', 'convex-lens-theatre', 'css-cube', 'dada-collage', 'dark-industrial-archive', 'darkroom', 'doomsday-viaduct', 'dopamine', 'dynamic-wave-glow', 'electro-etch', 'embers', 'film-noir', 'fireworks', 'fl-track-deck', 'flipbook-theatre', 'floating-name', 'flowing-captions', 'flowing-captions-full', 'flowing-captions-simple', 'four-seasons-path', 'frost-crystal', 'glaze-realm', 'glitch-channel', 'glitter-flow', 'glow-emoji-pile', 'go-code-lyrics', 'hanabi-lizi', 'handwriting',
+     'heavy-word', 'huajian', 'huayu', 'hz52', 'interstellar', 'iron-time', 'jizura-pv', 'jump-jump', 'kinetic-lab', 'kinetic-typesetting', 'kotonoha', 'last-metro', 'letterpress', 'light-painting', 'loop', 'lumen-flow', 'macro-terminal-cinema', 'mega-screen', 'metaphor', 'mindscape',
+     'mirror-stage', 'mirror-tide', 'miside-drop', 'mist-note', 'misty-jiangnan', 'molten-iron-fireworks', 'monet', 'moon-steps', 'motion-path', 'neon-rain-alley', 'non-euclidean-portal', 'optical-slit', 'paper-flash', 'particle-lyrics', 'perler-workshop', 'pixel-journey', 'pixel-odyssey', 'polarity-typesetting', 'pop-halftone', 'quiet-snow', 'raster-word-realm', 'room', 'sent', 'sent-ios26', 'signal-tear', 'sonnet', 'soundtrack-lockmirror', 'spatial-glass', 'spatial-wandering-line', 'spring-verse',
      'star-tide', 'star-trail-tracking', 'stargazing', 'stillness', 'sunset-highway', 'suspended-balance', 'sweet-lyrics', 'swiss-collage', 'teleprompter', 'text-flash', 'thunder-anvil', 'timebreak-blade', 'townscape', 'tuning', 'tunnel-headlight', 'underwater-classroom', 'vinyl', 'voxel-arcade', 'washi-poem-mirror', 'wave-glow', 'weightless-architecture', 'word-tide']
   );
 
@@ -57,7 +57,7 @@ test('註冊表完整性：盤點 118 列 + 經典列表 = 119 列，119 impleme
   const builtin = STYLES.filter(s => s.origin === 'folia-builtin');
   const mod = STYLES.filter(s => s.origin === 'folia-mod');
   assert.equal(builtin.length, 19, 'Folia 內建 19 種（v0.7.22 的 15 + 霧箋/町景/隱喻/調諧）');
-  assert.equal(mod.length, 99, '模組樣式 99 種（原已知 3 + 市場補齊 22 + 擴充盤點 67 + 截圖 7）');
+  assert.equal(mod.length, 104, '模組樣式 99 種（原已知 3 + 市場補齊 22 + 擴充盤點 67 + 截圖 7）');
   const planned = STYLES.filter(s => s.status === 'planned');
   assert.equal(planned.length, 0, '擴充盤點 planned 歸零（67 - 第十批 6 - 第十一批 6 - 第十二批 6 - 第十三批 5 - 第十四批 6 - 第十五批 5 - 第十六批 6 - 第十七批 5 - 第十八批 6 - 第十九批 5 - 第二十批 6 - 第二十一批 5 = 0），面板無「即將推出」殘留');
   for (const style of planned) {

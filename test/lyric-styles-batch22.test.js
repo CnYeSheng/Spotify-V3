@@ -53,8 +53,8 @@ test('第二十二批註冊表：七種 implemented（origin folia-mod、授權�
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 應加入互動樣式清單`);
   }
-  assert.equal(LyricStyles.ALL_STYLES.length, 119);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119);
+  assert.equal(LyricStyles.ALL_STYLES.length, 124);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 124);
   assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 0);
   assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 116,
     '互動 = 既有 109 + 第二十二批 7 = 116（僅經典列表/靜止/淨屏不互動）');

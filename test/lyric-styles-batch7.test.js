@@ -35,7 +35,7 @@ test('第七批註冊表：五種 implemented、累計 119 implemented、planned
     assert.equal(LyricStyles.validateSettings({ styleId: id }).styleId, id);
     assert.ok(!LyricStyles.getStyle(id).concept.includes('待實作'), `${id} 概念不應再標待實作`);
   }
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 124);
   assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 0);
 });
 

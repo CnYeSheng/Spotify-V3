@@ -50,8 +50,8 @@ test('第二十一批註冊表：五種 implemented（origin folia-mod）、119/
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 應加入互動樣式清單`);
   }
-  assert.equal(LyricStyles.ALL_STYLES.length, 119);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119,
+  assert.equal(LyricStyles.ALL_STYLES.length, 124);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 124,
     '119/119 implemented');
   assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 0,
     'planned 歸零，面板無「即將推出」殘留');

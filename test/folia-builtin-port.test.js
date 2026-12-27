@@ -51,7 +51,7 @@ test('Folia 移植：CSS 移植層 19 種舞台/預覽齊全且附授權標頭',
 
 test('Folia 移植：互動 116 種不減少、靜止維持不互動', () => {
   const ids = LyricStyles.ALL_STYLES.map(s => s.id);
-  assert.equal(ids.length, 119);
+  assert.equal(ids.length, 124);
   assert.equal(ids.filter(id => LyricStyles.isInteractiveStyleId(id)).length, 116);
   assert.equal(LyricStyles.isInteractiveStyleId('stillness'), false);
   for (const id of Object.keys(PORTED)) {

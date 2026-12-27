@@ -1299,3 +1299,32 @@ Folium vendored modules wave 2 batch 2: LIZI community modules (2026-12-27)
     path lizi-720-signal-tear, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
     (folium-compound mods/community/lizi-720-signal-tear; vendored unmodified under
     public/folium-mods/lizi-720-signal-tear/, preview/build/test files excluded.)
+
+Folium vendored modules wave 2 batch 3: newly added market visualizers (2026-12-27)
+----------------------------------------------------------------------
+
+  - cocteau-dreams: cocteau-dreams "Cocteau Dreams" v1.0.2 by kisu-nitai, MIT.
+    https://github.com/kisu-nitai/folium-cocteau-dreams
+    path (repo root), commit 603dbe300c33ead63b5609f5ae4df638a17ad713
+    (folium-compound mods/community/cocteau-dreams; vendored unmodified under
+    public/folium-mods/cocteau-dreams/, preview/build/test files excluded.)
+  - go-code-lyrics: go-code-lyrics "Go Code Lyrics" v1.2.4 by Go Code Lyrics contributors, AGPL-3.0.
+    https://github.com/Sayge1/Go-code-lyrics
+    path mod/go-code-lyrics, commit c2138f5ed1c3a6625b9d8979166654c55b65a23d
+    (folium-compound mods/community/go-code-lyrics; vendored unmodified under
+    public/folium-mods/go-code-lyrics/, preview/build/test files excluded.)
+  - kotonoha: kotonoha "言叶" v0.4.2 by 2025Bigeye, MIT.
+    https://github.com/2025Bigeye/kotonoha
+    path (repo root), commit 9dcb1e64a45f83a39d588bd7587c92a9817c3868
+    (folium-compound mods/beta/kotonoha; vendored unmodified under
+    public/folium-mods/kotonoha/, preview/build/test files excluded.)
+  - molten-iron-fireworks: molten-iron-fireworks "铁树银花" v1.0.0 by YNXLDSMJT, MIT.
+    https://github.com/YNXLDSMJT/molten-iron-fireworks
+    path (repo root), commit ec8160ab41a31d010f4c6b0a63e1069aafd68320
+    (folium-compound mods/community/molten-iron-fireworks; vendored unmodified under
+    public/folium-mods/molten-iron-fireworks/, preview/build/test files excluded.)
+  - room: room "房间" v1.0.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/room
+    path (repo root), commit 0fc0dd35c13a44e9ef300c057a5b4c4cf4e9dee8
+    (folium-compound mods/community/room; vendored unmodified under
+    public/folium-mods/room/, preview/build/test files excluded.)
