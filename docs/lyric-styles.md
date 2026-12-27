@@ -1795,3 +1795,27 @@ hanabi-lizi（620）的上游舞台檔（`618-midnight-subway-window-blur.html`�
 `620-ferris-wheel-fireworks-night.html`）在 commit 66f66c0 為
 0 byte 空檔且社區 lizi-mods 樹無模組本體，無原碼可對照，
 不編造、維持原創。
+
+LIZI 原版移植第 5 批（2026-12-27，來源優先社區模組
+furry-maimai-fork/lizi-mods 6d6768c 逐模組 AGPL-3.0；本批
+上游 woshi32s/liziair 66f66c0 舞台檔皆 0 byte 空檔，
+621/628/629/631 以社區模組 stage.mjs 內嵌原版 HTML 為準，
+授權矛盾處：README AGPL-3.0 聲明、無 LICENSE/package.json
+MIT。621/629/631 內嵌 Three.js 不搬、628 為 Canvas 2D
+優化版，3D 體素/鏡頭飛行/星空以 CSS 等效構圖重現並註明
+差異）：
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 末日高架 doomsday-viaduct | 621 末日高架 `lizi-621-overpass` | 血橙殘陽/斷橋剪影/鏽蝕巨字逆光 rim、accent [255,90,40]、眩光封頂 .62 |
+| 紙頁快閃 paper-flash | 628 纸页快闪 `lizi-628-paperflash` | 中心詞嵌正文、螢光筆 rgba(241,220,56,.66)、紙 #f5eeda、flash 不頻閃 |
+| 運動路徑 motion-path | 629 运动路径 `lizi-629-motionpath` | 白空間黃絲帶 #f2e400、藍刻度環 #1414e0、accent [16,16,224] |
+| 星軌跟拍 star-trail-tracking | 631 星轨跟拍 `lizi-631-startrack` | 分層星空銀河帶、鎖定環 #9fb7ff、底 #02030a、accent [150,168,255] |
+
+第 5 批維持原創 4 種：鏡潮 mirror-tide（660）、深淵標本
+abyss-specimen（664）、彩色刊報 color-newspaper（665）、
+拼豆工坊 perler-workshop（666）的上游舞台檔
+（`660-mirage.html`／`664-deep-specimen.html`／
+`665-color-gazette.html`／`666-perler-beads.html`）在
+commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹無模組
+本體，無原碼可對照，不編造、維持原創。

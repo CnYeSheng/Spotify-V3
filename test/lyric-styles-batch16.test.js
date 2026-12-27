@@ -170,36 +170,34 @@ test('第十六批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
     .some(b => /color:#173a3a/.test(b)), '運動路徑 music-card 固定深青字');
   assert.ok(ruleBodies('.lyric-stage[data-style="hanabi-lizi"] .stage-word.active')
     .some(b => /color:\s*#33200a/.test(b)), '煙花目前字固定深墨');
+  // LIZI 第 5 批移植：紙頁唱中深墨 #18140f＋螢光筆底
   assert.ok(ruleBodies('.lyric-stage[data-style="paper-flash"] .stage-word.active')
-    .some(b => /color:\s*#fbf6e9/.test(b)), '紙頁快閃目前字黑底亮字');
+    .some(b => /color:\s*#18140f/.test(b)), '紙頁快閃目前字深墨螢光筆');
   assert.ok(ruleBodies('.lyric-stage[data-style="mirror-tide"] .lyric-stage-current')
     .some(b => /-webkit-box-reflect:\s*below/.test(b)), '鏡潮目前句鏡面倒影');
 });
 
-test('光敏安全：紙頁快閃長週期慢刷新、峰值亮度封頂、換頁只硬切一次、reduced-motion 停用', () => {
-  const m = css.match(/@keyframes lyricPaperRefresh \{([\s\S]*?)\n\}/);
-  assert.ok(m, '應有 @keyframes lyricPaperRefresh');
-  assert.ok(m[1].includes('opacity: calc(.52 * var(--stage-glow,.75))'),
-    '欄位刷新峰值亮度 0.52 × --stage-glow 封頂');
-  const frames = [...m[1].matchAll(/([\w%,\s]+)\{([^}]*)\}/g)];
-  assert.equal(frames.length, 2, '欄位刷新只有起訖兩格慢速明暗、無頻閃迴圈');
+test('光敏安全：紙頁快閃欄文互動刷新封頂、flash 不頻閃、換頁只硬切一次、reduced-motion 停用', () => {
+  // LIZI 第 5 批移植：原 lyricPaperRefresh 已刪；欄文由互動層
+  // --line-progress 逐段硬切，opacity 公式封頂 (.34+.18)×glow
   const columns = ruleBodies('.lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::before')
     .join('\n');
-  assert.ok(/animation:\s*lyricPaperRefresh calc\(16s \/ var\(--stage-motion,1\)\) ease-in-out infinite alternate/.test(columns),
-    '刷新週期 16s 除以強度 motionScale（calm 約 36 秒、chaotic 約 9.4 秒一來回）');
-  const period = i => 16 / LyricStyles.intensityParams(i).motionScale;
-  assert.ok(period('calm') > 35 && period('chaotic') > 9,
-    '刷新週期隨強度但最快仍逾 9 秒，不頻閃');
+  assert.ok(columns.includes('opacity: calc((.34 + var(--line-progress, 0) * .18) * var(--stage-glow, .75))'),
+    '欄文峰值亮度 0.52 × --stage-glow 封頂');
+  assert.ok(columns.includes('transition: transform 200ms steps(8, end)'),
+    '欄文逐段硬切刷新、無頻閃迴圈');
   const peak = i => 0.52 * LyricStyles.intensityParams(i).glow;
   assert.ok(peak('calm') < peak('normal') && peak('normal') < peak('chaotic') && peak('chaotic') <= 0.52,
-    '刷新峰值亮度隨強度且封頂 0.52');
+    '欄文峰值亮度隨強度且封頂 0.52');
+  // 原版 flash 不做頻閃：靜態暖暈 alpha .4 封頂
+  assert.ok(css.includes('rgba(255,252,240,.4)'), '紙頁 flash 靜態封頂 .4');
   // 換頁硬切只在換句進場一次（stage-enter 120ms），非迴圈
   assert.ok(ruleBodies('.lyric-stage[data-style="paper-flash"] .lyric-stage-current.stage-enter')
     .some(b => /animation-duration:\s*120ms/.test(b)), '換頁硬切 120ms 單次進場');
   assert.ok(css.includes('.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-current.stage-enter { animation: none !important; }'),
     'reduced-motion 紙頁快閃停用換頁硬切');
-  // 星軌/鏡潮光暈同樣慢呼吸峰值封頂
-  for (const [name, cap] of [['lyricStarTrailTurn', '.62'], ['lyricMirrorTide', '.6'], ['lyricHanabiHalo', '.52']]) {
+  // 鏡潮/煙花光暈同樣慢呼吸峰值封頂（星軌原創 keyframes 已隨第 5 批刪除）
+  for (const [name, cap] of [['lyricMirrorTide', '.6'], ['lyricHanabiHalo', '.52']]) {
     const km = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(km, `應有 @keyframes ${name}`);
     assert.ok(km[1].includes(`opacity: calc(${cap} * var(--stage-glow,.75))`),
@@ -214,11 +212,9 @@ test('第十六批渲染接線：六種拆字揭示（上限 240 沿用）', () 
 });
 
 test('第十六批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
+  // LIZI 第 5 批已刪高架/紙頁/路徑/星軌原創 keyframes，改驗移植 keyframes
   for (const name of ['lyricHanabiHalo', 'lyricHanabiSkyline', 'lyricHanabiSpark',
-    'lyricViaductDeck', 'lyricViaductPiers', 'lyricViaductSign',
-    'lyricPaperRefresh', 'lyricPaperStamp', 'lyricPaperHeadline',
-    'lyricPathSlide', 'lyricPathSlideAlt', 'lyricPathNode',
-    'lyricStarTrailTurn', 'lyricStarTrailFrame', 'lyricStarTrailStar',
+    'liziRustGlyph', 'liziMarkerWord', 'liziPathWord', 'liziStarLock',
     'lyricMirrorTide', 'lyricMirrorMoon', 'lyricMirrorBob']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
@@ -248,10 +244,10 @@ test('第十六批全螢幕與手機：布景略透、手機寬度收斂', () =>
   assert.ok(batch16Css.includes('@media (max-width: 767px)'), '第十六批應有手機收斂規則');
   assert.ok(batch16Css.includes('.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::after { height: 13%; }'),
     '煙花天際線手機收斂');
-  assert.ok(batch16Css.includes('.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before { top: 10%; height: 19%; }'),
-    '斷裂橋面手機收斂');
-  assert.ok(batch16Css.includes('.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::after { left: 4%; right: 4%; top: 7%; bottom: 7%; }'),
-    '取景框手機收斂');
+  assert.ok(batch16Css.includes('.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before { top: 34%; height: 26%; }'),
+    '斷裂橋面手機收斂（LIZI 第 5 批移植層）');
+  assert.ok(batch16Css.includes('.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::after { width: 56vmin; height: 56vmin; margin: -28vmin 0 0 -28vmin; }'),
+    '鎖定環手機收斂（LIZI 第 5 批移植層）');
   assert.ok(batch16Css.includes('.lyric-stage[data-style="mirror-tide"] .lyric-stage-current { margin-bottom: clamp(18px, 4.5vh, 40px); }'),
     '鏡潮倒影間距手機收斂');
 });

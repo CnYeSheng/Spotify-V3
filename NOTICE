@@ -463,3 +463,49 @@ LIZI stage forms, port batch 4 of 8 (community modules first)
   per section in public/styles.css "LIZI port layer batch 4").
   The previous original stage blocks, previews and dedicated
   keyframes for the 6 ported styles were deleted, not overlaid.
+
+LIZI stage forms, port batch 5 of 8 (community modules first)
+  Community source (preferred): https://github.com/furry-maimai-fork/lizi-mods
+  (checked at commit 6d6768c; read as text only, its code was not
+  executed). Each module below carries an AGPL-3.0 LICENSE file and
+  an SPDX AGPL-3.0-or-later header, Copyright (C) 2026
+  furry-maimai-fork; its stage.mjs embeds the original LIZI stage
+  HTML and client.mjs defaults are opacity 1 / accentColor #96a5ff.
+  All 8 upstream stage files in this batch are 0 bytes at
+  woshi32s/liziair commit 66f66c0 (license basis as batch 1:
+  README explicitly declares AGPL-3.0; contradictions noted: NO
+  LICENSE file, package.json declares "MIT", non-commercial
+  disclaimer), so the community modules are the source where they
+  exist.
+  - doomsday-viaduct (末日高架): LIZI 621 末日高架, module
+    lizi-621-overpass (screen-blend over host background).
+    Upstream 621-apocalyptic-sunset-overpass.html is 0 bytes.
+  - paper-flash (紙頁快閃): LIZI 628 纸页快闪, module
+    lizi-628-paperflash (screen-blend; community optimized
+    Canvas 2D version, no Three.js). The original flash overlay
+    is NOT reproduced as flashing (photosensitivity cap); only a
+    static warm glow remains. Upstream 628-paper-flash.html is
+    0 bytes.
+  - motion-path (運動路徑): LIZI 629 运动路径, module
+    lizi-629-motionpath (screen-blend). Upstream
+    629-motion-path.html is 0 bytes.
+  - star-trail-tracking (星軌跟拍): LIZI 631 星轨跟拍, module
+    lizi-631-startrack (screen-blend). Upstream
+    631-stellar-tracking.html is 0 bytes.
+  Skipped, original implementation kept (empty stage file and no
+  community module): mirror-tide (鏡潮, LIZI 660 镜潮,
+  public/stages/660-mirage.html), abyss-specimen (深淵標本,
+  LIZI 664 深渊标本, public/stages/664-deep-specimen.html),
+  color-newspaper (彩色刊報, LIZI 665 彩色刊报,
+  public/stages/665-color-gazette.html) and perler-workshop
+  (拼豆工坊, LIZI 666 拼豆工坊,
+  public/stages/666-perler-beads.html) — all 0 bytes at 66f66c0,
+  nothing to port, not fabricated.
+  The embedded Three.js library in the 621/629/631 stage files is
+  NOT included; rendering logic, layout, palettes, animation and
+  defaults are reproduced with native CSS equivalents (3D voxel /
+  camera-flight / starfield scenes approximated in composition,
+  noted per section in public/styles.css "LIZI port layer
+  batch 5"). The previous original stage blocks, previews and
+  dedicated keyframes for the 4 ported styles were deleted, not
+  overlaid.
