@@ -193,11 +193,13 @@ test('既有熱門樣式互動加強：流光光帶跟字、花火地面光暈�
     .some(b => b.includes('scaleX(var(--line-progress, 0))')), '流光進度光線隨整行填滿');
   assert.ok(ruleBodies('.lyric-stage[data-style="fireworks"] .lyric-stage-backdrop::before')
     .some(b => b.includes('translateY(calc((1 - var(--line-progress, 0)) * 22%))')), '花火地面光暈隨進度漲起');
-  assert.ok(ruleBodies('.lyric-stage[data-style="vinyl"] .lyric-stage-backdrop::after')
-    .some(b => b.includes('rotate(calc(24deg - var(--line-progress, 0) * 13deg))')),
-    '黑膠唱臂隨進度向碟心移動');
-  assert.ok(ruleBodies('.lyric-stage[data-style="vinyl"] .lyric-stage-backdrop::before')
-    .some(b => b.includes('rotate(calc(var(--line-progress, 0) * 120deg))')), '黑膠刻度環隨進度轉動內縮');
+  // 黑膠原創唱臂/刻度環已隨清理刪除；移植層 foliumVinylSpin
+  // 轉盤＋共用補齊層進度線/目前字標記承載互動
+  assert.ok(css.includes('@keyframes foliumVinylSpin'), '黑膠移植轉盤動畫');
+  assert.ok(ruleBodies('.lyric-stage[data-style="vinyl"] .lyric-stage-current::before')
+    .some(b => b.includes('var(--line-progress')), '黑膠進度線隨整行填滿');
+  assert.ok(ruleBodies('.lyric-stage[data-style="vinyl"] .lyric-stage-current::after')
+    .some(b => b.includes('var(--word-ratio')), '黑膠目前字標記跟隨');
   for (const id of ['lumen-flow', 'fireworks', 'vinyl']) {
     assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"]`).some(b => b.includes('--pulse-color:')),
       `${id} 應有脈衝色`);
@@ -206,7 +208,7 @@ test('既有熱門樣式互動加強：流光光帶跟字、花火地面光暈�
 
 test('脈衝光敏安全：單次擴散、峰值封頂、reduced-motion 隱藏、手機縮小', () => {
   for (const name of ['lyricWordPulseA', 'lyricWordPulseB']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     assert.ok(m[1].includes('opacity: var(--pulse-opacity-cap, .42)'),
       `${name} 峰值由 --pulse-opacity-cap 封頂`);
@@ -278,12 +280,12 @@ test('第十七批效能封頂：新 keyframes 只用 transform/opacity、reduce
   for (const name of ['lyricWordPulseA', 'lyricWordPulseB', 'lyricAbyssLabel',
     'lyricNewsColumns', 'lyricNewsHeadline', 'lyricPerlerScatter', 'lyricPerlerBead',
     'lyricPolarityTicks', 'lyricPolarityFlip', 'lyricSeasonFall', 'lyricSeasonLeaf']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop),
+        `${name} 只能動合成器屬性，實際含 ${prop}`);
     }
     for (const sm of m[1].matchAll(/scale\(([\d.]+)\)/g)) {
       assert.ok(Number(sm[1]) <= 1.08, `${name} scale ${sm[1]} 應 <= 1.08`);

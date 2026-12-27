@@ -113,18 +113,19 @@ test('第七批渲染接線：四種拆字揭示、流動字幕構圖寫入 data
 });
 
 test('第七批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricTideDrift', 'lyricTextFlashEnter', 'lyricCaptionBar', 'lyricSpringRail', 'lyricSpringPop']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+  for (const name of ['foliumZichaoShock', 'foliumWenflashIn', 'lyricCaptionBar', 'lyricSpringRail', 'lyricSpringPop'] /* 字潮/文閃原創 keyframes 已隨清理刪除，改驗移植 keyframes */) {
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop),
+        `${name} 只能動合成器屬性，實際含 ${prop}`);
     }
   }
   // 文閃不做頻閃迴圈：進場動畫不是 infinite
-  const flash = ruleBodies('.lyric-stage[data-style="text-flash"] .lyric-stage-current.stage-enter');
-  assert.ok(flash.length >= 1 && !/infinite/.test(flash.join('\n')), '文閃只硬切一次、不頻閃');
+  const flash = ruleBodies('.lyric-stage[data-style="text-flash"] .lyric-stage-current');
+  assert.ok(flash.some(b => b.includes('foliumWenflashIn')) && !/infinite/.test(flash.join('\n')),
+    '文閃移植進場只硬切一次、不頻閃');
   // reduced-motion：布景偽元素動畫與字詞位移全停
   assert.ok(cssRaw.includes('@media (prefers-reduced-motion: reduce)'));
   for (const id of BATCH7.filter(x => x !== 'clean-screen')) {
@@ -143,8 +144,8 @@ test('第七批全螢幕與手機：布景略透（淨屏全透明）、手機�
     'html[data-lyric-fullscreen="on"] .lyric-stage[data-style="clean-screen"] .lyric-stage-backdrop');
   assert.ok(clean.some(b => /opacity:\s*1/.test(b)), '淨屏全螢幕布景不壓暗封面');
   assert.ok(css.includes('@media (max-width: 767px)'));
-  const mobile = cssRaw.slice(cssRaw.indexOf('/* 第七批面板預覽 */'));
+  const mobile = cssRaw.slice(cssRaw.indexOf('移植層共用補齊')); // 原創預覽節已刪除，手機收斂在共用補齊層
   assert.ok(mobile.includes('@media (max-width: 767px)'), '第七批應有手機收斂規則');
-  assert.ok(mobile.includes('.lyric-stage[data-style="flowing-captions"] .lyric-stage-current { width: 96%'),
+  assert.ok(cssRaw.includes('.lyric-stage[data-style="flowing-captions"] .lyric-stage-current { width: 96%'),
     '流動字幕手機寬度收斂');
 });

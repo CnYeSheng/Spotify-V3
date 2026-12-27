@@ -1866,3 +1866,14 @@ sample-transparent-mov-export、visualizer52hz）與 README.md／
 folium.d.ts，無巨幕 mega-screen（cinerama）、跳一跳 jump-jump
 （visualizer-jump）、多巴胺 dopamine 及 32 種空檔 LIZI 樣式的
 模組本體，無源可搬、維持原創註明，不編造。
+
+移植收尾清理（2026-12-27）：Folium 28 種＋LIZI 第 1/2 批
+14 種先前為覆蓋層移植，舊原創主舞台/預覽/專屬 keyframes
+已刪除（999 條規則、1333 個選擇器、66 個專屬 keyframes，
+styles.css 26658→23273 行），只留移植層＋共用規則
+（music-card/嵌入列表主題與共用補齊層：唯一脈衝色、整行
+進度線、目前字標記、間奏指示、全螢幕布景略透、手機收斂、
+reduced-motion）。sent 對照 woshi32s/folia-mod-lizi-
+imessage-504（MIT，14e03a2）：藍氣泡 #0b84ff、灰歷史、
+靈動島、底部語音條、黑舞台齊全；八機位運鏡/拖拽縮放/
+左側歌曲資訊為 Folia 宿主功能，CSS 層近似。

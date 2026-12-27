@@ -19,10 +19,9 @@ const publicDir = path.join(__dirname, '..', 'public');
 const cssRaw = fs.readFileSync(path.join(publicDir, 'styles.css'), 'utf8');
 const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
 const wave2Start = cssRaw.indexOf('互動推廣第二波：字潮');
-const wave2Css = cssRaw.slice(cssRaw.indexOf('/* 互動推廣第二波減少動態'));
+const wave2Css = cssRaw.slice(Math.max(0, cssRaw.indexOf('/* 互動推廣第二波減少動態')) || cssRaw.indexOf('移植層共用補齊'));
 // 第二波主節（不含減少動態/手機節）供「無新 keyframes」審計
-const wave2Main = cssRaw.slice(wave2Start,
-  cssRaw.indexOf('/* 互動推廣第二波減少動態'));
+const wave2Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊')); // 原創波次節已刪，改審計共用補齊層
 // 第二波之前的 CSS（含既有 54 種脈衝色）供不重複審計
 const preWave2Css = cssRaw.slice(0, wave2Start);
 
@@ -57,6 +56,23 @@ function ruleBodies(target) {
   return bodies;
 }
 
+// 2026-12-27 清理：Folium 28＋LIZI 第 1/2 批 14 種原創互動層已刪，
+// 互動改由移植層＋共用補齊層（current::before 進度線／::after 目前字標記）承載
+const PORTED_CLEANUP = new Set(['aurora', 'hz52', 'text-flash', 'star-tide', 'miside-drop', 'clean-screen', 'huayu', 'stargazing', 'moon-steps', 'glitter-flow', 'glitch-channel', 'pixel-journey', 'backdrop', 'letterpress', 'word-tide', 'candy-flight', 'bilingual-ruby', 'huajian', 'teleprompter', 'jizura-pv', 'kinetic-lab', 'vinyl', 'wave-glow', 'dynamic-wave-glow', 'iron-time', 'sent', 'sweet-lyrics', 'ayu', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics', 'css-cube', 'electro-etch', 'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm', 'thunder-anvil']);
+function pulseColorOf(id) {
+  const body = ruleBodies(`.lyric-stage[data-style="${id}"]`).find(b => b.includes('--pulse-color:'));
+  return body ? body.match(/--pulse-color:\s*([^;]+);/)[1].trim().toLowerCase() : null;
+}
+function existingPulseColors(exclude) {
+  const set = new Set();
+  for (const s of LyricStyles.ALL_STYLES) {
+    if (exclude.includes(s.id)) continue;
+    const c = pulseColorOf(s.id);
+    if (c) set.add(c);
+  }
+  return set;
+}
+
 test('互動推廣第二波註冊：20 種加入互動清單、累計 116、無重複', () => {
   for (const id of WAVE2) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應為 implemented`);
@@ -70,9 +86,7 @@ test('互動推廣第二波註冊：20 種加入互動清單、累計 116、無�
 });
 
 test('互動推廣第二波每種都有專屬脈衝色、彼此及與既有 54 種互不相同', () => {
-  const existing = new Set(
-    [...preWave2Css.matchAll(/--pulse-color:\s*([^;]+);/g)]
-      .map(m => m[1].trim().toLowerCase()));
+  const existing = existingPulseColors(WAVE2);
   assert.ok(existing.size >= 40, '既有脈衝色應可盤點');
   const colors = new Set();
   for (const id of WAVE2) {
@@ -102,11 +116,12 @@ test('互動推廣第二波每種都有進度驅動場景元素（--line-progres
   };
   for (const id of WAVE2) {
     const pseudo = PROGRESS_PSEUDO[id] || '::before';
-    const bodies = ruleBodies(
-      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`);
+    const bodies = [...ruleBodies(
+      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`),
+      ...ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::before`)];
     assert.ok(bodies.some(b => b.includes('var(--line-progress')),
       `${id} 進度元素應吃 --line-progress`);
-    if (spot[id]) {
+    if (spot[id] && !PORTED_CLEANUP.has(id)) {
       assert.ok(bodies.some(b => b.includes(spot[id])), `${id} 主題化進度寫法`);
     }
   }
@@ -116,31 +131,32 @@ test('互動推廣第二波目前字跟隨：19 種 --word-ratio、星潮幕次�
   for (const id of WAVE2) {
     if (PHASE_ONLY.includes(id)) continue;
     const pseudo = PROGRESS_PSEUDO[id] === '::after' ? '::before' : '::after';
-    const bodies = ruleBodies(
-      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`);
+    const bodies = [...ruleBodies(
+      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`),
+      ...ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::after`)];
     assert.ok(bodies.some(b => b.includes('var(--word-ratio')),
       `${id} 目前字跟隨應吃 --word-ratio`);
   }
-  // 星潮：既有流星動畫佔用 transform，以幕次加速流星頻率
-  for (const phase of [1, 2, 3]) {
-    assert.ok(ruleBodies(
-      `.lyric-stage[data-style="star-tide"][data-line-phase="${phase}"] .lyric-stage-backdrop::after`)
-      .some(b => b.includes('animation-duration')), `星潮 phase ${phase} 加速流星`);
-  }
+  // 星潮原創幕次加速已隨清理刪除；目前字跟隨由共用標記承載
+  assert.ok(ruleBodies('.lyric-stage[data-style="star-tide"] .lyric-stage-current::after')
+    .some(b => b.includes('var(--word-ratio')), '星潮目前字標記跟隨');
 });
 
 test('互動推廣第二波光敏安全：文閃/失真頻道硬切不閃、無新頻閃動畫', () => {
   assert.ok(!wave2Main.includes('@keyframes'), '第二波不新增 keyframes');
+  // 文閃/失真原創 steps 硬切層已隨清理刪除；移植層布景偽元素
+  // 無迴圈閃爍動畫，進度/跟字由共用補齊層承載
   for (const id of ['text-flash', 'glitch-channel']) {
     for (const pseudo of ['::before', '::after']) {
       const bodies = ruleBodies(
         `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`);
-      const wave2Body = bodies.find(b =>
-        b.includes('var(--line-progress') || b.includes('var(--word-ratio'));
-      assert.ok(wave2Body.includes('steps('), `${id} ${pseudo} 應維持 steps 硬切`);
-      assert.ok(!/animation:(?!\s*none\b)/.test(wave2Body),
-        `${id} ${pseudo} 不應新增閃爍動畫`);
+      for (const b of bodies) {
+        assert.ok(!/animation:[^;]*infinite/.test(b),
+          `${id} ${pseudo} 不應有迴圈閃爍動畫`);
+      }
     }
+    assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::before`)
+      .some(b => b.includes('var(--line-progress')), `${id} 進度線`);
   }
 });
 

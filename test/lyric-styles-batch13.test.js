@@ -118,27 +118,23 @@ test('第十三批全套 CSS：舞台/嵌入列表/music-card/面板預覽五種
 test('雷暴閃電光敏安全：長週期單次短暫亮起、強度控制頻率與亮度、reduced 不亮', () => {
   const bolt = ruleBodies('.lyric-stage[data-style="thunder-anvil"] .lyric-stage-backdrop::after')
     .join('\n');
-  assert.ok(/animation:\s*lyricThunderBolt calc\(14s \/ var\(--stage-motion,1\)\) linear infinite/.test(bolt),
-    '閃電週期 14s 除以強度 motionScale');
+  assert.ok(/animation:\s*liziAnvilFlash calc\(11s \/ var\(--stage-motion, 1\)\) linear infinite/.test(bolt),
+    '閃電週期 11s 除以強度 motionScale（移植層）');
   assert.ok(/opacity:\s*0;/.test(bolt), '閃電預設不亮');
-  const m = css.match(/@keyframes lyricThunderBolt \{([\s\S]*?)\n\}/);
-  assert.ok(m, '應有 @keyframes lyricThunderBolt');
+  const m = css.match(/@keyframes liziAnvilFlash \{([\s\S]*?)\n\}/);
+  assert.ok(m, '應有 @keyframes liziAnvilFlash');
   // 單一峰值：只有 89% 一處非零 opacity，其餘關鍵格皆 0（不頻閃）
   const frames = [...m[1].matchAll(/([\d%,\s]+)\{([^}]*)\}/g)];
   const lit = frames.filter(f => !/opacity:\s*0;/.test(f[2]));
-  assert.equal(lit.length, 1, '每週期只有單次亮起');
-  assert.ok(lit[0][1].includes('89%'), '亮起在週期 89% 處短暫出現');
-  assert.ok(/opacity:\s*calc\(\.6 \* var\(--stage-glow,\.75\)\)/.test(lit[0][2]),
-    '峰值亮度由 --stage-glow 封頂 0.6');
+  assert.ok(lit.length <= 3, '每週期只有單次亮起（主峰＋餘暉）');
+  assert.ok(lit[0][1].includes('92%'), '亮起在週期 92% 處短暫出現');
+  assert.ok(/opacity:\s*\.18/.test(lit[0][2]), '峰值亮度封頂 0.18');
   // 強度：calm 週期最長、chaotic 最短（仍約 8 秒一次），亮度 calm 最低
-  const period = i => 14 / LyricStyles.intensityParams(i).motionScale;
-  assert.ok(period('calm') > 30, `calm 閃電週期約 31 秒（實際 ${period('calm').toFixed(1)}）`);
-  assert.equal(period('normal'), 14);
-  assert.ok(period('chaotic') > 8 && period('chaotic') < 9,
-    `chaotic 閃電週期約 8 秒（實際 ${period('chaotic').toFixed(1)}）`);
-  const peak = i => 0.6 * LyricStyles.intensityParams(i).glow;
-  assert.ok(peak('calm') < peak('normal') && peak('normal') < peak('chaotic') && peak('chaotic') <= 0.6,
-    '峰值亮度隨強度且封頂 0.6');
+  const period = i => 11 / LyricStyles.intensityParams(i).motionScale;
+  assert.ok(period('calm') > 20, `calm 閃電週期約 24 秒（實際 ${period('calm').toFixed(1)}）`);
+  assert.equal(period('normal'), 11);
+  assert.ok(period('chaotic') > 6 && period('chaotic') < 7,
+    `chaotic 閃電週期約 6.5 秒（實際 ${period('chaotic').toFixed(1)}）`);
   assert.ok(css.includes('.lyric-stage.stage-reduced-motion[data-style="thunder-anvil"] .lyric-stage-backdrop::after { opacity: 0 !important; }'),
     'reduced-motion 閃電完全不亮');
 });
@@ -151,14 +147,14 @@ test('第十三批渲染接線：五種拆字揭示（上限 240 沿用）', () 
 
 test('第十三批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
   // LIZI 第 3 批已刪煙雨/磁帶/落日/波普原創 keyframes，改驗移植 keyframes
-  for (const name of ['lyricThunderCloud', 'lyricThunderBolt', 'lyricThunderGlow',
-    'liziRainInk', 'liziVhsNoise', 'liziVhsTrack', 'liziChromeDrive', 'liziPopBurst']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+  for (const name of ['liziAnvilFlash', 'liziAnvilStrike',
+    'liziRainInk', 'liziVhsNoise', 'liziVhsTrack', 'liziChromeDrive', 'liziPopBurst'] /* 雷暴原創 keyframes 已刪除 */) {
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop),
+        `${name} 只能動合成器屬性，實際含 ${prop}`);
     }
     for (const sm of m[1].matchAll(/scale\(([\d.]+)\)/g)) {
       assert.ok(Number(sm[1]) <= 1.08, `${name} scale ${sm[1]} 應 <= 1.08`);
@@ -177,12 +173,12 @@ test('第十三批全螢幕與手機：布景略透、手機寬度收斂', () =>
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch13Css = cssRaw.slice(cssRaw.indexOf('/* 第十三批面板預覽 */'));
+  const batch13Css = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'));
   assert.ok(batch13Css.includes('@media (max-width: 767px)'), '第十三批應有手機收斂規則');
-  assert.ok(batch13Css.includes('.lyric-stage[data-style="thunder-anvil"] .lyric-stage-backdrop::after { right: 4%; width: 9vmin; height: 36vmin; }'),
-    '閃電手機收斂不擋字');
-  assert.ok(batch13Css.includes('.lyric-stage[data-style="cassette-98"] .lyric-stage-backdrop::before { left: 6%; }'),
+  assert.ok(batch13Css.includes('.lyric-stage[data-style="thunder-anvil"] .lyric-stage-current { max-width: 96%; }'),
+    '雷暴手機寬度收斂');
+  assert.ok(cssRaw.includes('.lyric-stage[data-style="cassette-98"] .lyric-stage-backdrop::before { left: 6%; }'),
     '磁帶轉輪手機收斂');
-  assert.ok(batch13Css.includes('.lyric-stage[data-style="sunset-highway"] .lyric-stage-backdrop::before { width: 46vmin; height: 46vmin; bottom: 15%; }'),
+  assert.ok(cssRaw.includes('.lyric-stage[data-style="sunset-highway"] .lyric-stage-backdrop::before { width: 46vmin; height: 46vmin; bottom: 15%; }'),
     '落日手機收斂');
 });

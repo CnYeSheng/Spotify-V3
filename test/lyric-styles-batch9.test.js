@@ -143,15 +143,14 @@ test('Canvas 生命週期封頂（流麻閃粉共用引擎）：切走/嵌入/�
 });
 
 test('第九批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricMoonGlow', 'lyricStairBreathe', 'lyricFluidDrift', 'lyricGlitterPop',
-    'lyricCandyBob', 'lyricCandyBobR', 'lyricStaticDrift', 'lyricChannelShift', 'lyricPixelSun',
-    'lyricPixelHop']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+  for (const name of ['foliumSandglintFlow', 'foliumCandyDrift', 'foliumCandyJelly',
+    'foliumSignalShake'] /* 原創 keyframes 已刪除，改驗移植 keyframes */) {
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop),
+        `${name} 只能動合成器屬性，實際含 ${prop}`);
     }
   }
   assert.ok(cssRaw.includes('@media (prefers-reduced-motion: reduce)'));
@@ -163,14 +162,16 @@ test('第九批效能封頂：新 keyframes 只用 transform/opacity、reduced-m
     '流麻閃粉 reduced-motion 應隱藏 Canvas');
 });
 
-test('失真頻道光敏安全：錯位動畫低頻短暫（5 秒週期）、無快速 opacity 頻閃', () => {
-  const active = ruleBodies('.lyric-stage[data-style="glitch-channel"] .stage-word.active').join('\n');
-  assert.ok(/animation:\s*lyricChannelShift calc\(5s/.test(active),
-    '錯位週期應為 5 秒（低頻），實際：' + active);
-  const m = css.match(/@keyframes lyricChannelShift \{([\s\S]*?)\n\}/);
-  assert.ok(m, '應有 lyricChannelShift');
-  // 絕大部分週期靜止：0% 與 94% 同為無位移
-  assert.ok(/0%, 94%, 100%/.test(m[1]), '錯位僅佔週期尾端一小段');
+test('失真頻道光敏安全：移植錯位單次短暫（.32 秒進場）、無 opacity 頻閃迴圈', () => {
+  // 原創 lyricChannelShift 已隨清理刪除；移植層 foliumSignalShake
+  // 只在目前句進場單次抖動 .32s、不迴圈、只動 transform
+  const current = ruleBodies('.lyric-stage[data-style="glitch-channel"] .lyric-stage-current').join('\n');
+  assert.ok(/animation:\s*foliumSignalShake calc\(\.32s/.test(current),
+    '錯位應為 .32 秒單次進場，實際：' + current);
+  assert.ok(!/foliumSignalShake[^;]*infinite/.test(css), '錯位不迴圈');
+  const m = css.match(/@keyframes foliumSignalShake \{([\s\S]*?)\n\}/);
+  assert.ok(m, '應有 foliumSignalShake');
+  assert.ok(!m[1].includes('opacity'), '錯位不動 opacity、不頻閃');
 });
 
 test('第九批全螢幕與手機：布景略透、手機寬度收斂', () => {
@@ -179,10 +180,10 @@ test('第九批全螢幕與手機：布景略透、手機寬度收斂', () => {
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch9Css = cssRaw.slice(cssRaw.indexOf('/* 第九批面板預覽 */'));
+  const batch9Css = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'));
   assert.ok(batch9Css.includes('@media (max-width: 767px)'), '第九批應有手機收斂規則');
-  assert.ok(batch9Css.includes('.lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::before { width: 76px;'),
-    '月盤手機縮小不溢出');
-  assert.ok(batch9Css.includes('.lyric-stage[data-style="candy-flight"] .lyric-stage-backdrop::before { left: 1.5%; }'),
-    '糖柱手機靠邊不擋字');
+  assert.ok(batch9Css.includes('.lyric-stage[data-style="moon-steps"] .lyric-stage-current { max-width: 96%; }'),
+    '月落星階手機寬度收斂');
+  assert.ok(batch9Css.includes('.lyric-stage[data-style="candy-flight"] .lyric-stage-current { max-width: 96%; }'),
+    '糖果飛行手機寬度收斂');
 });

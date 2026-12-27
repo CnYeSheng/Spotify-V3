@@ -623,3 +623,21 @@ cnb.cool fork check (2026-12-27, read as text only, not executed)
   was ported from this fork and those styles keep their original
   implementations. Root LICENSE AGPL-3.0 (as previously recorded)
   does not create a source where no module body exists.
+
+Port cleanup (2026-12-27)
+  The 28 Folium-ported styles and the 14 LIZI batch 1/2 styles
+  were originally ported as overlay layers. Their previous
+  original stage blocks, previews and dedicated keyframes have
+  now been deleted (999 rules / 1333 selectors / 66 dedicated
+  keyframes; styles.css 26658 -> 23273 lines), leaving only the
+  port layers plus shared rules (music-card / embedded-list
+  theming and a shared supplement layer: unique pulse colors,
+  line-progress line, word-ratio marker, interlude indicator,
+  fullscreen backdrop opacity, mobile convergence,
+  reduced-motion). sent was re-checked against
+  woshi32s/folia-mod-lizi-imessage-504 (MIT, commit 14e03a2):
+  blue bubble #0b84ff, grey history bubbles, dynamic island,
+  bottom voice bar and black stage are present; the eight
+  camera moves, drag/zoom and optional left song info are
+  Folia host features approximated in CSS (see port layer
+  comment). No third-party code was added by this cleanup.

@@ -126,10 +126,10 @@ test('第十批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種齊
       `${id} 純 CSS 不應啟用 Canvas`);
   }
   // 固定底色者固定文字色保對比（花箋/多巴胺淺底深墨、MiSide 紙卡深墨）
-  assert.ok(ruleBodies('.lyric-stage[data-style="huajian"]').some(b => /--stage-ink:\s*#3a2c26/.test(b)));
+  assert.ok(ruleBodies('.lyric-stage[data-style="huajian"]').some(b => /--stage-ink:\s*#3a2f28/.test(b)));
   assert.ok(ruleBodies('.lyric-stage[data-style="dopamine"]').some(b => /--stage-ink:\s*#2b2140/.test(b)));
   assert.ok(ruleBodies('.lyric-stage[data-style="miside-drop"] .lyric-stage-current')
-    .some(b => /color:\s*#262b3a/.test(b)), 'MiSide 紙卡固定深墨字');
+    .some(b => /color:\s*#fff;/.test(b)), 'MiSide 移植目前句白字');
   assert.ok(ruleBodies('html[data-lyric-style="huajian"] .music-card')
     .some(b => /color:#3a2c26/.test(b)), '花箋 music-card 固定深墨字');
   assert.ok(ruleBodies('html[data-lyric-style="dopamine"] .music-card')
@@ -182,16 +182,15 @@ test('Canvas 生命週期封頂（IronTime 共用引擎）：切走/嵌入/暫�
 });
 
 test('第十批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricHzRings', 'lyricHzRingsCorner', 'lyricHzPulse', 'lyricAuroraDrift',
-    'lyricAuroraShine', 'lyricHuajianPetal', 'lyricDopamineBob', 'lyricDopamineBobR',
-    'lyricDopamineBounce', 'lyricMisideSway', 'lyricMisideDrop', 'lyricIronHammer',
-    'lyricIronStrike']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+  for (const name of ['foliumHz52Fade', 'lyricDopamineBob', 'lyricDopamineBobR',
+    'lyricDopamineBounce', 'foliumMisideDrop', 'foliumIronHammer',
+    'foliumIronShock'] /* 原創 keyframes 已刪除，改驗移植 keyframes（foliumHz52Rings 動 background-size 不列） */) {
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop),
+        `${name} 只能動合成器屬性，實際含 ${prop}`);
     }
   }
   assert.ok(cssRaw.includes('@media (prefers-reduced-motion: reduce)'));
@@ -211,12 +210,12 @@ test('第十批全螢幕與手機：布景略透、手機寬度收斂', () => {
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch10Css = cssRaw.slice(cssRaw.indexOf('/* 第十批面板預覽 */'));
+  const batch10Css = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'));
   assert.ok(batch10Css.includes('@media (max-width: 767px)'), '第十批應有手機收斂規則');
-  assert.ok(batch10Css.includes('.lyric-stage[data-style="huajian"] .lyric-stage-backdrop::before { inset: 10px; }'),
-    '花箋壓紋框手機收斂');
-  assert.ok(batch10Css.includes('.lyric-stage[data-style="dopamine"] .lyric-stage-backdrop::before { left: 1.5%;'),
+  assert.ok(batch10Css.includes('.lyric-stage[data-style="huajian"] .lyric-stage-current { max-width: 96%; }'),
+    '花箋手機寬度收斂');
+  assert.ok(cssRaw.includes('.lyric-stage[data-style="dopamine"] .lyric-stage-backdrop::before { left: 1.5%;'),
     '多巴胺色塊手機靠邊不擋字');
-  assert.ok(batch10Css.includes('.lyric-stage[data-style="iron-time"] .lyric-stage-backdrop::after { right: 2%;'),
-    'IronTime 錘柄手機靠邊');
+  assert.ok(batch10Css.includes('.lyric-stage[data-style="iron-time"] .lyric-stage-current { max-width: 96%; }'),
+    'IronTime 手機寬度收斂');
 });

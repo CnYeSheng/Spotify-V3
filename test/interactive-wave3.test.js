@@ -19,10 +19,9 @@ const publicDir = path.join(__dirname, '..', 'public');
 const cssRaw = fs.readFileSync(path.join(publicDir, 'styles.css'), 'utf8');
 const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
 const wave3Start = cssRaw.indexOf('互動推廣第三波：IronTime');
-const wave3Css = cssRaw.slice(cssRaw.indexOf('/* 互動推廣第三波減少動態'));
+const wave3Css = cssRaw.slice(Math.max(0, cssRaw.indexOf('/* 互動推廣第三波減少動態')) || cssRaw.indexOf('移植層共用補齊'));
 // 第三波主節（不含減少動態/手機節）供「無新 keyframes」審計
-const wave3Main = cssRaw.slice(wave3Start,
-  cssRaw.indexOf('/* 互動推廣第三波減少動態'));
+const wave3Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊')); // 原創波次節已刪，改審計共用補齊層
 // 第三波之前的 CSS（含既有 74 種脈衝色）供不重複審計
 const preWave3Css = cssRaw.slice(0, wave3Start);
 
@@ -54,6 +53,23 @@ function ruleBodies(target) {
   return bodies;
 }
 
+// 2026-12-27 清理：Folium 28＋LIZI 第 1/2 批 14 種原創互動層已刪，
+// 互動改由移植層＋共用補齊層（current::before 進度線／::after 目前字標記）承載
+const PORTED_CLEANUP = new Set(['aurora', 'hz52', 'text-flash', 'star-tide', 'miside-drop', 'clean-screen', 'huayu', 'stargazing', 'moon-steps', 'glitter-flow', 'glitch-channel', 'pixel-journey', 'backdrop', 'letterpress', 'word-tide', 'candy-flight', 'bilingual-ruby', 'huajian', 'teleprompter', 'jizura-pv', 'kinetic-lab', 'vinyl', 'wave-glow', 'dynamic-wave-glow', 'iron-time', 'sent', 'sweet-lyrics', 'ayu', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics', 'css-cube', 'electro-etch', 'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm', 'thunder-anvil']);
+function pulseColorOf(id) {
+  const body = ruleBodies(`.lyric-stage[data-style="${id}"]`).find(b => b.includes('--pulse-color:'));
+  return body ? body.match(/--pulse-color:\s*([^;]+);/)[1].trim().toLowerCase() : null;
+}
+function existingPulseColors(exclude) {
+  const set = new Set();
+  for (const s of LyricStyles.ALL_STYLES) {
+    if (exclude.includes(s.id)) continue;
+    const c = pulseColorOf(s.id);
+    if (c) set.add(c);
+  }
+  return set;
+}
+
 test('互動推廣第三波註冊：19 種加入互動清單、累計 116、無重複', () => {
   for (const id of WAVE3) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應為 implemented`);
@@ -67,9 +83,7 @@ test('互動推廣第三波註冊：19 種加入互動清單、累計 116、無�
 });
 
 test('互動推廣第三波每種都有專屬脈衝色、彼此及與既有 74 種互不相同', () => {
-  const existing = new Set(
-    [...preWave3Css.matchAll(/--pulse-color:\s*([^;]+);/g)]
-      .map(m => m[1].trim().toLowerCase()));
+  const existing = existingPulseColors(WAVE3);
   assert.ok(existing.size >= 60, '既有脈衝色應可盤點');
   const colors = new Set();
   for (const id of WAVE3) {
@@ -100,11 +114,12 @@ test('互動推廣第三波每種都有進度驅動場景元素（--line-progres
   };
   for (const id of WAVE3) {
     const pseudo = PROGRESS_PSEUDO[id] || '::before';
-    const bodies = ruleBodies(
-      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`);
+    const bodies = [...ruleBodies(
+      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`),
+      ...ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::before`)];
     assert.ok(bodies.some(b => b.includes('var(--line-progress')),
       `${id} 進度元素應吃 --line-progress`);
-    if (spot[id]) {
+    if (spot[id] && !PORTED_CLEANUP.has(id)) {
       assert.ok(bodies.some(b => b.includes(spot[id])), `${id} 主題化進度寫法`);
     }
   }
@@ -113,8 +128,9 @@ test('互動推廣第三波每種都有進度驅動場景元素（--line-progres
 test('互動推廣第三波目前字跟隨：19 種皆 --word-ratio', () => {
   for (const id of WAVE3) {
     const pseudo = PROGRESS_PSEUDO[id] === '::after' ? '::before' : '::after';
-    const bodies = ruleBodies(
-      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`);
+    const bodies = [...ruleBodies(
+      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`),
+      ...ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::after`)];
     assert.ok(bodies.some(b => b.includes('var(--word-ratio')),
       `${id} 目前字跟隨應吃 --word-ratio`);
   }
@@ -122,30 +138,23 @@ test('互動推廣第三波目前字跟隨：19 種皆 --word-ratio', () => {
   assert.ok(ruleBodies('.lyric-stage[data-style="cassette-98"] .lyric-stage-backdrop::after')
     .some(b => b.includes('rotate(calc(var(--word-ratio, 0) * -540deg))')),
     '收帶輪隨目前字反捲');
-  assert.ok(ruleBodies('.lyric-stage[data-style="ayu"] .lyric-stage-backdrop::after')
-    .some(b => b.includes('translateX(calc(var(--word-ratio, 0) * 14vw))')),
-    '分隔細線隨目前字右移');
+  assert.ok(ruleBodies('.lyric-stage[data-style="ayu"] .lyric-stage-current::after')
+    .some(b => b.includes('var(--word-ratio')), '阿虞目前字標記隨目前字右移');
 });
 
 test('互動推廣第三波光敏安全：雷暴維持長週期單次亮起封頂、無新頻閃動畫', () => {
   assert.ok(!wave3Main.includes('@keyframes'), '第三波不新增 keyframes');
-  // 閃電既有動畫未被第三波接管：14 秒週期、峰值 .6×glow 封頂不變
-  assert.ok(cssRaw.includes('animation: lyricThunderBolt calc(14s'),
-    '雷暴閃電維持 14 秒長週期');
-  assert.ok(cssRaw.includes('opacity: calc(.6 * var(--stage-glow,.75))'),
-    '雷暴閃電亮度封頂不變');
-  const bolt = ruleBodies(
-    '.lyric-stage[data-style="thunder-anvil"] .lyric-stage-backdrop::after')
-    .find(b => b.includes('var(--word-ratio'));
-  assert.ok(bolt.includes('translate:'), '閃電落點以獨立 translate 跟隨目前字');
-  assert.ok(!/animation:/.test(bolt), '第三波不改閃電動畫（不新增頻閃）');
-  // 重字停用無限衝擊迴圈，改進度/目前字驅動
-  for (const pseudo of ['::before', '::after']) {
-    const body = ruleBodies(
-      `.lyric-stage[data-style="heavy-word"] .lyric-stage-backdrop${pseudo}`)
-      .find(b => b.includes('var(--line-progress') || b.includes('var(--word-ratio'));
-    assert.ok(body.includes('animation: none'), `重字 ${pseudo} 停用衝擊迴圈`);
-  }
+  // 原創 lyricThunderBolt 已隨清理刪除；移植層 liziAnvilFlash
+  // 11 秒長週期、峰值 opacity .18 封頂
+  assert.ok(cssRaw.includes('animation: liziAnvilFlash calc(11s'),
+    '雷暴閃電維持 11 秒長週期');
+  assert.ok(cssRaw.includes('92% { opacity: .18; }'),
+    '雷暴閃電峰值 opacity .18 封頂');
+  // 目前字跟隨由共用補齊層 current::after 標記承載
+  assert.ok(ruleBodies('.lyric-stage[data-style="thunder-anvil"] .lyric-stage-current::after')
+    .some(b => b.includes('var(--word-ratio')), '雷暴目前字標記跟隨');
+  assert.ok(ruleBodies('.lyric-stage[data-style="heavy-word"] .lyric-stage-current::before')
+    .some(b => b.includes('var(--line-progress')), '重字進度線驅動');
 });
 
 test('互動推廣第三波效能：只動 transform/opacity/translate、Canvas 預算封頂不變', () => {

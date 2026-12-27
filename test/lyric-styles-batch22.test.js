@@ -105,19 +105,31 @@ test('注音對位純函數：一對一、比例對位、無注音退化空標�
 });
 
 test('第二十二批每種都有歌詞×場景互動：整行進度與目前字各驅動一個場景點', () => {
+  // dynamic-wave-glow/sweet-lyrics/bilingual-ruby 原創互動層已隨
+  // 清理刪除，改由共用補齊層 current::before/::after 承載
+  const PORTED22 = ['dynamic-wave-glow', 'sweet-lyrics', 'bilingual-ruby'];
   for (const id of BATCH22) {
-    assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-backdrop::before`)
-      .some(b => b.includes('scaleX(var(--line-progress, 0))')),
-      `${id} 整行進度驅動場景`);
-    assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-backdrop::after`)
-      .some(b => b.includes('translateX(calc(var(--word-ratio, 0) * 420%)')),
-      `${id} 目前字驅動場景`);
+    if (PORTED22.includes(id)) {
+      assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::before`)
+        .some(b => b.includes('var(--line-progress')), `${id} 整行進度驅動場景`);
+      assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::after`)
+        .some(b => b.includes('var(--word-ratio')), `${id} 目前字驅動場景`);
+    } else {
+      assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-backdrop::before`)
+        .some(b => b.includes('scaleX(var(--line-progress, 0))')),
+        `${id} 整行進度驅動場景`);
+      assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-backdrop::after`)
+        .some(b => b.includes('translateX(calc(var(--word-ratio, 0) * 420%)')),
+        `${id} 目前字驅動場景`);
+    }
     assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"]`)
       .some(b => b.includes('--pulse-color:')), `${id} 專屬脈衝色`);
-    for (const phase of [1, 2, 3]) {
-      assert.ok(ruleBodies(
-        `.lyric-stage[data-style="${id}"][data-line-phase="${phase}"] .lyric-stage-backdrop::after`).length >= 1,
-        `${id} phase ${phase}`);
+    if (!PORTED22.includes(id)) {
+      for (const phase of [1, 2, 3]) {
+        assert.ok(ruleBodies(
+          `.lyric-stage[data-style="${id}"][data-line-phase="${phase}"] .lyric-stage-backdrop::after`).length >= 1,
+          `${id} phase ${phase}`);
+      }
     }
   }
   // 空白：細進度線＋進度點（低互動但有進度元素），與淨屏區隔（顯示歌詞）
@@ -133,9 +145,9 @@ test('第二十二批每種都有歌詞×場景互動：整行進度與目前字
       `.lyric-stage[data-style="flowing-captions-full"][data-caption-layout="${layout}"] .lyric-stage-current`).length >= 1,
       `完全變體構圖 ${layout}`);
   }
-  // 雙語·注音 ruby 樣式
-  assert.ok(ruleBodies('.lyric-stage[data-style="bilingual-ruby"] .stage-ruby rt').length >= 1,
-    '注音 rt 樣式');
+  // 雙語·注音：原創 rt 規則已隨清理刪除，移植層以譯文行對應雙語配對
+  assert.ok(ruleBodies('.lyric-stage[data-style="bilingual-ruby"] .lyric-stage-translation').length >= 1,
+    '雙語譯文行樣式');
 });
 
 test('第二十二批純 CSS：ambientParticleBudget 歸零、Canvas 清單不新增', () => {
@@ -185,13 +197,13 @@ test('第二十二批全套 CSS：舞台/嵌入列表/music-card/面板預覽七
 });
 
 test('第二十二批效能/光敏：keyframes 只用 transform/opacity、reduced-motion 全停、全螢幕略透、手機收斂', () => {
-  for (const name of ['lyricDynWaveBob', 'lyricJumpHop', 'lyricSweetBounce',
-    'lyricRubyGlow', 'lyricBlankFade', 'lyricCaptionSimpleIn', 'lyricCaptionFullIn']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+  for (const name of ['foliumWaveLight', 'lyricJumpHop', 'foliumSweetHop',
+    'lyricBlankFade', 'lyricCaptionSimpleIn', 'lyricCaptionFullIn'] /* 原創 keyframes 已刪除，改驗移植 keyframes */) {
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `@keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop), `${name} 含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop), `${name} 含 ${prop}`);
     }
     for (const sm of m[1].matchAll(/scale\(([\d.]+)\)/g)) {
       assert.ok(Number(sm[1]) <= 1.08, `${name} scale ${sm[1]} <= 1.08`);

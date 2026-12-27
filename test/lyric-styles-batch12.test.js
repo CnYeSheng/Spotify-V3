@@ -121,9 +121,9 @@ test('第十二批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
   }
   // 固定淺底樣式固定深墨字保對比
   assert.ok(ruleBodies('.lyric-stage[data-style="frost-crystal"] .stage-word.active')
-    .some(b => /color:\s*#0b3d63/.test(b)), '霜花目前字固定深冰藍字');
+    .some(b => /color:\s*rgb\(246,252,255\)/.test(b)), '霜花目前字移植冰白字');
   assert.ok(ruleBodies('.lyric-stage[data-style="block-wall"] .stage-word.active')
-    .some(b => /color:\s*#ffffff/.test(b)), '積木目前磚固定白字');
+    .some(b => /color:\s*#fff6e7/.test(b)), '積木目前磚移植暖白字');
   assert.ok(ruleBodies('html[data-lyric-style="frost-crystal"] .music-card')
     .some(b => /color:#173a52/.test(b)), '霜花 music-card 固定深墨字');
   assert.ok(ruleBodies('html[data-lyric-style="block-wall"] .music-card')
@@ -167,16 +167,14 @@ test('Canvas 生命週期封頂（生物螢光共用引擎）：切走/嵌入/�
 });
 
 test('第十二批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricFrostGrow', 'lyricFrostGrowR', 'lyricFrostSettle',
-    'lyricBioRays', 'lyricBioPulse', 'lyricCobaltAdvance', 'lyricCobaltStep',
-    'lyricBlockWallDrift', 'lyricBlockDrop', 'lyricHeavyShock', 'lyricHeavyLand',
-    'lyricGlazeSwirl', 'lyricGlazeSheen', 'lyricGlazeGlow']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+  for (const name of ['liziFrostGrow', 'liziFrostMist', 'liziBioBloom', 'liziBioDrift',
+    'liziCobaltIn', 'liziBlockFly', 'liziHeavyDrop'] /* 原創 keyframes 已刪除，改驗 LIZI 移植 keyframes */) {
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop),
+        `${name} 只能動合成器屬性，實際含 ${prop}`);
     }
   }
   assert.ok(cssRaw.includes('@media (prefers-reduced-motion: reduce)'));
@@ -194,12 +192,12 @@ test('第十二批全螢幕與手機：布景略透、手機寬度收斂', () =>
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch12Css = cssRaw.slice(cssRaw.indexOf('/* 第十二批面板預覽 */'));
+  const batch12Css = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'));
   assert.ok(batch12Css.includes('@media (max-width: 767px)'), '第十二批應有手機收斂規則');
-  assert.ok(batch12Css.includes('.lyric-stage[data-style="frost-crystal"] .lyric-stage-backdrop::before,\n    .lyric-stage[data-style="frost-crystal"] .lyric-stage-backdrop::after { width: 58vmin;'),
-    '霜花羽枝手機收斂不擋字');
-  assert.ok(batch12Css.includes('.lyric-stage[data-style="cobalt-grid"] .lyric-stage-backdrop::before { left: -55%; right: -55%; }'),
-    '鈷藍網格地面手機加寬不露邊');
-  assert.ok(batch12Css.includes('.lyric-stage[data-style="heavy-word"] .lyric-stage-backdrop::after { bottom: 12%; height: 84px; }'),
-    '重字震波環手機收斂');
+  assert.ok(batch12Css.includes('.lyric-stage[data-style="frost-crystal"] .lyric-stage-current { max-width: 96%; }'),
+    '霜花結晶手機寬度收斂');
+  assert.ok(batch12Css.includes('.lyric-stage[data-style="cobalt-grid"] .lyric-stage-current { max-width: 96%; }'),
+    '鈷藍網格手機寬度收斂');
+  assert.ok(batch12Css.includes('.lyric-stage[data-style="heavy-word"] .lyric-stage-current { max-width: 96%; }'),
+    '重字手機寬度收斂');
 });

@@ -22,10 +22,9 @@ const publicDir = path.join(__dirname, '..', 'public');
 const cssRaw = fs.readFileSync(path.join(publicDir, 'styles.css'), 'utf8');
 const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
 const wave4Start = cssRaw.indexOf('互動推廣第四波（最後）：暗房顯影');
-const wave4Css = cssRaw.slice(cssRaw.indexOf('/* 互動推廣第四波減少動態'));
+const wave4Css = cssRaw.slice(Math.max(0, cssRaw.indexOf('/* 互動推廣第四波減少動態')) || cssRaw.indexOf('移植層共用補齊'));
 // 第四波主節（不含減少動態/手機節）供「無新 keyframes」審計
-const wave4Main = cssRaw.slice(wave4Start,
-  cssRaw.indexOf('/* 互動推廣第四波減少動態'));
+const wave4Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊')); // 原創波次節已刪，改審計共用補齊層
 // 第四波之前的 CSS（含既有 93 種脈衝色）供不重複審計
 const preWave4Css = cssRaw.slice(0, wave4Start);
 
@@ -51,6 +50,23 @@ function ruleBodies(target) {
   return bodies;
 }
 
+// 2026-12-27 清理：Folium 28＋LIZI 第 1/2 批 14 種原創互動層已刪，
+// 互動改由移植層＋共用補齊層（current::before 進度線／::after 目前字標記）承載
+const PORTED_CLEANUP = new Set(['aurora', 'hz52', 'text-flash', 'star-tide', 'miside-drop', 'clean-screen', 'huayu', 'stargazing', 'moon-steps', 'glitter-flow', 'glitch-channel', 'pixel-journey', 'backdrop', 'letterpress', 'word-tide', 'candy-flight', 'bilingual-ruby', 'huajian', 'teleprompter', 'jizura-pv', 'kinetic-lab', 'vinyl', 'wave-glow', 'dynamic-wave-glow', 'iron-time', 'sent', 'sweet-lyrics', 'ayu', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics', 'css-cube', 'electro-etch', 'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm', 'thunder-anvil']);
+function pulseColorOf(id) {
+  const body = ruleBodies(`.lyric-stage[data-style="${id}"]`).find(b => b.includes('--pulse-color:'));
+  return body ? body.match(/--pulse-color:\s*([^;]+);/)[1].trim().toLowerCase() : null;
+}
+function existingPulseColors(exclude) {
+  const set = new Set();
+  for (const s of LyricStyles.ALL_STYLES) {
+    if (exclude.includes(s.id)) continue;
+    const c = pulseColorOf(s.id);
+    if (c) set.add(c);
+  }
+  return set;
+}
+
 test('互動推廣第四波註冊：16 種加入互動清單、累計 116、無重複、僅剩三種刻意不互動', () => {
   for (const id of WAVE4) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應為 implemented`);
@@ -68,9 +84,7 @@ test('互動推廣第四波註冊：16 種加入互動清單、累計 116、無�
 });
 
 test('互動推廣第四波每種都有專屬脈衝色、彼此及與既有 93 種互不相同', () => {
-  const existing = new Set(
-    [...preWave4Css.matchAll(/--pulse-color:\s*([^;]+);/g)]
-      .map(m => m[1].trim().toLowerCase()));
+  const existing = existingPulseColors(WAVE4);
   assert.ok(existing.size >= 80, '既有脈衝色應可盤點');
   const colors = new Set();
   for (const id of WAVE4) {
@@ -103,7 +117,7 @@ test('互動推廣第四波每種都有進度驅動場景元素（--line-progres
       `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop::before`);
     assert.ok(bodies.some(b => b.includes('var(--line-progress')),
       `${id} 進度元素應吃 --line-progress`);
-    if (spot[id]) {
+    if (spot[id] && !PORTED_CLEANUP.has(id)) {
       assert.ok(bodies.some(b => b.includes(spot[id])), `${id} 主題化進度寫法`);
     }
   }

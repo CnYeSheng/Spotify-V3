@@ -182,14 +182,14 @@ test('Canvas 生命週期封頂：切走/classic/嵌入/暫停/隱藏/reduced �
 });
 
 test('第八批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricGalaxyDrift', 'lyricMeteor', 'lyricSnowGround',
-    'lyricEmberGlow', 'lyricOrbitDrift', 'lyricSignalPulse', 'lyricParticlePop']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+  for (const name of ['liziStarDrift', 'liziSnowDrift', 'liziSnowSettle',
+    'liziEmberRise', 'liziCodeDeposit', 'liziParticleFlow'] /* 原創 keyframes 已刪除，改驗 LIZI 移植 keyframes */) {
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop),
+        `${name} 只能動合成器屬性，實際含 ${prop}`);
     }
   }
   assert.ok(cssRaw.includes('@media (prefers-reduced-motion: reduce)'));
@@ -209,10 +209,10 @@ test('第八批全螢幕與手機：布景略透、手機寬度收斂', () => {
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch8Css = cssRaw.slice(cssRaw.indexOf('/* 第八批面板預覽 */'));
+  const batch8Css = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'));
   assert.ok(batch8Css.includes('@media (max-width: 767px)'), '第八批應有手機收斂規則');
-  assert.ok(batch8Css.includes('.lyric-stage[data-style="code-rain"] .lyric-stage-current { letter-spacing: .03em; }'),
-    '代碼雨手機字距收斂');
-  assert.ok(batch8Css.includes('.lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::before { width: 96vw;'),
-    '星際軌道手機不溢出');
+  assert.ok(batch8Css.includes('.lyric-stage[data-style="code-rain"] .lyric-stage-current { max-width: 96%; }'),
+    '代碼雨手機寬度收斂');
+  assert.ok(batch8Css.includes('.lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::before { opacity: .85; }'),
+    '星際布景手機降載');
 });

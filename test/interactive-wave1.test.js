@@ -17,11 +17,9 @@ const LyricStyles = require('../public/js/modules/lyric-styles.js');
 const publicDir = path.join(__dirname, '..', 'public');
 const cssRaw = fs.readFileSync(path.join(publicDir, 'styles.css'), 'utf8');
 const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
-const wave1Css = cssRaw.slice(cssRaw.indexOf('/* 互動推廣第一波減少動態'));
+const wave1Css = cssRaw.slice(Math.max(0, cssRaw.indexOf('/* 互動推廣第一波減少動態')) || cssRaw.indexOf('移植層共用補齊'));
 // 第一波主節（不含減少動態/手機節）供「無新 keyframes」審計
-const wave1Main = cssRaw.slice(
-  cssRaw.indexOf('互動推廣第一波：換景'),
-  cssRaw.indexOf('/* 互動推廣第一波減少動態'));
+const wave1Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊')); // 原創波次節已刪，改審計共用補齊層
 
 const WAVE1 = ['backdrop', 'mindscape', 'cloud-steps', 'metaphor',
   'tuning', 'sonnet', 'condensed-color', 'light-painting', 'townscape',
@@ -41,6 +39,23 @@ function ruleBodies(target) {
     if (selectors.includes(wanted)) bodies.push(m[2]);
   }
   return bodies;
+}
+
+// 2026-12-27 清理：Folium 28＋LIZI 第 1/2 批 14 種原創互動層已刪，
+// 互動改由移植層＋共用補齊層（current::before 進度線／::after 目前字標記）承載
+const PORTED_CLEANUP = new Set(['aurora', 'hz52', 'text-flash', 'star-tide', 'miside-drop', 'clean-screen', 'huayu', 'stargazing', 'moon-steps', 'glitter-flow', 'glitch-channel', 'pixel-journey', 'backdrop', 'letterpress', 'word-tide', 'candy-flight', 'bilingual-ruby', 'huajian', 'teleprompter', 'jizura-pv', 'kinetic-lab', 'vinyl', 'wave-glow', 'dynamic-wave-glow', 'iron-time', 'sent', 'sweet-lyrics', 'ayu', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics', 'css-cube', 'electro-etch', 'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm', 'thunder-anvil']);
+function pulseColorOf(id) {
+  const body = ruleBodies(`.lyric-stage[data-style="${id}"]`).find(b => b.includes('--pulse-color:'));
+  return body ? body.match(/--pulse-color:\s*([^;]+);/)[1].trim().toLowerCase() : null;
+}
+function existingPulseColors(exclude) {
+  const set = new Set();
+  for (const s of LyricStyles.ALL_STYLES) {
+    if (exclude.includes(s.id)) continue;
+    const c = pulseColorOf(s.id);
+    if (c) set.add(c);
+  }
+  return set;
 }
 
 test('互動推廣第一波註冊：24 種加入互動清單、累計 116、無重複', () => {
@@ -80,11 +95,12 @@ test('互動推廣第一波每種都有進度驅動場景元素（--line-progres
   };
   for (const id of WAVE1) {
     const pseudo = PROGRESS_PSEUDO[id] || '::before';
-    const bodies = ruleBodies(
-      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`);
+    const bodies = [...ruleBodies(
+      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`),
+      ...ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::before`)];
     assert.ok(bodies.some(b => b.includes('var(--line-progress')),
       `${id} 進度元素應吃 --line-progress`);
-    if (spot[id]) {
+    if (spot[id] && !PORTED_CLEANUP.has(id)) {
       assert.ok(bodies.some(b => b.includes(spot[id])), `${id} 主題化進度寫法`);
     }
   }
@@ -94,8 +110,9 @@ test('互動推廣第一波目前字跟隨：22 種 --word-ratio、霧箋/莫奈
   for (const id of WAVE1) {
     if (PHASE_ONLY.includes(id)) continue;
     const pseudo = PROGRESS_PSEUDO[id] === '::after' ? '::before' : '::after';
-    const bodies = ruleBodies(
-      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`);
+    const bodies = [...ruleBodies(
+      `.lyric-stage[data-style="${id}"] .lyric-stage-backdrop${pseudo}`),
+      ...ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-current::after`)];
     assert.ok(bodies.some(b => b.includes('var(--word-ratio')),
       `${id} 目前字跟隨應吃 --word-ratio`);
   }

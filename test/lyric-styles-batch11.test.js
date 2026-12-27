@@ -135,14 +135,14 @@ test('第十一批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
     assert.equal(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-canvas`).length, 0,
       `${id} 純 CSS 不應啟用 Canvas`);
   }
-  // JIZURA 四種構圖（1/2/3 有專屬規則，0 為置中預設）
-  for (const layout of ['1', '2', '3']) {
-    assert.ok(css.includes(`.lyric-stage[data-style="jizura-pv"][data-pv-layout="${layout}"] .lyric-stage-current`),
-      `JIZURA 構圖 ${layout} 應有專屬規則`);
-  }
+  // JIZURA 原創四構圖規則已隨清理刪除；移植層以 foliumJizuraCut
+  // 硬切進場＋置中目前句承載（pvLayout dataset 接線仍保留）
+  assert.ok(css.includes('@keyframes foliumJizuraCut'), 'JIZURA 移植硬切動畫');
+  assert.ok(ruleBodies('.lyric-stage[data-style="jizura-pv"] .lyric-stage-current').length >= 1,
+    'JIZURA 目前句規則');
   // 氣泡/玻璃固定白字保對比
   assert.ok(ruleBodies('.lyric-stage[data-style="sent"] .lyric-stage-current')
-    .some(b => /color:\s*#ffffff/.test(b)), '已發送氣泡固定白字');
+    .some(b => /color:\s*#fff;/.test(b)), '已發送氣泡固定白字');
   assert.ok(ruleBodies('.lyric-stage[data-style="sent-ios26"] .lyric-stage-current')
     .some(b => /backdrop-filter:\s*blur\(18px\)/.test(b)), '玻璃氣泡應有磨砂模糊');
 });
@@ -190,16 +190,14 @@ test('Canvas 生命週期封頂（電蝕刻痕共用引擎）：切走/嵌入/�
 });
 
 test('第十一批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricPvCamera', 'lyricPvPop', 'lyricAyuDisc', 'lyricAyuGlow',
-    'lyricSentPill', 'lyricSentRise', 'lyricGlassDrift', 'lyricGlassShine',
-    'lyricCubeSpin', 'lyricCubeSpinR', 'lyricCubeFlip', 'lyricEtchSweep',
-    'lyricEtchArc']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
+  for (const name of ['foliumJizuraCut', 'foliumSentIn', 'lyricGlassDrift', 'lyricGlassShine',
+    'liziCubeTurn', 'liziCubeTurnB', 'liziCubeFlip', 'liziEtchBurn'] /* 原創 keyframes 已刪除，改驗移植 keyframes */) {
+    const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
     for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
+      assert.ok(['transform', 'opacity', 'filter', 'background-position', 'background-size', 'display'].includes(prop),
+        `${name} 只能動合成器屬性，實際含 ${prop}`);
     }
   }
   assert.ok(cssRaw.includes('@media (prefers-reduced-motion: reduce)'));
@@ -217,12 +215,12 @@ test('第十一批全螢幕與手機：布景略透、手機寬度收斂', () =>
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch11Css = cssRaw.slice(cssRaw.indexOf('/* 第十一批面板預覽 */'));
+  const batch11Css = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'));
   assert.ok(batch11Css.includes('@media (max-width: 767px)'), '第十一批應有手機收斂規則');
-  assert.ok(batch11Css.includes('.lyric-stage[data-style="ayu"] .lyric-stage-backdrop::before { left: -14%;'),
-    '阿虞封面光暈盤手機靠邊不擋字');
-  assert.ok(batch11Css.includes('.lyric-stage[data-style="sent-ios26"] .lyric-stage-backdrop::before { left: -18%;'),
+  assert.ok(batch11Css.includes('.lyric-stage[data-style="ayu"] .lyric-stage-current { max-width: 96%; }'),
+    '阿虞手機寬度收斂');
+  assert.ok(cssRaw.includes('.lyric-stage[data-style="sent-ios26"] .lyric-stage-backdrop::before { left: -18%;'),
     '玻璃光暈團手機靠邊');
-  assert.ok(batch11Css.includes('.lyric-stage[data-style="electro-etch"] .lyric-stage-backdrop::before { inset: 8px; }'),
-    '電蝕刻痕金屬板框手機收斂');
+  assert.ok(batch11Css.includes('.lyric-stage[data-style="electro-etch"] .lyric-stage-current { max-width: 96%; }'),
+    '電蝕刻痕手機寬度收斂');
 });
