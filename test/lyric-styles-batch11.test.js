@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十一批歌詞樣式（JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/
-// CSS 立方體/電蝕刻痕，累計 112 implemented；planned 0）：
+// CSS 立方體/電蝕刻痕，累計 119 implemented；planned 0）：
 // pvLayoutForLine 構圖純函數＋電蝕刻痕電弧預算純函數＋CSS/JS
 // 審計（舞台/嵌入列表/music-card/面板預覽全套、Canvas 生命週期
 // 封頂、動畫只用 transform/opacity）。
@@ -31,7 +31,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 112 implemented、planned 0 即將推出', () => {
+test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 119 implemented、planned 0 即將推出', () => {
   for (const id of BATCH11) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -43,9 +43,9 @@ test('第十一批註冊表：六種 implemented（origin folia-mod）、累計 
     assert.equal(LyricStyles.lyricPresentationMode(
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
-  assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 112,
-    '112 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.length, 119);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119,
+    '119 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
   assert.equal(planned.length, 0, 'planned 0 種，面板無「即將推出」殘留');
   for (const style of planned) {

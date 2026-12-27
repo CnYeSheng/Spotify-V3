@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十六批歌詞樣式（煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/
-// 鏡潮，累計 112 implemented；planned 0）：煙花共用既有
+// 鏡潮，累計 119 implemented；planned 0）：煙花共用既有
 // Canvas/rAF（ambientParticleBudget 預算封頂），升空彈自底部
 // 升至高空綻成大輪菊垂柳，與花火的換句/目前字原地小綻放
 // 明確區隔；其餘五種純 CSS 預算歸零。紙頁快閃光敏安全：
@@ -35,7 +35,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十六批註冊表：六種 implemented（origin folia-mod）、累計 112 implemented、planned 0 即將推出', () => {
+test('第十六批註冊表：六種 implemented（origin folia-mod）、累計 119 implemented、planned 0 即將推出', () => {
   for (const id of BATCH16) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -47,9 +47,9 @@ test('第十六批註冊表：六種 implemented（origin folia-mod）、累計 
     assert.equal(LyricStyles.lyricPresentationMode(
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
-  assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 112,
-    '112 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.length, 119);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119,
+    '119 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
   assert.equal(planned.length, 0, 'planned 0 種，面板無「即將推出」殘留');
   for (const style of planned) {

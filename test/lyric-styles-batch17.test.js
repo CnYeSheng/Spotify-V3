@@ -1,7 +1,7 @@
 'use strict';
 
 // 第十七批歌詞樣式（深淵標本/彩色刊報/拼豆工坊/極性排版/
-// 四季林徑，累計 112 implemented；planned 0）＋歌詞×樣式
+// 四季林徑，累計 119 implemented；planned 0）＋歌詞×樣式
 // 互動機制：舞台量化餵入 --line-progress/--word-ratio/
 // data-line-phase/data-word-pulse，場景隨目前字與整行進度
 // 反應；脈衝頻率/亮度封頂、reduced-motion 停用、手機降載。
@@ -35,7 +35,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第十七批註冊表：五種 implemented（origin folia-mod）、累計 112 implemented、planned 0 即將推出', () => {
+test('第十七批註冊表：五種 implemented（origin folia-mod）、累計 119 implemented、planned 0 即將推出', () => {
   for (const id of BATCH17) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -47,9 +47,9 @@ test('第十七批註冊表：五種 implemented（origin folia-mod）、累計 
     assert.equal(LyricStyles.lyricPresentationMode(
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
   }
-  assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 112,
-    '112 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.length, 119);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119,
+    '119 implemented');
   const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
   assert.equal(planned.length, 0, 'planned 0 種，面板無「即將推出」殘留');
   for (const style of planned) {
@@ -87,19 +87,20 @@ test('互動機制純函數：脈衝參數三段封頂、手機降載、reduced-
     [0, 0, 1, 2, 3, 3, 3, 0, 0], '整行四等分相位 0..3');
   assert.deepEqual([...LyricStyles.INTERACTIVE_STYLE_IDS].sort(),
     [
-      'abyss-specimen', 'aurora', 'ayu', 'backdrop',
-      'bioluminescence', 'block-wall', 'blood-moon-crows', 'blueprint',
+      'abyss-specimen', 'aurora', 'ayu', 'backdrop', 'bilingual-ruby',
+      'bioluminescence', 'blank-stage', 'block-wall', 'blood-moon-crows', 'blueprint',
       'bopo-white-paper', 'candy-flight', 'cassette-98', 'chainsaw-sparks',
       'chorus', 'clockwork', 'cloud-steps', 'cobalt-grid',
       'code-rain', 'color-newspaper', 'condensed-color', 'confide',
       'convex-lens-theatre', 'css-cube', 'dada-collage', 'dark-industrial-archive',
-      'darkroom', 'doomsday-viaduct', 'dopamine', 'electro-etch',
+      'darkroom', 'doomsday-viaduct', 'dopamine', 'dynamic-wave-glow', 'electro-etch',
       'embers', 'film-noir', 'fireworks', 'fl-track-deck',
-      'flipbook-theatre', 'floating-name', 'flowing-captions', 'four-seasons-path',
+      'flipbook-theatre', 'floating-name', 'flowing-captions', 'flowing-captions-full',
+      'flowing-captions-simple', 'four-seasons-path',
       'frost-crystal', 'glaze-realm', 'glitch-channel', 'glitter-flow',
       'glow-emoji-pile', 'hanabi-lizi', 'handwriting', 'heavy-word',
       'huajian', 'huayu', 'hz52', 'interstellar',
-      'iron-time', 'jizura-pv', 'kinetic-lab', 'kinetic-typesetting',
+      'iron-time', 'jizura-pv', 'jump-jump', 'kinetic-lab', 'kinetic-typesetting',
       'last-metro', 'letterpress', 'light-painting', 'loop',
       'lumen-flow', 'macro-terminal-cinema', 'mega-screen', 'metaphor',
       'mindscape', 'mirror-stage', 'mirror-tide', 'miside-drop',
@@ -110,12 +111,12 @@ test('互動機制純函數：脈衝參數三段封頂、手機降載、reduced-
       'raster-word-realm', 'sent', 'sent-ios26', 'signal-tear',
       'sonnet', 'soundtrack-lockmirror', 'spatial-glass', 'spatial-wandering-line',
       'spring-verse', 'star-tide', 'star-trail-tracking', 'stargazing',
-      'sunset-highway', 'suspended-balance', 'swiss-collage', 'teleprompter',
+      'sunset-highway', 'suspended-balance', 'sweet-lyrics', 'swiss-collage', 'teleprompter',
       'text-flash', 'thunder-anvil', 'timebreak-blade', 'townscape',
       'tuning', 'tunnel-headlight', 'underwater-classroom', 'vinyl',
       'voxel-arcade', 'washi-poem-mirror', 'wave-glow', 'weightless-architecture',
       'word-tide'],
-    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 + 第二波 20 + 第三波 19 + 第四波 16 = 109');
+    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 + 第二波 20 + 第三波 19 + 第四波 16 = 116');
   assert.ok(!LyricStyles.isInteractiveStyleId('stillness'), '靜止不加互動（安靜閱讀）');
   assert.ok(!LyricStyles.isInteractiveStyleId('clean-screen'), '淨屏不加互動');
 });

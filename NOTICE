@@ -185,3 +185,15 @@ Bundled third-party assets:
     with its original authors before public release.
   - npm dependencies remain under their respective licenses
     (see package.json / package-lock.json).
+
+Folium market module styles (original implementations)
+  Style names/concepts referenced from the Folium module market
+  public listing (https://folium-compound.cielaniska.top/).
+  No module code, CSS, artwork or text was copied; all such
+  styles in this project are original implementations.
+  2026-12-27 screenshot additions (dynamic-wave-glow, jump-jump,
+  sweet-lyrics, bilingual-ruby, blank-stage,
+  flowing-captions-simple, flowing-captions-full): no license
+  information for these modules was found in the market listing,
+  so they are likewise original implementations referencing only
+  names/concepts.

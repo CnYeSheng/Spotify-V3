@@ -6203,6 +6203,14 @@ class SpotifyLyricsPlayer {
                 this._applyLyricStyleSettings(true);
             });
         });
+        // 隨機樣式：隨機選一種已實作樣式（避開目前樣式、可重複點）
+        document.getElementById('lyric-style-random-btn')?.addEventListener('click', () => {
+            if (typeof window.LyricStyles.randomStyleId === 'function') {
+                this._lyricStyleSettings.styleId = window.LyricStyles
+                    .randomStyleId(this._lyricStyleSettings.styleId, Math.random);
+                this._applyLyricStyleSettings(true);
+            }
+        });
         document.getElementById('lyric-style-transparent-backdrop')?.addEventListener('change', (e) => {
             this._lyricStyleSettings.transparentBackdrop = e.target.checked;
             this._applyLyricStyleSettings(true);
@@ -6675,8 +6683,10 @@ class SpotifyLyricsPlayer {
                 'kinetic-typesetting', 'convex-lens-theatre', 'swiss-collage', 'optical-slit', 'dada-collage',
                 // 第二十批：和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅同樣拆字元揭示
                 'washi-poem-mirror', 'glow-emoji-pile', 'timebreak-blade', 'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey',
-                // 第二十一批（最後）：光柵字境/手寫/空間遊走之線/暗工業檔案/信號撕裂同樣拆字元揭示
-                'raster-word-realm', 'handwriting', 'spatial-wandering-line', 'dark-industrial-archive', 'signal-tear'];
+                'raster-word-realm', 'handwriting', 'spatial-wandering-line', 'dark-industrial-archive', 'signal-tear',
+                // 第二十二批截圖新增：動感波光/跳一跳/甜甜歌詞/雙語·注音歌詞/空白/
+                // 流動字幕·簡單/流動字幕·完全同樣拆字元揭示（上限 240）
+                'dynamic-wave-glow', 'jump-jump', 'sweet-lyrics', 'bilingual-ruby', 'blank-stage', 'flowing-captions-simple', 'flowing-captions-full'];
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6690,6 +6700,13 @@ class SpotifyLyricsPlayer {
                 // 否則英文詞黏在一起且目前字放大會壓到鄰字（見
                 // lyric-styles.js needsWordSpace）。純空白 token 跳過。
                 const wordCores = words.map(w => this._stageWordText(w.text).replace(/^\s+|\s+$/g, ''));
+                // 雙語·注音：line.romanized 對位到逐字上方作 ruby 標註；
+                // 無注音資料時 annotations 全空、不渲染 ruby，退化顯示翻譯行
+                const rubyNotes = styleId === 'bilingual-ruby' && line.romanized &&
+                    typeof window.LyricStyles.rubyAnnotations === 'function'
+                    ? window.LyricStyles.rubyAnnotations(
+                        wordCores.filter(t => t).length, line.romanized) : [];
+                let rubyIndex = 0;
                 words.forEach((word, i) => {
                     const wordText = wordCores[i];
                     if (!wordText) return;
@@ -6705,6 +6722,13 @@ class SpotifyLyricsPlayer {
                         cap.textContent = chars[0];
                         span.append(cap, document.createTextNode(chars.slice(1).join('')));
                         dropcapDone = true;
+                    } else if (rubyNotes.length > 0) {
+                        const ruby = document.createElement('ruby');
+                        ruby.className = 'stage-ruby';
+                        const rt = document.createElement('rt');
+                        rt.textContent = rubyNotes[rubyIndex++] || '';
+                        ruby.append(document.createTextNode(wordText), rt);
+                        span.appendChild(ruby);
                     } else {
                         span.textContent = wordText;
                     }
@@ -6716,7 +6740,7 @@ class SpotifyLyricsPlayer {
                     this._stageState.words.push(this._stageWordState(span, words, i));
                 });
             } else if (charStyles.includes(styleId) && Array.from(text).length <= 240) {
-                this._renderStageChars(current, text, styleId);
+                this._renderStageChars(current, text, styleId, styleId === 'bilingual-ruby' ? line.romanized : '');
             } else {
                 // 無逐字資料：退化整行，以 --stage-line-progress 表現整行進度
                 const span = document.createElement('span');
@@ -6801,9 +6825,13 @@ class SpotifyLyricsPlayer {
 
     // 第二批大字系的無逐字退化：整行拆成字元 span，
     // 由 _updateStageProgress 依整行進度逐個揭示（量化到 5% 格才動 DOM）。
-    _renderStageChars(current, text, styleId) {
+    _renderStageChars(current, text, styleId, romanized) {
         let dropcapDone = false;
         const chars = Array.from(text);
+        // 雙語·注音拆字元路徑：注音對位到每字元上方（無注音不渲染 ruby）
+        const rubyNotes = romanized &&
+            typeof window.LyricStyles.rubyAnnotations === 'function'
+            ? window.LyricStyles.rubyAnnotations(chars.length, romanized) : [];
         chars.forEach((ch, i) => {
             const span = document.createElement('span');
             span.className = 'stage-word stage-char waiting';
@@ -6814,7 +6842,16 @@ class SpotifyLyricsPlayer {
                 dropcapDone = true;
             }
             // 空格用不換行空格，避免 inline-block 字元寬度塌陷
-            span.textContent = ch === ' ' ? '\u00A0' : ch;
+            if (rubyNotes.length > 0 && ch.trim() !== '') {
+                const ruby = document.createElement('ruby');
+                ruby.className = 'stage-ruby';
+                const rt = document.createElement('rt');
+                rt.textContent = rubyNotes[i] || '';
+                ruby.append(document.createTextNode(ch), rt);
+                span.appendChild(ruby);
+            } else {
+                span.textContent = ch === ' ' ? '\u00A0' : ch;
+            }
             current.appendChild(span);
             this._stageState.chars.push(span);
         });

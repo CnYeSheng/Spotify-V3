@@ -2,7 +2,7 @@
 /**
  * Folia 內建 19 種移植（2026-12-27，AGPL-3.0，見 NOTICE）：
  * 註冊表概念標明 Folia 來源、CSS 移植層 19 種齊全且附來源註記、
- * 互動 109 種不減少（靜止不互動）、Canvas 預算封頂與降載。
+ * 互動 116 種不減少（靜止不互動）、Canvas 預算封頂與降載。
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -49,10 +49,10 @@ test('Folia 移植：CSS 移植層 19 種舞台/預覽齊全且附授權標頭',
   }
 });
 
-test('Folia 移植：互動 109 種不減少、靜止維持不互動', () => {
+test('Folia 移植：互動 116 種不減少、靜止維持不互動', () => {
   const ids = LyricStyles.ALL_STYLES.map(s => s.id);
-  assert.equal(ids.length, 112);
-  assert.equal(ids.filter(id => LyricStyles.isInteractiveStyleId(id)).length, 109);
+  assert.equal(ids.length, 119);
+  assert.equal(ids.filter(id => LyricStyles.isInteractiveStyleId(id)).length, 116);
   assert.equal(LyricStyles.isInteractiveStyleId('stillness'), false);
   for (const id of Object.keys(PORTED)) {
     if (id !== 'stillness') assert.equal(LyricStyles.isInteractiveStyleId(id), true, `${id} 互動`);
@@ -79,5 +79,5 @@ test('Folia 移植：NOTICE 移植清單與 SW 版號', () => {
   assert.ok(notice.includes('public/styles.css'), 'NOTICE 列 styles.css');
   assert.ok(notice.includes('public/script.js'), 'NOTICE 列 script.js');
   assert.ok(!notice.includes('(none yet'), 'NOTICE 不再是待移植');
-  assert.ok(sw.includes("static-v40"), 'SW static-v40');
+  assert.ok(sw.includes("static-v41"), 'SW static-v41');
 });

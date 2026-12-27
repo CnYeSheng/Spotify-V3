@@ -1,7 +1,7 @@
 'use strict';
 
 // 第二十一批（最後）歌詞樣式（光柵字境/手寫/空間遊走之線/
-// 暗工業檔案/信號撕裂，累計 112/112 implemented、planned 0
+// 暗工業檔案/信號撕裂，累計 119/119 implemented、planned 0
 // 結案）：沿用第十七批歌詞×樣式互動機制（--line-progress/
 // --word-ratio/data-line-phase/data-word-pulse 脈衝層），五種
 // 皆加入 INTERACTIVE_STYLE_IDS，每種都有整行進度驅動與目前字
@@ -37,7 +37,7 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第二十一批註冊表：五種 implemented（origin folia-mod）、112/112、planned 歸零結案', () => {
+test('第二十一批註冊表：五種 implemented（origin folia-mod）、119/119、planned 歸零結案', () => {
   for (const id of BATCH21) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
@@ -50,21 +50,21 @@ test('第二十一批註冊表：五種 implemented（origin folia-mod）、112/
       { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 應加入互動樣式清單`);
   }
-  assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 112,
-    '112/112 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.length, 119);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119,
+    '119/119 implemented');
   assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 0,
     'planned 歸零，面板無「即將推出」殘留');
   assert.ok(LyricStyles.ALL_STYLES.every(s => !s.concept.startsWith('推想：')),
     '全註冊表概念皆已實作定案、無推想殘留');
   assert.ok(!indexHtml.includes('即將推出'), 'index.html 面板註解無「即將推出」殘留');
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 109,
-    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 + 第二波 20 + 第三波 19 + 第四波 16 = 109');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 116,
+    '互動樣式 = 第十七至二十一批 27 + 流光/花火/黑膠唱片 + 互動推廣第一波 24 + 第二波 20 + 第三波 19 + 第四波 16 = 116');
 });
 
 test('第二十一批接線：五種都在拆字揭示清單（上限 240）、互動餵入沿用第十七批', () => {
   assert.ok(script.includes(
-    "'raster-word-realm', 'handwriting', 'spatial-wandering-line', 'dark-industrial-archive', 'signal-tear']"),
+    "'raster-word-realm', 'handwriting', 'spatial-wandering-line', 'dark-industrial-archive', 'signal-tear',"),
     '五種都在拆字揭示清單');
   assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
   assert.ok(script.includes("stage.dataset.interaction = window.LyricStyles.isInteractiveStyleId(styleId) ? 'on' : 'off';"),

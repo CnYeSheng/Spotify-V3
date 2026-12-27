@@ -1,7 +1,7 @@
 'use strict';
 
 // 第九批歌詞樣式（月落星階/流麻閃粉/糖果飛行/失真頻道/像素旅途，
-// 累計 112 implemented；擴充盤點後 planned 0）：流麻閃粉環境粒子預算純函數＋ CSS/JS 審計
+// 累計 119 implemented；擴充盤點後 planned 0）：流麻閃粉環境粒子預算純函數＋ CSS/JS 審計
 // （舞台/嵌入列表/music-card/面板預覽全套、Canvas 生命週期封頂、
 // 動畫只用 transform/opacity、失真錯位低頻不頻閃）。
 
@@ -29,16 +29,16 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('第九批註冊表：五種 implemented、累計 112 implemented、planned 0 即將推出', () => {
+test('第九批註冊表：五種 implemented、累計 119 implemented、planned 0 即將推出', () => {
   for (const id of BATCH9) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
     assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
     assert.equal(LyricStyles.validateSettings({ styleId: id }).styleId, id);
     assert.ok(!LyricStyles.getStyle(id).concept.includes('待實作'), `${id} 概念不應再標待實作`);
   }
-  assert.equal(LyricStyles.ALL_STYLES.length, 112);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 112,
-    '112 implemented');
+  assert.equal(LyricStyles.ALL_STYLES.length, 119);
+  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 119,
+    '119 implemented');
   assert.equal(LyricStyles.STYLES.filter(s => s.status === 'planned').length, 0,
     '擴充盤點 planned 0 種，面板無「即將推出」殘留');
 });

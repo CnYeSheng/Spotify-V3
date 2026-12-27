@@ -28,8 +28,14 @@
  * 星軌跟拍/鏡潮/深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑/
  * 啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台/動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼/和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅/光柵字境/手寫/空間遊走之線/暗工業檔案/信號撕裂），planned 歸零、面板無「即將推出」殘留，
  * 概念描述為依名稱推想的原創方向（見 docs 分批計畫）。
- * 「經典列表」是本專案既有樣式，因此 ALL_STYLES 共
- * 112 列 = 經典列表 + 盤點 111 列（implemented 112 / planned 0，第二十一批結案）。
+ * 「經典列表」是本專案既有樣式。2026-12-27 再依使用者截圖新增
+ * Folium 市場模組樣式 7 種（動感波光/跳一跳/甜甜歌詞/雙語·注音
+ * 歌詞/空白/流動字幕·簡單/流動字幕·完全，第二十二批）：市場公開
+ * 清單未見這幾種的授權標示（動感波光僅見於 AI 導演描述列舉與
+ * 波光模組描述提及參考來源、跳一跳僅一句描述、其餘未明載），
+ * 授權未明故全數原創實作，只參考名稱/概念。因此 ALL_STYLES 共
+ * 119 列 = 經典列表 + 盤點 111 列 + 截圖 7 列
+ * （implemented 119 / planned 0）。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -217,6 +223,24 @@
     { id: 'signal-tear', name: '信號撕裂', concept: '信號撕裂舞台：撕裂帶靜態錯位、字詞逐字拼回對齊，整行進度逐段修復信號帶、撕裂縫隨目前字緩移（長週期單次錯位、亮度封頂、不頻閃）。', status: 'implemented', group: '場景系', origin: 'folia-mod' }
   ];
   STYLES = STYLES.concat(EXPANSION_STYLES);
+
+  // 截圖新增 7 種（2026-12-27，第二十二批）：使用者截圖中的 Folium
+  // 市場模組樣式。查市場公開清單（folium-compound.cielaniska.top
+  // 歌詞動畫分類）未見這幾種的授權標示，授權未明→原創實作，
+  // 只參考名稱/概念，未複製任何模組程式碼/CSS/資產；origin 維持
+  // folia-mod 標示來源。流動字幕·簡單/完全為既有流動字幕的變體，
+  // 空白與淨屏區隔（顯示歌詞、場景全空），動感波光與波光區隔
+  // （更動感的波紋/光帶律動）。
+  var SCREENSHOT_STYLES = [
+    { id: 'dynamic-wave-glow', name: '動感波光', concept: '動感波光舞台：雙側同心波紋與斜射光帶隨整行進度擴散、隨目前字律動掃過（與波光的靜態呼吸水印區隔）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'jump-jump', name: '跳一跳', concept: '跳一跳舞台：字詞逐字跳躍前進、落點平台隨整行進度逐格延伸（原創幾何平台，不用任何遊戲資產/角色）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'sweet-lyrics', name: '甜甜歌詞', concept: '甜甜歌詞舞台：粉彩甜點風、愛心與糖霜滴邊元素，目前字裹糖衣彈跳、整行進度讓糖霜帶漫開。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'bilingual-ruby', name: '雙語·注音歌詞', concept: '雙語注音舞台：原文逐字上方以 ruby 標註注音/羅馬音（line.romanized 對位），翻譯行在下方雙語對照；無注音資料時退化顯示翻譯行。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'blank-stage', name: '空白', concept: '空白舞台：場景全空、只顯示目前句與一條細進度線和進度點（與淨屏不渲染歌詞區隔，刻意低互動）。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'flowing-captions-simple', name: '流動字幕·簡單', concept: '流動字幕簡化變體：單行字幕牌置中、無構圖輪換，逐字跟拍點亮並帶細進度底線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'flowing-captions-full', name: '流動字幕·完全', concept: '流動字幕完整變體：多行字幕帶＋構圖輪換＋整行進度帶與翻譯行全開，逐字跟拍點亮。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' }
+  ];
+  STYLES = STYLES.concat(SCREENSHOT_STYLES);
 
   var ALL_STYLES = [CLASSIC_STYLE].concat(STYLES);
 
@@ -696,7 +720,12 @@
     'spatial-glass', 'tunnel-headlight', 'blueprint', 'film-noir',
     'non-euclidean-portal', 'underwater-classroom', 'last-metro',
     'hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path',
-    'star-trail-tracking', 'mirror-tide'];
+    'star-trail-tracking', 'mirror-tide',
+    // 第二十二批截圖新增 7 種（累計 116 種；空白刻意低互動，
+    // 仍有細進度線/進度點隨整行進度與目前字移動）
+    'dynamic-wave-glow', 'jump-jump', 'sweet-lyrics',
+    'bilingual-ruby', 'blank-stage', 'flowing-captions-simple',
+    'flowing-captions-full'];
 
   function isInteractiveStyleId(id) {
     return INTERACTIVE_STYLE_IDS.indexOf(id) >= 0;
@@ -868,6 +897,43 @@
       .replace(/[\r\n\f]/g, '') + '")';
   }
 
+
+  /**
+   * 隨機選一種已實作樣式（面板「隨機」按鈕）：避開目前樣式，
+   * 可重複點。rand 為 0..1 隨機數（預設 Math.random，測試可注入
+   * 固定值）；非有限數視為 0。池中只剩目前樣式時回傳目前樣式。
+   */
+  function randomStyleId(currentId, rand) {
+    var pool = ALL_STYLES.filter(function (style) {
+      return style.status === 'implemented' && style.id !== currentId;
+    });
+    if (pool.length === 0) return currentId;
+    var r = typeof rand === 'function' ? Number(rand()) : Number(rand);
+    if (!Number.isFinite(r)) r = 0;
+    var idx = Math.min(pool.length - 1, Math.max(0, Math.floor(r * pool.length)));
+    return pool[idx].id;
+  }
+
+  /**
+   * 雙語·注音對位：把整行注音/羅馬音（line.romanized）切成 token，
+   * 對位到原文單位（逐字 word 或拆字元）上方作 ruby 標註。
+   *  - token 數與單位數相同：一對一；
+   *  - 不同：依比例對位（第 i 個單位取 floor(i * tokens / units)），
+   *    保證每個單位都有標註、不越界；
+   *  - 無注音/無單位：回傳與單位等長的空字串陣列（呼叫端退化
+   *    顯示翻譯行，不渲染 ruby）。
+   */
+  function rubyAnnotations(unitCount, romanized) {
+    var units = Math.max(0, Math.floor(Number(unitCount) || 0));
+    var tokens = String(romanized == null ? '' : romanized).trim().split(/\s+/).filter(Boolean);
+    var out = [];
+    for (var i = 0; i < units; i++) {
+      out.push(tokens.length === 0 ? ''
+        : tokens[Math.min(tokens.length - 1, Math.floor(i * tokens.length / units))]);
+    }
+    return out;
+  }
+
   /**
    * 設定驗證：任何輸入都正規化成可用設定。
    * styleId 必須是已實作樣式（planned/未知一律退回 classic，避免選到做不出來的樣式）；
@@ -971,6 +1037,8 @@
     formatLyricsOffset: formatLyricsOffset,
     escapeKeyAction: escapeKeyAction,
     cssUrlValue: cssUrlValue,
+    randomStyleId: randomStyleId,
+    rubyAnnotations: rubyAnnotations,
     validateSettings: validateSettings,
     parseSettings: parseSettings,
     loadSettings: loadSettings,

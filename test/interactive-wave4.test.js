@@ -1,7 +1,7 @@
 'use strict';
 
 // 互動推廣第四波（最後，16 種既有樣式加入歌詞×樣式互動，
-// 累計 109 種；112 扣經典列表/靜止/淨屏刻意不互動，其餘
+// 累計 116 種；112 扣經典列表/靜止/淨屏刻意不互動，其餘
 // implemented 全數加入）：沿用第十七批機制（--line-progress/
 // --word-ratio/data-line-phase/目前字脈衝層），每種專屬
 // --pulse-color（與既有 93 種互不相同）、進度驅動布景
@@ -51,14 +51,14 @@ function ruleBodies(target) {
   return bodies;
 }
 
-test('互動推廣第四波註冊：16 種加入互動清單、累計 109、無重複、僅剩三種刻意不互動', () => {
+test('互動推廣第四波註冊：16 種加入互動清單、累計 116、無重複、僅剩三種刻意不互動', () => {
   for (const id of WAVE4) {
     assert.ok(LyricStyles.isImplemented(id), `${id} 應為 implemented`);
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 應加入互動樣式清單`);
   }
-  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 109,
-    '互動樣式 = 原 30 + 第一波 24 + 第二波 20 + 第三波 19 + 第四波 16 = 109');
-  assert.equal(new Set(LyricStyles.INTERACTIVE_STYLE_IDS).size, 109, '互動清單無重複');
+  assert.equal(LyricStyles.INTERACTIVE_STYLE_IDS.length, 116,
+    '互動樣式 = 原 30 + 第一波 24 + 第二波 20 + 第三波 19 + 第四波 16 = 116');
+  assert.equal(new Set(LyricStyles.INTERACTIVE_STYLE_IDS).size, 116, '互動清單無重複');
   const nonInteractive = LyricStyles.ALL_STYLES
     .filter(s => LyricStyles.isImplemented(s.id) &&
       !LyricStyles.isInteractiveStyleId(s.id))
