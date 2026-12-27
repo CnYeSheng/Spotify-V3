@@ -2,19 +2,15 @@
  * visual-layer.js — 視覺預設的可疊加渲染層（Canvas 2D）＋選擇面板
  *
  * 授權與來源（見 LICENSE/NOTICE、docs/mineradio-port.md）：Mineradio
- * （XxHuberrr/Mineradio，GPL-3.0，clone HEAD 649c787）13 種視覺預設
+ * （XxHuberrr/Mineradio，GPL-3.0，clone HEAD 649c787）10 種視覺預設
  * 經使用者核准移植（2026-12-27）；GPL-3.0 第 13 條併入本專案
  * AGPL-3.0。幾何/配色公式在 visual-presets.js（各段註明 Mineradio
  * 來源檔案）；本檔負責 DOM/Canvas 渲染與面板，圖示為原創幾何圖形，
  * 不收 Mineradio logo/品牌/介面資產；預設名稱/描述/色盤/參數
  * 照原碼還原（2026-12-27 使用者要求，儲存 id 不變）。
- * 音域回响兩版（Ajin/CmzYa）與安魂骷髏模型（YUI7W）為第三方
- * 作品，名稱標示作者、只做原創近似（見 visual-presets.js 檔頭）。
  *
- * 疊加關係：#visual-preset-layer 固定整頁、插在背景模式層
- * （#folia-background-layer）之後（同 z-index 後者覆蓋）→ 疊在
- * 主題/Folia 背景之上、歌詞容器（z-index 1）之下，與歌詞樣式/
- * 背景模式共存互不取代。preset=off（預設）時整層 hidden。
+ * 疊加關係：一般頁面固定整頁；全螢幕時移進舞台，置於背景模式
+ * 之上、歌詞與模組本體之下。preset=off（預設）時整層 hidden。
  *
  * 音訊反應：Spotify SDK 無 PCM，改以播放進度＋歌詞換行 onset
  * 脈衝合成 energy（visual-presets.js pulseStep，含光敏封頂）。
@@ -79,6 +75,20 @@
     }
     var canvas = el('canvas', 'visual-preset-canvas', layer);
     var ctx = canvas.getContext('2d');
+
+    function placeLayer(context) {
+      var stage = context && context.presentation === 'fullscreen-stage'
+        ? document.querySelector('.lyric-stage') : null;
+      if (stage) {
+        if (layer.parentNode !== stage) stage.appendChild(layer);
+        return;
+      }
+      var bg = document.getElementById('folia-background-layer');
+      if (bg && bg.parentNode &&
+          (layer.parentNode !== bg.parentNode || layer.previousElementSibling !== bg)) {
+        bg.parentNode.insertBefore(layer, bg.nextSibling);
+      }
+    }
 
     var state = {
       settings: VP.defaultSettings(),
@@ -296,6 +306,7 @@
 
     function apply(settings) {
       state.settings = VP.validateSettings(settings);
+      placeLayer(getContext() || {});
       var preset = VP.presetById(state.settings.preset);
       document.documentElement.dataset.visualPreset = state.settings.preset;
       applyLyricPresentation(state.settings);
@@ -347,9 +358,6 @@
       void: '<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>',
       vinyl: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/>',
       'star-river': '<path d="M3 16c3-5 6-5 9 0s6 5 9 0"/><circle cx="18" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="7" cy="5" r="1" fill="currentColor" stroke="none"/>',
-      'skull-particles': '<circle cx="12" cy="10" r="6.5"/><path d="M9 20v-3.4M12 20v-3.4M15 20v-3.4"/><circle cx="9.4" cy="10.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.6" cy="10.6" r="1.3" fill="currentColor" stroke="none"/>',
-      'sonic-terrain': '<path d="M3 18l4-6 3.4 3L14 8l3 5 4-3"/><path d="M3 21h18"/>',
-      'sonic-wallpaper': '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
       'eclipse-ring': '<circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10" ry="4"/>',
       'neon-rain': '<path d="M6 3v9M11 2v13M16 4v8M20 3v11"/><path d="M4 20c4-2.6 12 2.6 16 0"/>',
       'prism-wings': '<path d="M12 12L3 5l2.6 8L12 10l6.4 3L21 5z"/><path d="M12 10v8"/>',

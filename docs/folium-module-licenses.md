@@ -351,3 +351,24 @@ antialias-ssaa-msaa（非樣式、無 LICENSE）、bpm-style-director/
 lyric-style-switcher/random-pool-plus（切換器非樣式）、
 stellar-stub（folium:2 契約）。逐模組登記見 NOTICE 與
 docs/folium-host.md 波2節。
+
+## 市場快照更正（2026-12-28）
+
+前文按 2026-12-27 對 cnb fork 的 HEAD 檢查，記錄巨幕與跳一跳
+「無本體」。重新檢查 folium-compound HEAD `6002aeb` 時，市場已
+收錄完整模組副本：cinerama 1.0.1（source commit
+`a75b8f18f6a9f2f17e5538fc3797a7e43bedd3cd`）與
+visualizer-jump 1.3.0（`3994f22a9a0a82eccbca09e6d362084d5b4ece46`）。
+兩者來源 repo 根目錄 AGPL-3.0，模組目錄沒有獨立 LICENSE；已於
+2026-12-28 原樣 vendor 執行檔與 import 圖，並在 `NOTICE` 登記根
+授權、作者、版本和來源 commit。
+
+同一快照新增 stellar-stub 0.1.3，套件內有 AGPL-3.0 LICENSE，
+已 vendor 其 client 與 `src/` 相依模組並接上 `stellar-stub` 樣式。
+此模組宣告 Folium 2；玩家面板分頁在本宿主不提供 UI，歌詞動畫則
+走現有兼容介面，需再做瀏覽器實際播放確認。
+
+重新分類後，未搬入的市場項目是四個非動畫工具／調度模組，以及
+兩個流動字幕變體。後兩者的 LICENSE 明文限定只能用於 Folia、
+禁止將程式碼用在其他專案或重新上傳；這是自訂限制性許可，並非
+OSI 開源授權。GitHub 公開託管不會改變 LICENSE 條款。

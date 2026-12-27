@@ -142,7 +142,7 @@ Mineradio (XxHuberrr/Mineradio)
   noting the Mineradio origin file and the GPL-3.0 license.
 
   Ported files (Mineradio visual presets / lyric display / lyrics
-  matching, wave 3 — 13 preset geometry/color formulas and display
+  matching, wave 3 — 10 Mineradio preset geometry/color formulas and display
   order, fx default tunings, lyric display-mode offsets, lyric
   motion profiles, derivative-version markers, cross-source
   translation grafting adapted from its NetEase translation
@@ -165,7 +165,7 @@ Mineradio (XxHuberrr/Mineradio)
   (Mineradio README/NOTICE). No logo, brand name, interface or
   visual-identity assets are included and panel icons are original
   geometric drawings. At the project owner's request (2026-12-27)
-  the 13 preset display names/descriptions, shader color palettes
+  the 10 Mineradio preset display names/descriptions, shader color palettes
   and tuning parameters were restored to the original presetMeta /
   fxDefaults / shader values (original simplified-Chinese spelling
   plus English subtitles, e.g. the ECLIPSE HALO preset; mapping
@@ -173,18 +173,15 @@ Mineradio (XxHuberrr/Mineradio)
   Storage ids are unchanged. Original particle count (183x183 =
   33489 at coverResolution 1.55) is recorded but not adopted;
   this project's performance caps remain.
-  Third-party presets are NOT covered by Mineradio's license and
-  are NOT copied: the two Sonic-Topography/Wallpaper-Engine
-  presets by Ajin and CmzYa, and the skull model credited to
-  YUI7W (assets/skull-*.bin), keep their original names with
-  author attribution but are re-created as original
-  approximations only (no third-party code, parameters or assets). Mineradio's account-backed sources (Qishui,
+  Three non-Mineradio third-party visual preset approximations were
+  removed from the player on 2026-12-28; no third-party code, parameters
+  or assets are included. Mineradio's account-backed sources (Qishui,
   Spotify lyrics), Electron desktop shell, Three.js/GSAP and other
   dependencies and assets are NOT included.
 
 Other references (concepts/methods only, no code copied):
   Folium market modules and visual presets by their respective authors
-  (e.g. Ajin, CmzYa) are NOT included and remain under their own terms.
+  are NOT included and remain under their own terms.
 
 Bundled third-party assets:
   - soloist/ is a saved mirror of Spotify's "Spotify Soloist"
@@ -1328,3 +1325,25 @@ Folium vendored modules wave 2 batch 3: newly added market visualizers (2026-12-
     path (repo root), commit 0fc0dd35c13a44e9ef300c057a5b4c4cf4e9dee8
     (folium-compound mods/community/room; vendored unmodified under
     public/folium-mods/room/, preview/build/test files excluded.)
+
+Folium market snapshot additions (2026-12-28)
+----------------------------------------------------------------------
+
+  - mega-screen: cinerama "巨幕歌词动画" v1.0.1 by tumuyan, AGPL-3.0
+    (source repository root license; no per-module LICENSE).
+    https://cnb.cool/ai-zoomer/fork-from/folia
+    path mods/cinerama, source commit a75b8f18f6a9f2f17e5538fc3797a7e43bedd3cd
+    (folium-compound mods/community/cinerama; runtime files copied without
+    modification under public/folium-mods/cinerama/; preview and README excluded.)
+  - jump-jump: visualizer-jump "跳一跳歌词特效" v1.3.0 by tumuyan,
+    AGPL-3.0 (source repository root license; no per-module LICENSE).
+    https://cnb.cool/ai-zoomer/fork-from/folia
+    path mods/visualizer-jump, source commit 3994f22a9a0a82eccbca09e6d362084d5b4ece46
+    (folium-compound mods/community/visualizer-jump; runtime files copied without
+    modification under public/folium-mods/visualizer-jump/; preview and README excluded.)
+  - stellar-stub: "下一站，重逢" v0.1.3 by Yekong, AGPL-3.0.
+    https://github.com/Yekong995/stellar-stub
+    commit 8f7a0099a6de336aa4f19aa06dc69c2676917a1f
+    (folium-compound mods/community/stellar-stub; runtime client, src imports,
+    mod.json, signature and LICENSE copied under public/folium-mods/stellar-stub/;
+    demo and upstream test files excluded.)

@@ -26,7 +26,7 @@ GPL-3.0、合併作品適用 AGPL 的網路互動條款（見 `NOTICE`）。
   與 119 種歌詞樣式＋6 種背景模式共存互不取代；歌詞搜尋保留
   多來源並行評分早退與既有 API 格式，不改來源集合啟用狀態。
 
-## 視覺預設 13 種對照（原名還原＋參數對齊）
+## Mineradio 原生視覺預設 10 種對照（原名還原＋參數對齊）
 
 來源：`public/js/modules/07-fx/00-preset-archive-data.js`
 （presetMeta／presetDisplayOrder）、
@@ -45,9 +45,6 @@ localStorage 持久化（`visual-preset-settings-v1`）。
 | 3 | 虚空 | 虛空 | 無粒子（alpha 0），留給自訂背景 | 與「關閉」差別：保留選擇狀態、層仍掛載 |
 | 4 | 唱片 | 唱片 | VINYL：p `(uv-0.5)*5.12`、recordR 2.46／coverR 1.18、bassDrive `smoothstep(0.08,0.78,bass+beat*0.82)`、highDrive `smoothstep(0.05,0.46,treble)`、hiResGuard（coverRes 預設 1.55→1）groove 58／fineGroove 92／guard 0.38·0.44·0.48·0.36、溝槽色 `#0d0e0f`→白邊 `#ebf0f0`、溝槽封面權重 `0.18*(1-vinylN)*0.32`、旋轉 `0.40+bass*0.09` | 旋轉非積分近似（原版 uVinylSpin 逐幀累積）；tick/highDrive 併入 colorMix |
 | 5 | 星河 | 星河 | WALLPAPER PULSE：bassGlow/midGlow/highGlow 原係數、lane<0.80 緞帶 bandCoord `lane/0.80*5.65`、flow `t*(0.0034+bandN*0.0038+seed*0.0022)+seed*0.53`、ridge 中心 `0.43+(seed-0.5)*0.18` 寬 `0.25+seed*0.04`、alpha `0.18+ridge*0.78+…`、aurora `#85dbff→#b394ff`、封面權重 `1-(0.62+ridge*0.22)`；星塵 twinkle `pow(…,5)` 頻率 `t*(0.24+seed*0.42)`、alpha `dust*(0.16+twinkle*0.46+…)` | 3D 螺旋（spiralRadius 9.2~27、zLayer -23.5~15.5）改 2D 緞帶投影；背景星河 1400 顆不另加（效能封頂） |
-| 6 | 安魂 | 骷髏粒子 | 名稱還原、desc 標「骷髅·YUI7W · 原創近似」；僅骨白配色意象（skullBaseColors boneA `#b8ae98`／boneB `#fff4d8`） | **第三方**：骷髏模型署名 YUI7W、資產 `assets/skull-*.bin` 無授權標示 → 不複製程式碼/資產，程序化剪影原創近似；下頜開合／鏡頭不移植 |
-| 7 | 音域回响 Sonic-Topography | 聲波地形 | 名稱還原、desc 標「作者 Ajin · 原創近似」 | **第三方**：作者 Ajin，源自 yin-yizhen/sonic-topography，檔案頭未標授權 → 不複製演算法/參數，原創近似 |
-| 8 | 音域回响 Wallpaper Engine | 聲波壁紙 | 名稱還原、desc 標「作者 CmzYa · 原創近似」 | **第三方**：作者 CmzYa 的 Wallpaper Engine 壁紙 → 不收壁紙資產／橋接程式，原創近似 |
 | 9 | 月蚀圣环 ECLIPSE HALO | 蝕影光環 | 8 圈、theta `+ringIndex*0.47+t*(0.035+ringN*0.026)`、eclipseDrive `smoothstep(0.06,0.76,bass)*0.17+beat*0.08`、radius `0.92+ringN*3.18+(ringLocal-0.5)*0.24+drive*(0.18+ringN*0.34)`、eccentric `0.49+ringN*0.20`、tilt `-0.34+ringN*0.72`、corona `pow(…,8)`、alpha 原式、色盤 coldRim `#7ad1ff`→antiqueGold `#edb861`→ridge 白 `#faf5e0`、封面權重 `(1-(0.62+ridge*0.20))*0.72`、meta accent `#e8c98d/#8fd8ff` | 半徑 /7.6 正規化、zh 併入 y 投影 |
 | 10 | 雨幕霓虹 NEON DRIZZLE | 霓虹雨絲 | 52 欄、rainSeed/rainSpeed/fall 原式、wind `(0.08+seed*0.12)`、cityDepth→perspective `0.76+seed*0.34`、dash `pow(…,10)`、dropHead `pow(…,18)`、alpha `(0.09+dash*0.40+dropHead*(0.22+treble*0.30))*(0.58+perspective*0.42)`、三色 `#33e0ff→#ff42a1→#ffb84d`、封面權重 `(1-(0.58+dash*0.18))*0.82`、meta accent `#67efff/#ff6bb5` | xRain 11.8 世界寬正規化 |
 | 11 | 折光蝶群 PRISM FLOCK | 折光翼群 | 12 組、flockCenter `gx*2.42/gy*2.10`＋遷徙振幅 0.48/0.36、migrate `t*(0.018+seed*0.018)`、flap `sin(t*(0.72+seed*0.35)+i*1.7)*(0.34+mid*0.42+beat*0.16)`、lx `sign*(0.12+pow(ax,0.76)*0.88)`、ly `wingY*(0.48+(1-ax)*0.22)`、heading `-0.20+(seed-0.5)*0.70`、alpha 原式、色盤 `#6bf0d1→#f59eeb→#ffe8a3`、封面權重 `(1-(0.60+wingMask*0.18))*0.78`、meta accent `#f0d7ff/#75e6d1` | 世界座標 ×0.087；lz 拍翅深度映射粒徑/alpha |
@@ -126,10 +123,10 @@ QQ／酷狗／汽水／Spotify／網易雲各走自己端點），弱於我們�
 
 ## 移植清單（檔案）
 
-- `public/js/modules/visual-presets.js` — 13 種註冊表（原名/
+- `public/js/modules/visual-presets.js` — 10 種 Mineradio 原生註冊表（原名/
   舊中性名對照、palette、originalParticles）/顯示順序、
   FX_DEFAULTS、設定驗證持久化、效能預算、onset 脈衝與頻段
-  近似、13 種幾何公式（原係數）、歌詞顯示 offsets、motion profile。
+  對照、10 種幾何公式（原係數）、歌詞顯示 offsets、motion profile。
 - `public/js/modules/visual-layer.js`（新）— Canvas 疊加渲染、
   封面取樣、rAF/visibility/reduced-motion、選擇面板（原創圖示）。
 - `public/index.html`／`public/script.js`／`public/styles.css` —
@@ -144,5 +141,6 @@ QQ／酷狗／汽水／Spotify／網易雲各走自己端點），弱於我們�
 - 未做真實瀏覽器/手機視覺驗證（Canvas 幾何以純函數測試覆蓋；
   實際觀感、封面 CORS 取樣、手機效能待使用者實測）。
 - 律動由歌詞換行驅動，無歌詞/純音樂時只有緩慢呼吸律動。
-- 第三方三種（安魂/音域回响×2）名稱還原並標作者，視覺為意象近似，
-  與原作視覺不同，屬刻意為之（授權未涵蓋）。
+- 2026-12-28 清理：移除三種非 Mineradio 原生、由第三方作品啟發的
+  預設近似，不再列入視覺面板與渲染器；只保留 Mineradio 本體的
+  十種預設。

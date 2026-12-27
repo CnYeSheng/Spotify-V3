@@ -1,8 +1,8 @@
 'use strict';
 /**
  * Mineradio 移植（波 3，2026-12-27，GPL-3.0 併入 AGPL-3.0，見
- * NOTICE、docs/mineradio-port.md）：13 種視覺預設可疊加視覺層、
- * 原名/原參數還原（儲存 id 不變）、第三方預設原創近似、
+ * NOTICE、docs/mineradio-port.md）：10 種 Mineradio 視覺預設可疊加視覺層、
+ * 原名/原參數還原（儲存 id 不變）、
  * 效能封頂/手機降載/reduced-motion/
  * 光敏安全、歌詞顯示/動態補強、歌詞衍生標記與跨來源翻譯嫁接。
  */
@@ -24,54 +24,46 @@ const sw = read('public/sw.js');
 const notice = read('NOTICE');
 const docs = read('docs/mineradio-port.md');
 
-test('視覺預設盤點：13 種齊全、索引對照 Mineradio presetMeta', () => {
-  assert.equal(VP.PRESETS.length, 13);
+test('視覺預設盤點：10 種 Mineradio 原生預設、第三方項目已移除', () => {
+  assert.equal(VP.PRESETS.length, 10);
   assert.deepEqual(VP.PRESETS.map((p) => p.index),
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    [0, 1, 2, 3, 4, 5, 9, 10, 11, 12]);
   assert.deepEqual(VP.PRESET_IDS, [
     'cover-silk', 'tunnel', 'orbit-planet', 'void', 'vinyl', 'star-river',
-    'skull-particles', 'sonic-terrain', 'sonic-wallpaper', 'eclipse-ring',
-    'neon-rain', 'prism-wings', 'abyss-bloom'
+    'eclipse-ring', 'neon-rain', 'prism-wings', 'abyss-bloom'
   ]);
-  // 面板順序對照 presetDisplayOrder [0,9,10,11,12,6,7,8,5,4,2,1,3]，off 最前
+  // 面板順序保留 Mineradio 原生預設順序，移除第三方預設後 off 最前
   assert.deepEqual(VP.DISPLAY_ORDER, ['off', 'cover-silk', 'eclipse-ring',
-    'neon-rain', 'prism-wings', 'abyss-bloom', 'skull-particles',
-    'sonic-terrain', 'sonic-wallpaper', 'star-river', 'vinyl',
+    'neon-rain', 'prism-wings', 'abyss-bloom', 'star-river', 'vinyl',
     'orbit-planet', 'tunnel', 'void']);
 });
 
-test('原名還原：presetMeta 原名/描述、id 不變、第三方標作者近似', () => {
+test('原名還原：presetMeta 原名/描述與 id', () => {
   // 原碼寫法（簡體＋英文副名）以原碼為準
   assert.deepEqual(VP.PRESETS.map((p) => p.name), [
-    'emily专辑封面', '滚筒', '星球', '虚空', '唱片', '星河', '安魂',
-    '音域回响 Sonic-Topography', '音域回响 Wallpaper Engine',
+    'emily专辑封面', '滚筒', '星球', '虚空', '唱片', '星河',
     '月蚀圣环 ECLIPSE HALO', '雨幕霓虹 NEON DRIZZLE',
     '折光蝶群 PRISM FLOCK', '深海绽放 ABYSSAL BLOOM'
   ]);
   assert.deepEqual(VP.PRESETS.map((p) => p.desc), [
     '封面粒子 · 快速入场', '隧道 · 沉浸感', '星球 · 雕塑感',
     '无粒子 · 自定义背景', '唱片 · 圆形封面', '壁纸粒子 · 音乐律动',
-    '骷髅·YUI7W · 原創近似', '作者 Ajin · 原創近似',
-    '作者 CmzYa · 原創近似', '黑曜轨道 · 冷金日冕',
+    '黑曜轨道 · 冷金日冕',
     '城市雨丝 · 色谱残光', '折纸翼阵 · 光谱迁徙', '生物荧光 · 潮汐花冠'
   ]);
   // 儲存 id 不變（localStorage 設定不失效），舊中性名保留對照
   assert.deepEqual(VP.PRESETS.map((p) => p.formerName), [
-    '封面絲綢', '滾筒', '星球', '虛空', '唱片', '星河', '骷髏粒子',
-    '聲波地形', '聲波壁紙', '蝕影光環', '霓虹雨絲', '折光翼群', '深海花冠'
+    '封面絲綢', '滾筒', '星球', '虛空', '唱片', '星河',
+    '蝕影光環', '霓虹雨絲', '折光翼群', '深海花冠'
   ]);
-  const approx = VP.PRESETS.filter((p) => p.origin === 'third-party-approx');
-  assert.deepEqual(approx.map((p) => p.id),
-    ['skull-particles', 'sonic-terrain', 'sonic-wallpaper']);
-  assert.deepEqual(approx.map((p) => p.author),
-    ['YUI7W（骷髏模型）', 'Ajin', 'CmzYa']);
+  assert.ok(VP.PRESETS.every((p) => p.origin === 'mineradio'));
   for (const p of VP.PRESETS) {
     assert.ok(docs.includes(p.name), `docs 對照原名 ${p.name}`);
     assert.ok(docs.includes(p.formerName), `docs 對照舊名 ${p.formerName}`);
   }
-  assert.ok(docs.includes('Ajin') && docs.includes('CmzYa') &&
-    docs.includes('YUI7W'), 'docs 標示第三方作者');
-  assert.ok(!layer.includes('skull-decimation'), '不收骷髏模型資產');
+  for (const id of ['skull-particles', 'sonic-terrain', 'sonic-wallpaper']) {
+    assert.equal(VP.presetById(id), null, `${id} 已移除`);
+  }
   assert.ok(layer.includes('原創幾何圖示'), '圖示為原創幾何圖形');
   assert.ok(notice.includes('Mineradio'), 'NOTICE 標示 Mineradio');
 });
@@ -182,7 +174,7 @@ test('光敏安全：脈衝間隔/振幅封頂、energy 不超 1', () => {
   }
 });
 
-test('幾何：13 種輸出有限、alpha 封頂、虛空無粒子', () => {
+test('幾何：10 種輸出有限、alpha 封頂、虛空無粒子', () => {
   const bands = { bass: 0.7, mid: 0.6, treble: 0.5, beat: 0.8 };
   for (const p of VP.PRESETS) {
     let visible = 0;

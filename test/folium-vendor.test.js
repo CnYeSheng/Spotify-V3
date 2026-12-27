@@ -39,10 +39,12 @@ test('vendor：catalog 樣式皆在註冊表、modId 目錄與 manifest 完整',
   }
 });
 
-test('vendor：未搬樣式不在 catalog（流動字幕/多巴胺/巨幕/跳一跳/空白/阿虞）', () => {
+test('vendor：限制或未支援項目不在 catalog（流動字幕/多巴胺/空白/阿虞）', () => {
   for (const id of ['flowing-captions', 'flowing-captions-simple',
-    'flowing-captions-full', 'dopamine', 'mega-screen', 'jump-jump',
-    'blank-stage', 'ayu']) {
+    'flowing-captions-full', 'dopamine', 'blank-stage', 'ayu']) {
     assert.equal(H.modForStyle(id), null, id + ' 維持既有渲染');
   }
+  assert.equal(H.modForStyle('mega-screen').modId, 'cinerama');
+  assert.equal(H.modForStyle('jump-jump').modId, 'visualizer-jump');
+  assert.equal(H.modForStyle('stellar-stub').modId, 'stellar-stub');
 });

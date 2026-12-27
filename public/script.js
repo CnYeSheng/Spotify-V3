@@ -5939,10 +5939,11 @@ class SpotifyLyricsPlayer {
             }
             return;
         }
-        // 模組已載入但 activate/mount/執行崩潰：退回經典列表並提示
-        this.showToast('模組樣式出錯，已退回經典列表');
-        if (this._lyricStyleSettings && this._lyricStyleSettings.styleId !== 'classic') {
-            this._lyricStyleSettings.styleId = 'classic';
+        // 模組已載入但 activate/mount/執行崩潰：退回可用的預設樣式
+        this.showToast('模組樣式出錯，已切回預設樣式');
+        if (this._lyricStyleSettings &&
+            this._lyricStyleSettings.styleId !== window.LyricStyles.DEFAULT_STYLE_ID) {
+            this._lyricStyleSettings.styleId = window.LyricStyles.DEFAULT_STYLE_ID;
             this._applyLyricStyleSettings(true);
         }
     }
@@ -5953,26 +5954,41 @@ class SpotifyLyricsPlayer {
         const mod = fullscreenActive ? this._foliumModForCurrentStyle() : null;
         const modStage = document.getElementById('folium-mod-stage');
         if (!mod || this._foliumModUnavailable[mod.modId] || !modStage) {
-            if (this._foliumModActive) {
-                this._foliumHost?.unmount();
-                this._foliumModActive = false;
-                this._stageEl?.classList.remove('folium-mod-active');
-                if (modStage) modStage.hidden = true;
-            }
+            this._foliumHost?.unmount();
+            this._foliumModActive = false;
+            this._foliumPendingStyleId = '';
+            this._foliumMountedStyleId = '';
+            this._stageEl?.classList.remove('folium-mod-active');
+            if (modStage) modStage.hidden = true;
             return false;
         }
         const host = this._ensureFoliumHost();
         if (!host) return false;
-        this._foliumModActive = true;
-        modStage.hidden = false;
-        this._stageEl?.classList.add('folium-mod-active');
+        if (this._foliumModActive && this._foliumMountedStyleId === mod.styleId) return true;
+        if (this._foliumPendingStyleId === mod.styleId) return false;
+        this._foliumModActive = false;
+        this._foliumMountedStyleId = '';
+        this._foliumPendingStyleId = mod.styleId;
+        this._stageEl?.classList.remove('folium-mod-active');
+        modStage.hidden = true;
         host.mountStyle({
             styleId: mod.styleId,
             container: modStage,
             getState: () => this._foliumState(),
             onError: (info) => this._onFoliumModError(info)
-        }).catch(() => { /* 錯誤已由 onError 處理（退回原生/經典） */ });
-        return true;
+        }).then((result) => {
+            if (result?.stale || this._foliumPendingStyleId !== mod.styleId ||
+                !this._isFullscreenStageActive() ||
+                this._lyricStyleSettings?.styleId !== mod.styleId) return;
+            this._foliumPendingStyleId = '';
+            this._foliumMountedStyleId = mod.styleId;
+            this._foliumModActive = true;
+            modStage.hidden = false;
+            this._stageEl?.classList.add('folium-mod-active');
+        }).catch(() => {
+            if (this._foliumPendingStyleId === mod.styleId) this._foliumPendingStyleId = '';
+        });
+        return false;
     }
 
     // 全螢幕封面背景同步：目前歌曲封面模糊鋪滿＋暗化（CSS），
@@ -6004,6 +6020,9 @@ class SpotifyLyricsPlayer {
         this._stageCoverLayer = nextIndex;
         if (this._backgroundLayer && this._backgroundSettings) {
             this._backgroundLayer.apply(this._backgroundSettings);
+        }
+        if (this._visualLayer && this._visualSettings) {
+            this._visualLayer.refresh();
         }
     }
 

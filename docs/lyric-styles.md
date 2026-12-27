@@ -19,6 +19,11 @@ MiSide 掉落/淨屏，見文末「Folium 模組授權盤點與第一批移植�
 授權未明→原創實作，只參考名稱/概念，origin 標 folia-mod；Folia 的字體/圖片/表情包等資產
 亦未收錄，視覺以 CSS/Canvas 重現。
 
+目前播放器的歌詞樣式選單與設定只保留 Folium 模組本體已接通的項目，
+清單由 `folium-host.js` 的模組對應表產生（99 種）。經典列表、Folia
+內建原生樣式，以及未接通模組本體的樣式不會出現在播放器可選清單；
+舊版儲存的上述樣式設定會回復到「換景」模組。
+
 ## 盤點口徑（2026-12-26 公開來源查證）
 
 - **Folia 內建樣式 19 種**：v0.7.22 公開清單 15 種（流光、心象、雲階、
@@ -1946,3 +1951,13 @@ LIZI 空檔補移植第 4 批（2026-12-27，收尾，來源同第 1 批；
 | 空間游走之線 spatial-wandering-line | 716 空间游走之线 `lizi-716-walking-line` | 美術館 XZ 單線/發光筆尖/座標網 |
 | 暗工業檔案 dark-industrial-archive | 717 暗工业档案 `lizi-717-industrial-archive` | 純黑檔案/遙測/紅 #d41c24 |
 | 訊號撕裂 signal-tear | 720 信号撕裂 `lizi-720-signal-tear` | CRT 故障/品紅 #FF00A8/酸青 #00FFC6 |
+
+## Folium 市場快照補齊（2026-12-28）
+
+市場模組本體補入巨幕（cinerama）、跳一跳（visualizer-jump）與
+「下一站，重逢」（stellar-stub）。前兩者已存在樣式註冊項，現在
+全螢幕由社區模組本體接管；stellar-stub 新增為獨立可選樣式。
+目前註冊表為 `STYLES` 124 種、含經典列表的 `ALL_STYLES` 125 種，
+全部 implemented。
+市場模組宿主與授權細節見 `docs/folium-host.md` 與
+`docs/folium-module-licenses.md`。

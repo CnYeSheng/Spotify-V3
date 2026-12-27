@@ -267,3 +267,29 @@ vendor 步驟待使用者了解風險後明確同意再進行（見「待辦」�
   音訊/設定面板的模組行為可能與 Folia 不同（見相容性
   限制）；repo 體積增加約 69.6 MB（signal-channel 引擎
   單檔約 13.9 MB 為最大宗）。
+
+## 市場快照更新（2026-12-28）
+
+重新核對 folium-compound HEAD `6002aeb` 後，補入先前盤點時未能
+從上游 fork 目錄取到的巨幕（cinerama 1.0.1）與跳一跳
+（visualizer-jump 1.3.0），以及新登記的「下一站，重逢」
+（stellar-stub 0.1.3，Folium 2）。模組程式碼來自市場審查副本，
+未改寫；cinerama / visualizer-jump 套件本身沒有 LICENSE 檔，
+按其來源 repo 根 AGPL-3.0 登記並附授權全文。stellar-stub 套件
+自帶 AGPL-3.0 LICENSE。
+
+目前 `MOD_CATALOG` 有 **99 個 styleId 對應、98 個不同模組**
+（波光與動感波光共用 wave-light）。Folium 1.0 模組由模組本體
+渲染；stellar-stub 使用 Folium 2 client API，現有宿主提供其所需的
+播放、歌詞時鐘、主題、視覺註冊與事件介面，播放器面板分頁註冊
+保持 no-op。首次使用前仍需在真實瀏覽器確認這個 Folium 2 模組的
+場景與單曲時間表顯示。
+本專案歌詞樣式註冊表目前有 124 個 `STYLES` 加經典列表，合計
+125 個可選項；前述 `MOD_CATALOG` 數字只統計 Folium 模組接線。
+Service worker 更新為 `static-v61`；模組本體仍按需載入，不加入
+靜態預快取。
+
+目錄中另外有四個工具／調度模組（抗鋸齒、BPM 導演、樣式切換、
+隨機池），不算獨立歌詞動畫樣式。流動字幕兩個變體附「僅限 Folia」
+許可，禁止在其他專案重用程式碼，仍使用本專案原有實作；其 GitHub
+公開託管與 Folium 市場上架許可不等於一般開源授權。

@@ -159,6 +159,20 @@
     // onset 脈衝狀態（歌詞換行觸發；公式照 Folia 隱現）
     var pulse = { energy: 0, previousEnergy: 0, onset: 0, smoothed: 0, power: 0, lastAt: 0 };
 
+    function placeLayer(context) {
+      var stage = context && context.presentation === 'fullscreen-stage'
+        ? document.querySelector('.lyric-stage') : null;
+      if (stage) {
+        if (layer.parentNode !== stage) stage.appendChild(layer);
+        return;
+      }
+      var themeLayer = document.getElementById('theme-background-layer');
+      if (themeLayer && themeLayer.parentNode &&
+          (layer.parentNode !== themeLayer.parentNode || layer.previousElementSibling !== themeLayer)) {
+        themeLayer.parentNode.insertBefore(layer, themeLayer.nextSibling);
+      }
+    }
+
     function budget() {
       return BM.backgroundBudget(settings.mode, {
         width: window.innerWidth, mobile: isMobile(), reducedMotion: reducedMotion()
@@ -174,6 +188,7 @@
     function apply(nextSettings) {
       settings = BM.validateSettings(nextSettings);
       var ctx = getContext();
+      placeLayer(ctx);
       var priority = BM.resolveBackgroundPriority(settings, ctx);
       document.documentElement.dataset.backgroundMode = priority.foliaLayerVisible ? settings.mode : 'theme';
       if (document.body) document.body.dataset.backgroundMode = document.documentElement.dataset.backgroundMode;

@@ -2,7 +2,7 @@
  * visual-presets.js — 視覺預設層的純邏輯核心（UMD：瀏覽器 global + Node require）
  *
  * 授權與來源（見 LICENSE/NOTICE、docs/mineradio-port.md）：
- * Mineradio（XxHuberrr/Mineradio，GPL-3.0，clone HEAD 649c787）13 種
+ * Mineradio（XxHuberrr/Mineradio，GPL-3.0，clone HEAD 649c787）10 種
  * 視覺預設的幾何/配色/調校邏輯，2026-12-27 經使用者核准移植。GPL-3.0
  * 第 13 條允許與 AGPL-3.0 作品合併；移植段落維持 GPL-3.0、合併作品
  * 適用 AGPL 網路互動條款。來源檔案：
@@ -21,14 +21,6 @@
  * 儲存 id 不變（cover-silk 等），只改顯示名，既有 localStorage
  * 設定不失效。Mineradio 名稱/MR Logo/介面視覺身分資產仍不收，
  * 圖示為本專案原創幾何圖形（不複製 presetIcons）。
- *
- * 第三方作者預設（非 Mineradio 本體授權涵蓋：名稱還原並標示
- * 出處作者，但程式碼/資產不複製，只做原創近似，見 docs）：
- * - 音域回响 Sonic-Topography（作者 Ajin，源自
- *   yin-yizhen/sonic-topography，檔案頭未標授權）原創近似
- * - 音域回响 Wallpaper Engine（作者 CmzYa 壁紙）原創近似
- * - 安魂（骷髏模型署名 YUI7W，模型資產 assets/skull-*.bin 無
- *   授權標示）程序化原創近似，不收模型資產
  *
  * 差異：Mineradio 以 Three.js WebGL 點精靈＋即時 PCM 頻段（bass/mid/
  * treble/beat）驅動；本專案 Spotify Web Playback SDK 不提供 PCM，
@@ -98,24 +90,6 @@
       accent: '#85dbff', accent2: '#b394ff',
       palette: ['#85dbff', '#b394ff', '#ebf7ff'],
       coverMix: 0.27, baseParticles: 2400, originalParticles: ORIGINAL_PARTICLES },
-    { id: 'skull-particles', index: 6, name: '安魂', formerName: '骷髏粒子',
-      desc: '骷髅·YUI7W · 原創近似', origin: 'third-party-approx',
-      author: 'YUI7W（骷髏模型）',
-      // skullBaseColors boneA #b8ae98 / boneB #fff4d8（僅配色意象）
-      accent: '#b8ae98', accent2: '#fff4d8', palette: ['#b8ae98', '#fff4d8'],
-      coverMix: 0.15, baseParticles: 2400, originalParticles: null },
-    { id: 'sonic-terrain', index: 7, name: '音域回响 Sonic-Topography',
-      formerName: '聲波地形',
-      desc: '作者 Ajin · 原創近似', origin: 'third-party-approx',
-      author: 'Ajin',
-      accent: '#33e6ff', accent2: '#ff3c19', palette: ['#33e6ff', '#ff3c19'],
-      coverMix: 0.2, baseParticles: 2400, originalParticles: null },
-    { id: 'sonic-wallpaper', index: 8, name: '音域回响 Wallpaper Engine',
-      formerName: '聲波壁紙',
-      desc: '作者 CmzYa · 原創近似', origin: 'third-party-approx',
-      author: 'CmzYa',
-      accent: '#ff8a7a', accent2: '#7ac8ff', palette: ['#ff8a7a', '#7ac8ff'],
-      coverMix: 0.25, baseParticles: 2000, originalParticles: null },
     { id: 'eclipse-ring', index: 9, name: '月蚀圣环 ECLIPSE HALO',
       formerName: '蝕影光環',
       desc: '黑曜轨道 · 冷金日冕', origin: 'mineradio',
@@ -151,8 +125,8 @@
   ];
   // 面板顯示順序（Mineradio presetDisplayOrder，換成 id；'off' 恆最前）
   var DISPLAY_ORDER = ['off', 'cover-silk', 'eclipse-ring', 'neon-rain',
-    'prism-wings', 'abyss-bloom', 'skull-particles', 'sonic-terrain',
-    'sonic-wallpaper', 'star-river', 'vinyl', 'orbit-planet', 'tunnel', 'void'];
+    'prism-wings', 'abyss-bloom', 'star-river', 'vinyl', 'orbit-planet',
+    'tunnel', 'void'];
   var PRESET_IDS = PRESETS.map(function (p) { return p.id; });
 
   function presetById(id) {
@@ -637,66 +611,6 @@
           luminous * (0.32 + b.treble * 0.22)));
         out.coverMix = (1 - 0.68) * 0.72;
         out.size = 0.7 + luminous * 0.7;
-        return out;
-      }
-      case 'skull-particles': { // 原創近似：程序化骷髏剪影（不收 YUI7W 模型資產）
-        // 以 rand 散佈取樣點，落在頭顱橢圓/下頜梯形內才顯示；
-        // 眼窩/鼻孔為暗區。骨白配色對照原版 skullBaseColors 概念。
-        var sx = (r * 2 - 1) * 0.3;
-        var sy = (hash11(r * 977.3) * 2 - 1) * 0.42;
-        var cranium = Math.pow(sx / 0.26, 2) + Math.pow((sy + 0.1) / 0.3, 2) <= 1;
-        var jaw = sy > 0.12 && sy < 0.4 && Math.abs(sx) < 0.17 - (sy - 0.12) * 0.18;
-        var eyeL = Math.pow((sx + 0.1) / 0.062, 2) + Math.pow((sy - 0.02) / 0.075, 2) <= 1;
-        var eyeR = Math.pow((sx - 0.1) / 0.062, 2) + Math.pow((sy - 0.02) / 0.075, 2) <= 1;
-        var nose = Math.abs(sx) < 0.028 && sy > 0.06 && sy < 0.16;
-        var sway = Math.sin(t * 0.3) * 0.012;
-        var breathe = 1 + b.bass * 0.02 * K + b.beat * 0.01;
-        out.x = 0.5 + (sx * breathe + sway) * 1.15;
-        out.y = 0.5 + sy * breathe;
-        if ((!cranium && !jaw) || eyeL || eyeR || nose) {
-          out.alpha = 0;
-          return out;
-        }
-        var teeth = jaw && sy > 0.3 ? (Math.sin(sx * 220) > 0 ? 0.25 : 0) : 0;
-        out.alpha = clamp01(0.5 + hash11(r * 331) * 0.4 - teeth + b.treble * 0.1);
-        out.colorMix = clamp01(0.25 + hash11(r * 557) * 0.6);
-        out.size = 0.8;
-        return out;
-      }
-      case 'sonic-terrain': { // 原創近似：聲波地形（不複製 Ajin 演算法）
-        // 網格平面透視＋中心漣漪（漣漪壽命/流星概念僅取意象）；
-        // 高度由歌詞脈衝 energy 驅動，冷→暖色對照原版預設色概念。
-        var gx2 = u * 2 - 1;
-        var depth = v; // 0 近 1 遠
-        var dist = Math.hypot(gx2, depth - 0.35);
-        var ripple = Math.sin(dist * 14 - t * 2.2) * Math.exp(-dist * 1.6) *
-          (0.25 + b.bass * 0.75);
-        var height = (Math.sin(gx2 * 5 + t * 0.4) * 0.3 +
-          Math.sin(depth * 7 - t * 0.3) * 0.25 + ripple) * 0.09 * K;
-        var persp = 0.35 + depth * 0.85;
-        out.x = 0.5 + gx2 * 0.62 * persp;
-        out.y = 0.88 - depth * 0.62 - height * persp;
-        out.alpha = clamp01(0.25 + Math.abs(height) * 4 + b.treble * 0.15);
-        out.colorMix = clamp01(0.5 + height * 5);
-        out.size = 0.6 + persp * 0.7;
-        return out;
-      }
-      case 'sonic-wallpaper': { // 原創近似：環形頻譜壁紙（不複製 CmzYa 壁紙）
-        var bars = 72;
-        var barIndex = Math.floor(u * bars);
-        var barLocal = u * bars - barIndex;
-        var bandPhase = hash11(barIndex * 13.7);
-        var level = clamp01(0.25 + b.bass * 0.5 * Math.abs(Math.sin(barIndex * 0.7 + t * 0.8)) +
-          b.treble * 0.35 * Math.abs(Math.sin(barIndex * 1.9 - t * 1.6)) +
-          b.beat * 0.25 * bandPhase);
-        var ang = (barIndex / bars) * 2 * PI + t * 0.05;
-        var ringR = 0.2 + v * 0.3 * level;
-        out.x = 0.5 + Math.cos(ang) * ringR * 1.25;
-        out.y = 0.5 + Math.sin(ang) * ringR;
-        out.alpha = clamp01((1 - v * 0.55) * (0.3 + level * 0.6)) *
-          (barLocal > 0.15 && barLocal < 0.85 ? 1 : 0.25);
-        out.colorMix = clamp01(v * 0.7 + level * 0.3);
-        out.size = 0.8;
         return out;
       }
       default:

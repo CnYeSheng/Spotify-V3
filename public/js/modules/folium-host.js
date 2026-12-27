@@ -152,7 +152,10 @@
     {"styleId": "go-code-lyrics", "modId": "go-code-lyrics", "name": "Go Code Lyrics", "license": "AGPL-3.0", "author": "Go Code Lyrics contributors", "source": "https://github.com/Sayge1/Go-code-lyrics", "sourcePath": "mod/go-code-lyrics", "sourceCommit": "c2138f5ed1c3a6625b9d8979166654c55b65a23d", "compoundPath": "mods/community/go-code-lyrics", "version": "1.2.4"},
     {"styleId": "kotonoha", "modId": "kotonoha", "name": "言叶", "license": "MIT", "author": "2025Bigeye", "source": "https://github.com/2025Bigeye/kotonoha", "sourcePath": "", "sourceCommit": "9dcb1e64a45f83a39d588bd7587c92a9817c3868", "compoundPath": "mods/beta/kotonoha", "version": "0.4.2"},
     {"styleId": "molten-iron-fireworks", "modId": "molten-iron-fireworks", "name": "铁树银花", "license": "MIT", "author": "YNXLDSMJT", "source": "https://github.com/YNXLDSMJT/molten-iron-fireworks", "sourcePath": "", "sourceCommit": "ec8160ab41a31d010f4c6b0a63e1069aafd68320", "compoundPath": "mods/community/molten-iron-fireworks", "version": "1.0.0"},
-    {"styleId": "room", "modId": "room", "name": "房间", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/room", "sourcePath": "", "sourceCommit": "0fc0dd35c13a44e9ef300c057a5b4c4cf4e9dee8", "compoundPath": "mods/community/room", "version": "1.0.1"}
+    {"styleId": "room", "modId": "room", "name": "房间", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/room", "sourcePath": "", "sourceCommit": "0fc0dd35c13a44e9ef300c057a5b4c4cf4e9dee8", "compoundPath": "mods/community/room", "version": "1.0.1"},
+    {"styleId": "mega-screen", "modId": "cinerama", "name": "巨幕歌词动画", "license": "AGPL-3.0", "author": "tumuyan", "source": "https://cnb.cool/ai-zoomer/fork-from/folia", "sourcePath": "mods/cinerama", "sourceCommit": "a75b8f18f6a9f2f17e5538fc3797a7e43bedd3cd", "compoundPath": "mods/community/cinerama", "version": "1.0.1"},
+    {"styleId": "jump-jump", "modId": "visualizer-jump", "name": "跳一跳歌词特效", "license": "AGPL-3.0", "author": "tumuyan", "source": "https://cnb.cool/ai-zoomer/fork-from/folia", "sourcePath": "mods/visualizer-jump", "sourceCommit": "3994f22a9a0a82eccbca09e6d362084d5b4ece46", "compoundPath": "mods/community/visualizer-jump", "version": "1.3.0"},
+    {"styleId": "stellar-stub", "modId": "stellar-stub", "name": "下一站，重逢", "license": "AGPL-3.0", "author": "Yekong", "source": "https://github.com/Yekong995/stellar-stub", "sourcePath": "", "sourceCommit": "8f7a0099a6de336aa4f19aa06dc69c2676917a1f", "compoundPath": "mods/community/stellar-stub", "version": "0.1.3"}
   ];
 
   function modForStyle(styleId) {
@@ -541,8 +544,8 @@
       var mid = (lo + hi) >> 1;
       if (rows[mid].startTime <= t) { candidate = mid; lo = mid + 1; } else { hi = mid - 1; }
     }
-    if (candidate < 0) return -1;
-    return t < getLineRenderEndTime(rows[candidate]) ? candidate : -1;
+    // 歌詞行之間的時間空檔沿用上一句，避免模組在兩句間把舞台清空。
+    return candidate;
   }
 
   // ---------- 宿主 runtime ----------
@@ -576,6 +579,7 @@
 
     var loaded = {}; // modId -> {mod, manifest, registries, eventHandlers, activateDisposer, settingsSections}
     var mount = null; // 目前掛載 {modId, styleId, container, inner, ctxState, disposeMount, ...}
+    var mountRequestId = 0;
     var rafId = null;
     var lastState = null;
     var lastGetState = null;
@@ -1532,6 +1536,7 @@
     // ---- 對外 API ----
     function mountStyle(options) {
       var opts = options || {};
+      var requestId = ++mountRequestId;
       var mod = modForStyle(opts.styleId);
       if (!mod) {
         return Promise.reject(Object.assign(
@@ -1551,6 +1556,7 @@
       }
       unmountCurrent();
       return loadMod(mod).then(function (record) {
+        if (requestId !== mountRequestId) return { stale: true, modId: mod.modId };
         var picked = pickVisualizer(record);
         if (!picked) {
           var err = new Error('mod registered no visualizer: ' + mod.modId);
@@ -1568,6 +1574,7 @@
         if (mount.isPlaying && !isHidden()) startRaf();
         return { modId: mod.modId, entryId: picked.entryId };
       }).catch(function (err) {
+        if (requestId !== mountRequestId) return { stale: true, modId: mod.modId };
         reportError(err.kind || 'load-failed', mod.modId, err);
         throw err;
       });
@@ -1601,10 +1608,12 @@
     }
 
     function unmount() {
+      mountRequestId++;
       unmountCurrent();
     }
 
     function dispose() {
+      mountRequestId++;
       unmountCurrent();
       Object.keys(loaded).forEach(function (modId) {
         var record = loaded[modId];

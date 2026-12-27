@@ -45,6 +45,9 @@
  * 授權未明故全數原創實作，只參考名稱/概念。因此 ALL_STYLES 共
  * 119 列 = 經典列表 + 盤點 111 列 + 截圖 7 列
  * （implemented 119 / planned 0）。
+ * 2026-12-28 市場快照補入 stellar-stub 後：STYLES 124 列，
+ * 原始盤點共 125 列；播放器執行時只公開 Folium 模組本體已接通的
+ * 99 列，清單依 folium-host.js 的 MOD_CATALOG 篩選。
  * origin: folia-builtin = Folia 內建名稱；folia-mod = Folium
  * 模組市場公開名稱。概念描述皆為原創，未複製任何程式碼/CSS/資產。
  *
@@ -53,24 +56,28 @@
  */
 (function (global, factory) {
   'use strict';
-  var api = factory();
+  var host = global && global.FoliumHost;
+  if (!host && typeof module !== 'undefined' && module.exports) {
+    host = require('./folium-host.js');
+  }
+  var api = factory(host);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   if (global) {
     global.LyricStyles = api;
   }
-})(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null, function () {
+})(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null, function (foliumHost) {
   'use strict';
 
   var GROUPS = ['列表系', '舞台大字系', '粒子光效系', '紙感拼貼系', '3D透視系', '場景系'];
   var INTENSITIES = ['calm', 'normal', 'chaotic'];
   var STORAGE_KEY = 'lyric-style-settings-v1';
-  var DEFAULT_STYLE_ID = 'classic';
+  var DEFAULT_STYLE_ID = 'backdrop';
   var DEFAULT_INTENSITY = 'normal';
   var DEFAULT_FULLSCREEN_STAGE = true;
-  // classic 下開啟全螢幕舞台時自動切換的預設舞台樣式（逐字發光大字）
-  var DEFAULT_STAGE_STYLE_ID = 'lumen-flow';
+  // 預設樣式必須有可載入的 Folium 模組本體。
+  var DEFAULT_STAGE_STYLE_ID = 'backdrop';
 
   // 本專案既有樣式（不在 Folia 44 種盤點內）
   var CLASSIC_STYLE = {
@@ -250,6 +257,9 @@
     { id: 'flowing-captions-full', name: '流動字幕·完全', concept: '流動字幕完整變體：多行字幕帶＋構圖輪換＋整行進度帶與翻譯行全開，逐字跟拍點亮。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' }
   ];
   STYLES = STYLES.concat(SCREENSHOT_STYLES);
+  // Folium market module added after the original catalog snapshot; its
+  // Folium 2 client is hosted through the compatibility surface in folium-host.
+  STYLES.push({ id: 'stellar-stub', name: '下一站，重逢', concept: '星際列車歌詞舞台：列車窗景與車票逐字亮起，副歌段落觸發場景躍遷。', status: 'implemented', group: '場景系', origin: 'folia-mod' });
 
   // 波2 新增市場模組 5 種（2026-12-27）：folium-compound visualizer
   // 分類、註冊表外、授權與 AGPL 相容者，全螢幕由模組本體渲染
@@ -263,7 +273,11 @@
   ];
   STYLES = STYLES.concat(VENDOR_STYLES);
 
-  var ALL_STYLES = [CLASSIC_STYLE].concat(STYLES);
+  // 選單與設定驗證只保留已接通模組本體的項目。
+  var MODULE_STYLE_IDS = foliumHost && Array.isArray(foliumHost.MOD_CATALOG)
+    ? foliumHost.MOD_CATALOG.map(function (entry) { return entry.styleId; }) : [];
+  STYLES = STYLES.filter(function (style) { return MODULE_STYLE_IDS.indexOf(style.id) !== -1; });
+  var ALL_STYLES = STYLES.slice();
 
   function getStyle(id) {
     for (var i = 0; i < ALL_STYLES.length; i++) {
@@ -797,9 +811,9 @@
     return Math.min(3, Math.max(0, Math.floor(n * 4)));
   }
 
-  /** 是否為已實作的舞台樣式（classic 與 planned/未知皆否）。 */
+  /** 是否為已接通模組本體的舞台樣式。 */
   function isStageStyleId(id) {
-    return id !== DEFAULT_STYLE_ID && isImplemented(id);
+    return isImplemented(id);
   }
 
   /**

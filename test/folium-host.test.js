@@ -97,7 +97,7 @@ test('MOD_CATALOG：代表模組（MIT/AGPL/MIT）對應既有 styleId', () => {
   assert.equal(H.modForStyle('vinyl').license, 'MIT');
   assert.equal(H.modForStyle('classic'), null);
   for (const mod of H.MOD_CATALOG) {
-    assert.match(mod.source, /^https:\/\/github\.com\//);
+    assert.match(mod.source, /^https:\/\/(?:github\.com|cnb\.cool)\//);
     assert.match(mod.sourceCommit, /^[0-9a-f]{40}$/);
     assert.equal(H.modBasePath(mod), 'folium-mods/' + mod.modId + '/');
   }

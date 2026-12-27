@@ -14427,10 +14427,9 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="chorus"] .lyric-stage-
 /* ============================================================
    Folia 內建背景模式移植層（AGPL-3.0，見 NOTICE）
    來源：Folia src/components/visualizer/backgrounds/<mode>/
-   優先序：#folia-background-layer 固定整頁、插在主題背景層之後
-   （同 z-index 後者覆蓋）→ 選 Folia 模式時覆蓋主題背景
-   （純色/漸層/封面模糊/圖片）；全螢幕舞台封面背景在 Folia 模式
-   時隱藏（封面改由模式使用）；歌詞樣式布景仍疊在其上。
+   一般頁面固定整頁、插在主題背景層之後；全螢幕時移入舞台，置於
+   歌詞樣式布景之上、歌詞之下。選 Folia 模式時覆蓋主題背景
+   （純色/漸層/封面模糊/圖片）；舞台封面背景隨之隱藏。
    mode=theme（預設）時本層 hidden，既有外觀不變。
    ============================================================ */
 #folia-background-layer {
@@ -14443,6 +14442,13 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="chorus"] .lyric-stage-
 #folia-background-layer[hidden] { display: none; }
 #folia-background-layer > * { position: absolute; inset: 0; }
 html:not([data-background-mode="theme"]) .lyric-stage-cover { display: none !important; }
+html[data-lyric-fullscreen="on"] .lyric-stage > #folia-background-layer {
+    position: absolute;
+    z-index: 1;
+}
+html[data-lyric-fullscreen="on"][data-background-mode]:not([data-background-mode="theme"]) .lyric-stage-backdrop {
+    opacity: 0 !important;
+}
 
 /* common 通用（GeometricBackground.css 移植：drift/pulse/rise 迴圈） */
 .folia-bg-fluid-canvas,
@@ -14584,11 +14590,9 @@ html:not([data-background-mode="theme"]) .lyric-stage-cover { display: none !imp
 }
 
 /* ============================================================
-   視覺預設可疊加層（Mineradio 13 種移植，GPL-3.0 併入 AGPL-3.0；
-   見 docs/mineradio-port.md、NOTICE）
-   優先序：#visual-preset-layer 固定整頁、插在背景模式層之後
-   （同 z-index 後者覆蓋）→ 疊在主題/Folia 背景之上、歌詞容器
-   （z-index 1）之下；preset=off（預設）時 hidden，既有外觀不變。
+   視覺預設可疊加層（Mineradio 10 種移植，GPL-3.0 併入 AGPL-3.0；
+   見 docs/mineradio-port.md、NOTICE）。一般頁面固定整頁；全螢幕時
+   移入舞台，疊在背景模式之上、歌詞/模組本體之下。preset=off 時 hidden。
    ============================================================ */
 #visual-preset-layer {
     position: fixed;
@@ -14599,6 +14603,11 @@ html:not([data-background-mode="theme"]) .lyric-stage-cover { display: none !imp
 }
 #visual-preset-layer[hidden] { display: none; }
 .visual-preset-canvas { width: 100%; height: 100%; display: block; }
+html[data-lyric-fullscreen="on"] .lyric-stage > #visual-preset-layer {
+    position: absolute;
+    z-index: 2;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage > .folium-mod-stage { z-index: 3; }
 .visual-preset-glyph { display: inline-flex; }
 .visual-preset-glyph svg { width: 26px; height: 26px; }
 /* 原名含英文副名（如 ECLIPSE HALO）較長，卡片內換行不溢出 */
