@@ -1,0 +1,10 @@
+{
+  "format": "folium-signature",
+  "version": 1,
+  "modId": "bilingual-ruby-lyrics",
+  "modVersion": "1.6.2",
+  "digest": "sha256:6f401405e2ad935f2f893a3b4858787709d8bea5d117b6fe5cecaddb1eb8bd3b",
+  "keyId": "folium-ci-2026-1",
+  "signedAt": "2026-11-15T01:08:15.123Z",
+  "signature": "2AXcWwENytTtv0XnulWFby4UglJr0FJOHx4QNTpn8SLymcdwZyz68F1gkG5T1K1gunyTjxC39bAfkiDSajGrCg=="
+}

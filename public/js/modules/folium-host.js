@@ -57,39 +57,34 @@
   // +其相對 import 的檔案+LICENSE，原封不動）；尚未 vendor 時載入
   // 失敗以 kind='not-vendored' 回報，呼叫端退回既有原生舞台。
   var MOD_CATALOG = [
-    {
-      styleId: 'sent',
-      modId: 'lizi-imessage-504',
-      name: '已發送 · iMessage 歌詞',
-      license: 'MIT',
-      author: 'LIZI',
-      source: 'https://github.com/woshi32s/folia-mod-lizi-imessage-504',
-      sourcePath: 'lizi-imessage-504',
-      sourceCommit: '14e03a2d414b8f93e71ae84650298e3ebef9c547',
-      compoundPath: 'mods/community/lizi-imessage-504'
-    },
-    {
-      styleId: 'sent-ios26',
-      modId: 'lizi-669-sent-ios26',
-      name: 'LIZI 669 已發送 · iOS 26',
-      license: 'AGPL-3.0',
-      author: 'furry-maimai-fork',
-      source: 'https://github.com/furry-maimai-fork/lizi-mods',
-      sourcePath: 'lizi-669-sent-ios26',
-      sourceCommit: '80d2dd5bdd47ddc17e34f97917b9a7512c1039e6',
-      compoundPath: 'mods/community/lizi-669-sent-ios26'
-    },
-    {
-      styleId: 'vinyl',
-      modId: 'vinyl-disc',
-      name: '黑膠唱片',
-      license: 'MIT',
-      author: 'Zhangyx0824',
-      source: 'https://github.com/Zhangyx0824/folia-mod-vinyl-disc',
-      sourcePath: 'vinyl-disc',
-      sourceCommit: '8c8a3acc4ee5d21b84bc646e60ec48f59c40922c',
-      compoundPath: 'mods/community/vinyl-disc'
-    }
+    {"styleId": "backdrop", "modId": "huanjing", "name": "换景 Scene Shift", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/huanjing", "sourcePath": "", "sourceCommit": "0c0b4caebde42b55dca6c67af8e3bd2341f6c742", "compoundPath": "mods/community/huanjing", "version": "1.0.0"},
+    {"styleId": "teleprompter", "modId": "visualizer-prompt", "name": "提示词", "license": "MIT", "author": "baixiao", "source": "https://github.com/baixiao0919/folia-visualizer-mods", "sourcePath": "visualizer-prompt", "sourceCommit": "c9715a639331b984b03aa1636ddd92cade4d29bc", "compoundPath": "mods/community/visualizer-prompt", "version": "1.0.12"},
+    {"styleId": "kinetic-lab", "modId": "visualizer-motionlab", "name": "动字实验台", "license": "MIT", "author": "baixiao", "source": "https://github.com/baixiao0919/folia-motionlab", "sourcePath": "", "sourceCommit": "ddcc3e26757a43bc7560adc031843ec7f207ce5d", "compoundPath": "mods/community/visualizer-motionlab", "version": "1.0.2"},
+    {"styleId": "huayu", "modId": "huayu", "name": "话语 Huayu", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/zilux2-folia", "sourcePath": "mods/huayu", "sourceCommit": "1e4e8d84a0eb7acb4b99fb6afc7a11b033f98561", "compoundPath": "mods/community/huayu", "version": "1.3.19"},
+    {"styleId": "vinyl", "modId": "vinyl-disc", "name": "黑胶唱片", "license": "MIT", "author": "pomepii", "source": "https://github.com/Zhangyx0824/folia-mod-vinyl-disc", "sourcePath": "vinyl-disc", "sourceCommit": "8c8a3acc4ee5d21b84bc646e60ec48f59c40922c", "compoundPath": "mods/community/vinyl-disc", "version": "1.8.0"},
+    {"styleId": "stargazing", "modId": "zhaixing", "name": "摘星 Stargazing", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/zilux2-folia", "sourcePath": "mods/zhaixing", "sourceCommit": "620c85311cf81433c94943fbd8e9e07a787f2c89", "compoundPath": "mods/community/zhaixing", "version": "1.0.0"},
+    {"styleId": "wave-glow", "modId": "wave-light", "name": "动感波光", "license": "MIT", "author": "pomepii", "source": "https://github.com/Zhangyx0824/folia-mod-wave-light", "sourcePath": "wave-light", "sourceCommit": "eb950c3530694533ff63acfc9d17565d2a11a858", "compoundPath": "mods/community/wave-light", "version": "1.6.0"},
+    {"styleId": "letterpress", "modId": "letterpress", "name": "活字印刷", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/letterpress", "sourcePath": "", "sourceCommit": "5c82c5807a2f474a582b54b6d3c3c6a8bb43dfee", "compoundPath": "mods/community/letterpress", "version": "1.1.9"},
+    {"styleId": "word-tide", "modId": "zichao", "name": "字潮 Word Tide", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/zichao", "sourcePath": "", "sourceCommit": "43403d6eaacfa5028a65f19edfe4948084475c80", "compoundPath": "mods/community/zichao", "version": "1.5.1"},
+    {"styleId": "text-flash", "modId": "wenflash", "name": "文闪", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/wenflash", "sourcePath": "", "sourceCommit": "b42aa76b7c37fa1d211f50896d048b26cac69907", "compoundPath": "mods/community/wenflash", "version": "2.0.3"},
+    {"styleId": "star-tide", "modId": "stardrift", "name": "星潮·银河 Stardrift", "license": "MIT", "author": "w0w1w2", "source": "https://github.com/w0w1w2/stardrift", "sourcePath": "", "sourceCommit": "c931c6ec94dadcca8265ef0d816de884bf57c8f6", "compoundPath": "mods/community/stardrift", "version": "1.39.0"},
+    {"styleId": "moon-steps", "modId": "moonfall", "name": "月落星阶 Moonfall", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/zilux2-folia", "sourcePath": "mods/moonfall", "sourceCommit": "ec8786067831f301dd41dd58c957bec68ea3ce3f", "compoundPath": "mods/community/moonfall", "version": "1.4.0"},
+    {"styleId": "glitter-flow", "modId": "sandglint", "name": "流麻闪粉 Sandglint", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/zilux2-folia", "sourcePath": "mods/sandglint", "sourceCommit": "1e4e8d84a0eb7acb4b99fb6afc7a11b033f98561", "compoundPath": "mods/community/sandglint", "version": "1.4.1"},
+    {"styleId": "candy-flight", "modId": "candy-flight", "name": "糖果飞行", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/candy-flight", "sourcePath": "", "sourceCommit": "768fad7e905abe8a19820dae6ab3f17bd9da1406", "compoundPath": "mods/community/candy-flight", "version": "1.3.1"},
+    {"styleId": "glitch-channel", "modId": "signal-channel", "name": "失真频道 Signal", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/zilux2-folia", "sourcePath": "mods/signal-channel", "sourceCommit": "620c85311cf81433c94943fbd8e9e07a787f2c89", "compoundPath": "mods/community/signal-channel", "version": "1.0.0"},
+    {"styleId": "pixel-journey", "modId": "pixel-journey", "name": "像素旅途 Pixel Journey", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/zilux2-folia", "sourcePath": "mods/pixel-journey", "sourceCommit": "620c85311cf81433c94943fbd8e9e07a787f2c89", "compoundPath": "mods/community/pixel-journey", "version": "1.0.0"},
+    {"styleId": "clean-screen", "modId": "blank", "name": "空白 Blank", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/blank", "sourcePath": "", "sourceCommit": "c735ec2321ec838265ff117cfecf06b5c98e87d9", "compoundPath": "mods/community/blank", "version": "1.0.3"},
+    {"styleId": "hz52", "modId": "visualizer52hz", "name": "52Hz", "license": "AGPL-3.0", "author": "Folia Mod Samples", "source": "https://github.com/chthollyphile/folia-major", "sourcePath": "mods/visualizer52hz", "sourceCommit": "770fe5c925249bd1ae43b91cf067cfd819c777ed", "compoundPath": "mods/official/visualizer52hz", "version": "1.0.1"},
+    {"styleId": "aurora", "modId": "sample-aurora-visualizer", "name": "虹光歌词动画（样例）", "license": "AGPL-3.0", "author": "Folia Mod Samples", "source": "https://github.com/chthollyphile/folia-major", "sourcePath": "mods/sample-aurora-visualizer", "sourceCommit": "770fe5c925249bd1ae43b91cf067cfd819c777ed", "compoundPath": "mods/official/sample-aurora-visualizer", "version": "1.0.1"},
+    {"styleId": "huajian", "modId": "huajian", "name": "花笺", "license": "MIT", "author": "wittyfunn", "source": "https://github.com/wittyfunn/folia-huajian", "sourcePath": "huajian", "sourceCommit": "0ac9a7ec9680d63a14dbac033ff0b3dd9b919974", "compoundPath": "mods/community/huajian", "version": "1.2.0"},
+    {"styleId": "miside-drop", "modId": "miside-drop", "name": "MiSide 立体掉落歌词", "license": "MIT", "author": "baiyangmuzz", "source": "https://github.com/baiyangmuzz/miside-drop", "sourcePath": "", "sourceCommit": "a9d5b1b5b52527e26fa1a8ef1be2e7b08fd3bda8", "compoundPath": "mods/community/miside-drop", "version": "2.5.3"},
+    {"styleId": "iron-time", "modId": "iron-time", "name": "IronTime", "license": "MIT", "author": "voidkio", "source": "https://github.com/voidkio/iron-time", "sourcePath": "mod", "sourceCommit": "9e9fa6c57e9ca1d9cbedf8ff7bb4b8b6d9272a27", "compoundPath": "mods/community/iron-time", "version": "1.0.0"},
+    {"styleId": "jizura-pv", "modId": "visualizer-kinetic", "name": "文字PV", "license": "MIT", "author": "baixiao", "source": "https://github.com/baixiao0919/folia-visualizer-mods", "sourcePath": "visualizer-kinetic", "sourceCommit": "7b5358bd76772b3c51c8ba00957d190fae17ab44", "compoundPath": "mods/community/visualizer-kinetic", "version": "1.1.12"},
+    {"styleId": "sent", "modId": "lizi-imessage-504", "name": "已发送 · iMessage 歌词", "license": "MIT", "author": "LIZI", "source": "https://github.com/woshi32s/folia-mod-lizi-imessage-504", "sourcePath": "lizi-imessage-504", "sourceCommit": "14e03a2d414b8f93e71ae84650298e3ebef9c547", "compoundPath": "mods/community/lizi-imessage-504", "version": "1.0.0"},
+    {"styleId": "sent-ios26", "modId": "lizi-669-sent-ios26", "name": "LIZI 669 已发送 · iOS 26", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/lizi-mods", "sourcePath": "lizi-669-sent-ios26", "sourceCommit": "80d2dd5bdd47ddc17e34f97917b9a7512c1039e6", "compoundPath": "mods/community/lizi-669-sent-ios26", "version": "1.0.0"},
+    {"styleId": "dynamic-wave-glow", "modId": "wave-light", "name": "动感波光", "license": "MIT", "author": "pomepii", "source": "https://github.com/Zhangyx0824/folia-mod-wave-light", "sourcePath": "wave-light", "sourceCommit": "eb950c3530694533ff63acfc9d17565d2a11a858", "compoundPath": "mods/community/wave-light", "version": "1.6.0"},
+    {"styleId": "sweet-lyrics", "modId": "sweet-lyrics", "name": "甜甜歌词", "license": "MIT", "author": "WJK", "source": "https://github.com/zgp2686/sweet-lyrics", "sourcePath": "", "sourceCommit": "b5b3f91c941318b8cc862fb96bb13f856526dfe2", "compoundPath": "mods/community/sweet-lyrics", "version": "2.4.0"},
+    {"styleId": "bilingual-ruby", "modId": "bilingual-ruby-lyrics", "name": "双语 · 注音歌词", "license": "AGPL-3.0", "author": "Rizum", "source": "https://github.com/Rizumu85/folia-bilingual-ruby-lyrics", "sourcePath": "bilingual-ruby-lyrics", "sourceCommit": "e4602a686c1088c90b44aeccfeeba544901708e1", "compoundPath": "mods/community/bilingual-ruby-lyrics", "version": "1.6.2"}
   ];
 
   function modForStyle(styleId) {
@@ -582,7 +577,7 @@
 
       var api = {
         modId: mod.modId,
-        host: { folium: { major: 1, minor: 7 }, folia: null },
+        host: { folium: { major: (record.manifest && record.manifest.folium) || 1, minor: 7 }, folia: null },
         env: { context: 'main' },
         log: {
           info: function (m, d) { log('info', mod.modId, String(m), d); },
@@ -655,6 +650,32 @@
             return Promise.reject(new Error('rpc-unavailable-in-host'));
           },
           on: function () { return function () {}; }
+        },
+        runtime: {
+          // Folium 2 模組（baixiao 三件）讀播放快照開操作台
+          getPlaybackSnapshot: function () {
+            var s = lastState || {};
+            return {
+              lines: toFoliumLines(s.lyrics || [], {
+                durationMs: s.durationMs, convertText: s.convertText
+              }),
+              song: toFoliumSong(s.track),
+              position: num(s.playbackMs) / 1000,
+              duration: num(s.durationMs) / 1000,
+              state: !s.track ? 'stopped' : (s.isPlaying ? 'playing' : 'paused')
+            };
+          }
+        },
+        visualizer: {
+          getMode: function () {
+            return mount && mount.modId === mod.modId
+              ? 'mod:' + mod.modId + ':' + mount.entryId : null;
+          },
+          listModes: function () {
+            return MOD_CATALOG.map(function (m) {
+              return { id: 'mod:' + m.modId + ':main', label: m.name, modId: m.modId };
+            });
+          }
         },
         lyrics: {
           getLineRenderEndTime: getLineRenderEndTime,
@@ -940,7 +961,7 @@
           })
         : Promise.resolve({ folium: 1, id: mod.modId, client: 'client.mjs' });
       return manifestPromise.then(function (manifest) {
-        if (!manifest || manifest.folium !== 1 || !manifest.client) {
+        if (!manifest || (manifest.folium !== 1 && manifest.folium !== 2) || !manifest.client) {
           var err = new Error('invalid mod.json for ' + mod.modId);
           err.kind = 'invalid-manifest';
           throw err;
@@ -1129,6 +1150,16 @@
         getLineIndex: function () { return m.lineIndex; },
         isPaused: function () { return !m.isPlaying || isHidden(); },
         getTheme: function () { return m.theme; },
+        getColors: function () {
+          var th = m.theme || {};
+          return freezeDeep({
+            text: th.primaryColor || '#ffffff',
+            primary: th.primaryColor || '#ffffff',
+            secondary: th.secondaryColor || '#aaaaaa',
+            accent: th.accentColor || '#1ed760',
+            background: th.backgroundColor || '#101010'
+          });
+        },
         getSubtitleTheme: function () { return m.theme; },
         getCoverUrl: function () { return m.coverUrl; },
         getDisplay: function () { return m.display; },

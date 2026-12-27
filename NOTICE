@@ -841,3 +841,142 @@ mods/README.md Folium 1 specification and the generated Folium API
 reference (contract Folium 1.7), read as documentation only.
 Host design, API mapping and compatibility limits:
 docs/folium-host.md.
+
+Folium vendored modules wave 2 batch 1: non-LIZI community/official (2026-12-27)
+----------------------------------------------------------------------
+
+  - backdrop: huanjing "换景 Scene Shift" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/huanjing
+    path (repo root), commit 0c0b4caebde42b55dca6c67af8e3bd2341f6c742
+    (folium-compound mods/community/huanjing; vendored unmodified under
+    public/folium-mods/huanjing/, preview/build/test files excluded.)
+  - teleprompter: visualizer-prompt "提示词" v1.0.12 by baixiao, MIT.
+    https://github.com/baixiao0919/folia-visualizer-mods
+    path visualizer-prompt, commit c9715a639331b984b03aa1636ddd92cade4d29bc
+    (folium-compound mods/community/visualizer-prompt; vendored unmodified under
+    public/folium-mods/visualizer-prompt/, preview/build/test files excluded.)
+  - kinetic-lab: visualizer-motionlab "动字实验台" v1.0.2 by baixiao, MIT.
+    https://github.com/baixiao0919/folia-motionlab
+    path (repo root), commit ddcc3e26757a43bc7560adc031843ec7f207ce5d
+    (folium-compound mods/community/visualizer-motionlab; vendored unmodified under
+    public/folium-mods/visualizer-motionlab/, preview/build/test files excluded.)
+  - huayu: huayu "话语 Huayu" v1.3.19 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/zilux2-folia
+    path mods/huayu, commit 1e4e8d84a0eb7acb4b99fb6afc7a11b033f98561
+    (folium-compound mods/community/huayu; vendored unmodified under
+    public/folium-mods/huayu/, preview/build/test files excluded.)
+  - vinyl: vinyl-disc "黑胶唱片" v1.8.0 by pomepii, MIT.
+    https://github.com/Zhangyx0824/folia-mod-vinyl-disc
+    path vinyl-disc, commit 8c8a3acc4ee5d21b84bc646e60ec48f59c40922c
+    (folium-compound mods/community/vinyl-disc; vendored unmodified under
+    public/folium-mods/vinyl-disc/, preview/build/test files excluded.)
+  - stargazing: zhaixing "摘星 Stargazing" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/zilux2-folia
+    path mods/zhaixing, commit 620c85311cf81433c94943fbd8e9e07a787f2c89
+    (folium-compound mods/community/zhaixing; vendored unmodified under
+    public/folium-mods/zhaixing/, preview/build/test files excluded.)
+  - wave-glow, dynamic-wave-glow: wave-light "动感波光" v1.6.0 by pomepii, MIT.
+    https://github.com/Zhangyx0824/folia-mod-wave-light
+    path wave-light, commit eb950c3530694533ff63acfc9d17565d2a11a858
+    (folium-compound mods/community/wave-light; vendored unmodified under
+    public/folium-mods/wave-light/, preview/build/test files excluded.)
+  - letterpress: letterpress "活字印刷" v1.1.9 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/letterpress
+    path (repo root), commit 5c82c5807a2f474a582b54b6d3c3c6a8bb43dfee
+    (folium-compound mods/community/letterpress; vendored unmodified under
+    public/folium-mods/letterpress/, preview/build/test files excluded.)
+  - word-tide: zichao "字潮 Word Tide" v1.5.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/zichao
+    path (repo root), commit 43403d6eaacfa5028a65f19edfe4948084475c80
+    (folium-compound mods/community/zichao; vendored unmodified under
+    public/folium-mods/zichao/, preview/build/test files excluded.)
+  - text-flash: wenflash "文闪" v2.0.3 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/wenflash
+    path (repo root), commit b42aa76b7c37fa1d211f50896d048b26cac69907
+    (folium-compound mods/community/wenflash; vendored unmodified under
+    public/folium-mods/wenflash/, preview/build/test files excluded.)
+  - star-tide: stardrift "星潮·银河 Stardrift" v1.39.0 by w0w1w2, MIT.
+    https://github.com/w0w1w2/stardrift
+    path (repo root), commit c931c6ec94dadcca8265ef0d816de884bf57c8f6
+    (folium-compound mods/community/stardrift; vendored unmodified under
+    public/folium-mods/stardrift/, preview/build/test files excluded.)
+  - moon-steps: moonfall "月落星阶 Moonfall" v1.4.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/zilux2-folia
+    path mods/moonfall, commit ec8786067831f301dd41dd58c957bec68ea3ce3f
+    (folium-compound mods/community/moonfall; vendored unmodified under
+    public/folium-mods/moonfall/, preview/build/test files excluded.)
+  - glitter-flow: sandglint "流麻闪粉 Sandglint" v1.4.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/zilux2-folia
+    path mods/sandglint, commit 1e4e8d84a0eb7acb4b99fb6afc7a11b033f98561
+    (folium-compound mods/community/sandglint; vendored unmodified under
+    public/folium-mods/sandglint/, preview/build/test files excluded.)
+  - candy-flight: candy-flight "糖果飞行" v1.3.1 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/candy-flight
+    path (repo root), commit 768fad7e905abe8a19820dae6ab3f17bd9da1406
+    (folium-compound mods/community/candy-flight; vendored unmodified under
+    public/folium-mods/candy-flight/, preview/build/test files excluded.)
+  - glitch-channel: signal-channel "失真频道 Signal" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/zilux2-folia
+    path mods/signal-channel, commit 620c85311cf81433c94943fbd8e9e07a787f2c89
+    (folium-compound mods/community/signal-channel; vendored unmodified under
+    public/folium-mods/signal-channel/, preview/build/test files excluded.)
+  - pixel-journey: pixel-journey "像素旅途 Pixel Journey" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/zilux2-folia
+    path mods/pixel-journey, commit 620c85311cf81433c94943fbd8e9e07a787f2c89
+    (folium-compound mods/community/pixel-journey; vendored unmodified under
+    public/folium-mods/pixel-journey/, preview/build/test files excluded.)
+  - clean-screen: blank "空白 Blank" v1.0.3 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/blank
+    path (repo root), commit c735ec2321ec838265ff117cfecf06b5c98e87d9
+    (folium-compound mods/community/blank; vendored unmodified under
+    public/folium-mods/blank/, preview/build/test files excluded.)
+  - hz52: visualizer52hz "52Hz" v1.0.1 by Folia Mod Samples, AGPL-3.0.
+    https://github.com/chthollyphile/folia-major
+    path mods/visualizer52hz, commit 770fe5c925249bd1ae43b91cf067cfd819c777ed
+    (folium-compound mods/official/visualizer52hz; vendored unmodified under
+    public/folium-mods/visualizer52hz/, preview/build/test files excluded.)
+  - aurora: sample-aurora-visualizer "虹光歌词动画（样例）" v1.0.1 by Folia Mod Samples, AGPL-3.0.
+    https://github.com/chthollyphile/folia-major
+    path mods/sample-aurora-visualizer, commit 770fe5c925249bd1ae43b91cf067cfd819c777ed
+    (folium-compound mods/official/sample-aurora-visualizer; vendored unmodified under
+    public/folium-mods/sample-aurora-visualizer/, preview/build/test files excluded.)
+  - huajian: huajian "花笺" v1.2.0 by wittyfunn, MIT.
+    https://github.com/wittyfunn/folia-huajian
+    path huajian, commit 0ac9a7ec9680d63a14dbac033ff0b3dd9b919974
+    (folium-compound mods/community/huajian; vendored unmodified under
+    public/folium-mods/huajian/, preview/build/test files excluded.)
+  - miside-drop: miside-drop "MiSide 立体掉落歌词" v2.5.3 by baiyangmuzz, MIT.
+    https://github.com/baiyangmuzz/miside-drop
+    path (repo root), commit a9d5b1b5b52527e26fa1a8ef1be2e7b08fd3bda8
+    (folium-compound mods/community/miside-drop; vendored unmodified under
+    public/folium-mods/miside-drop/, preview/build/test files excluded.)
+  - iron-time: iron-time "IronTime" v1.0.0 by voidkio, MIT.
+    https://github.com/voidkio/iron-time
+    path mod, commit 9e9fa6c57e9ca1d9cbedf8ff7bb4b8b6d9272a27
+    (folium-compound mods/community/iron-time; vendored unmodified under
+    public/folium-mods/iron-time/, preview/build/test files excluded.)
+  - jizura-pv: visualizer-kinetic "文字PV" v1.1.12 by baixiao, MIT.
+    https://github.com/baixiao0919/folia-visualizer-mods
+    path visualizer-kinetic, commit 7b5358bd76772b3c51c8ba00957d190fae17ab44
+    (folium-compound mods/community/visualizer-kinetic; vendored unmodified under
+    public/folium-mods/visualizer-kinetic/, preview/build/test files excluded.)
+  - sent: lizi-imessage-504 "已发送 · iMessage 歌词" v1.0.0 by LIZI, MIT.
+    https://github.com/woshi32s/folia-mod-lizi-imessage-504
+    path lizi-imessage-504, commit 14e03a2d414b8f93e71ae84650298e3ebef9c547
+    (folium-compound mods/community/lizi-imessage-504; vendored unmodified under
+    public/folium-mods/lizi-imessage-504/, preview/build/test files excluded.)
+  - sent-ios26: lizi-669-sent-ios26 "LIZI 669 已发送 · iOS 26" v1.0.0 by furry-maimai-fork, AGPL-3.0.
+    https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-669-sent-ios26, commit 80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-669-sent-ios26; vendored unmodified under
+    public/folium-mods/lizi-669-sent-ios26/, preview/build/test files excluded.)
+  - sweet-lyrics: sweet-lyrics "甜甜歌词" v2.4.0 by WJK, MIT.
+    https://github.com/zgp2686/sweet-lyrics
+    path (repo root), commit b5b3f91c941318b8cc862fb96bb13f856526dfe2
+    (folium-compound mods/community/sweet-lyrics; vendored unmodified under
+    public/folium-mods/sweet-lyrics/, preview/build/test files excluded.)
+  - bilingual-ruby: bilingual-ruby-lyrics "双语 · 注音歌词" v1.6.2 by Rizum, AGPL-3.0.
+    https://github.com/Rizumu85/folia-bilingual-ruby-lyrics
+    path bilingual-ruby-lyrics, commit e4602a686c1088c90b44aeccfeeba544901708e1
+    (folium-compound mods/community/bilingual-ruby-lyrics; vendored unmodified under
+    public/folium-mods/bilingual-ruby-lyrics/, preview/build/test files excluded.)

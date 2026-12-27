@@ -87,8 +87,8 @@ function fakeContainer() {
   return { clientWidth: 1280, clientHeight: 720, ownerDocument: null };
 }
 
-test('MOD_CATALOG：三個代表模組（MIT/AGPL/MIT）對應既有 styleId', () => {
-  assert.equal(H.MOD_CATALOG.length, 3);
+test('MOD_CATALOG：代表模組（MIT/AGPL/MIT）對應既有 styleId', () => {
+  assert.ok(H.MOD_CATALOG.length >= 26, '波2 vendor 後 catalog 擴充');
   assert.equal(H.modForStyle('sent').modId, 'lizi-imessage-504');
   assert.equal(H.modForStyle('sent').license, 'MIT');
   assert.equal(H.modForStyle('sent-ios26').modId, 'lizi-669-sent-ios26');
