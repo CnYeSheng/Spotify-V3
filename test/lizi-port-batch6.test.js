@@ -6,7 +6,7 @@
  * public/app.js 目錄描述留存；授權矛盾 README AGPL 聲明/
  * 無 LICENSE/package.json MIT 註明。無原碼可對照，8 種
  * 全維持原創不編造，原創主舞台/預覽/keyframes 不刪；
- * sw v53。 */
+ * sw v54。 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -38,7 +38,7 @@ test('LIZI 第 6 批：原創 keyframes 保留未刪', () => {
     assert.ok(css.includes('@keyframes ' + name), name + ' 原創保留');
   }
 });
-test('LIZI 第 6 批：NOTICE/docs 載明來源/授權矛盾/跳過，sw v53', () => {
+test('LIZI 第 6 批：NOTICE/docs 載明來源/授權矛盾/跳過，sw v54', () => {
   for (const m of ['port batch 6 of 8', 'furry-maimai-fork/lizi-mods', '6d6768c',
     'woshi32s/liziair', '66f66c0', 'NO\n  LICENSE file', 'package.json declares "MIT"',
     '668-polarity-terminal.html', '671-four-seasons-woods.html',
@@ -53,5 +53,5 @@ test('LIZI 第 6 批：NOTICE/docs 載明來源/授權矛盾/跳過，sw v53', (
   assert.equal((audit.match(/第 6 批跳過維持原創不編造/g) || []).length, 8, '盤點表第 6 批 8 列');
   assert.ok(audit.includes('原版已移植 32 種'), '摘要數字');
   assert.ok(audit.includes('LIZI 剩 32 種含 16 種空檔'), '剩餘數字');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v53';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v54';"));
 });

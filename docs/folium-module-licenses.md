@@ -117,6 +117,26 @@ README AGPL-3.0 聲明、無 LICENSE、package.json MIT。
 未移植 **35** 種（LIZI 剩 32 種含 16 種空檔＋流動字幕
 3 種）／查不到 1 種（共 99）。
 
+更新（2026-12-27，LIZI 原版移植第 7+8 批，收尾）：來源優先
+社區模組 furry-maimai-fork/lizi-mods（commit 6d6768c，逐模組
+LICENSE AGPL-3.0，社區樹最高 lizi-631）——動能排版 681／
+凸鏡劇場 683／瑞士拼貼 685／光學狹縫 686／達達剪貼 690／
+和紙詩鏡 696／流光表情堆 697／斷時巨刃 699（第 7 批）與
+失重建築 700／聲軌鎖鏡 701／像素奇旅 702／光柵字境 714／
+手寫 715／空間遊走之線 716／暗工業檔案 717／信號撕裂 720
+（第 8 批）社區樹皆無模組本體，上游 woshi32s/liziair
+（66f66c0）舞台檔皆 0 byte 空檔，維持原創不編造；授權矛盾
+處：README AGPL-3.0 聲明、無 LICENSE、package.json MIT。
+另查使用者給的 cnb.cool/ai-zoomer/fork-from/folia（公開頁
+免登入可讀、README 聲明 AGPL-3.0；blobless no-checkout 列
+HEAD 72aba91 檔案樹，只讀未執行）：`mods/` 僅 Folia 官方
+範例，無巨幕／跳一跳／多巴胺及 32 種空檔 LIZI 的模組本體，
+無源可搬。最終數字：可直接移植 31 種（已移植 28 種，巨幕／
+跳一跳無本體、空白保留區隔）＋LIZI 原版已移植 32 種／
+不可移植或未移植 **35** 種（LIZI 剩 32 種全為空檔＋流動
+字幕 3 種）／查不到 1 種（多巴胺，共 99）。LIZI 64 種至此
+全數查證完畢（32 移植＋32 空檔維持原創）。
+
 ## 對照表
 
 | 本專案樣式 | 市場模組 | 作者 | 分類 | 授權與來源 | 授權證據 |
@@ -197,22 +217,22 @@ README AGPL-3.0 聲明、無 LICENSE、package.json MIT。
 | 懸塑平衡術（`suspended-balance`） | LIZI 678 悬塑平衡术（原版 `public/stages/678-calder-kinetic-mobile.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c）無模組本體，無原碼可對照，2026-12-27 第 6 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 6」 |
 | 微距終端影院（`macro-terminal-cinema`） | LIZI 679 微距终端影院（原版 `public/stages/679-macro-cli-cinema.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c）無模組本體，無原碼可對照，2026-12-27 第 6 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 6」 |
 | FL 音軌台（`fl-track-deck`） | LIZI 680 FL 音轨台（原版 `public/stages/680-fl-mobile-playlist.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c）無模組本體，無原碼可對照，2026-12-27 第 6 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 6」 |
-| 動能排版（`kinetic-typesetting`） | LIZI 681 动能排版（`lizi-681-kinetic-type`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 凸鏡劇場（`convex-lens-theatre`） | LIZI 683 凸镜剧场（`lizi-683-convex-mirror`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 瑞士拼貼（`swiss-collage`） | LIZI 685 瑞士拼贴（`lizi-685-swiss-collage`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 光學狹縫（`optical-slit`） | LIZI 686 光学狭缝（`lizi-686-slit-scan`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 達達剪貼（`dada-collage`） | LIZI 690 达达剪贴（`lizi-690-dada-collage`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 和紙詩鏡（`washi-poem-mirror`） | LIZI 696 和纸诗镜（`lizi-696-washi-poetry`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 流光表情堆（`glow-emoji-pile`） | LIZI 697 流光表情堆（`lizi-697-glitter-stack`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 斷時巨刃（`timebreak-blade`） | LIZI 699 断时巨刃（`lizi-699-chrono-guillotine`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 失重建築（`weightless-architecture`） | LIZI 700 失重建筑（`lizi-700-zero-gravity`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 聲軌鎖鏡（`soundtrack-lockmirror`） | LIZI 701 声轨锁镜（`lizi-701-daw-lens`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 像素奇旅（`pixel-odyssey`） | LIZI 702 像素奇旅（`lizi-702-pixel-odyssey`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 光柵字境（`raster-word-realm`） | LIZI 714 光栅字境（`lizi-714-optical-diffraction`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 手寫（`handwriting`） | LIZI 715 手写（`lizi-715-handwriting`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 空間遊走之線（`spatial-wandering-line`） | LIZI 716 空间游走之线（`lizi-716-walking-line`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 暗工業檔案（`dark-industrial-archive`） | LIZI 717 暗工业档案（`lizi-717-industrial-archive`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 信號撕裂（`signal-tear`） | LIZI 720 信号撕裂（`lizi-720-signal-tear`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
+| 動能排版（`kinetic-typesetting`） | LIZI 681 动能排版（原版 `public/stages/681-star-kinetic.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 7 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 7」 |
+| 凸鏡劇場（`convex-lens-theatre`） | LIZI 683 凸镜剧场（原版 `public/stages/683-convex-mirror.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 7 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 7」 |
+| 瑞士拼貼（`swiss-collage`） | LIZI 685 瑞士拼贴（原版 `public/stages/685-swiss-collage.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 7 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 7」 |
+| 光學狹縫（`optical-slit`） | LIZI 686 光学狭缝（原版 `public/stages/686-slit-scan.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 7 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 7」 |
+| 達達剪貼（`dada-collage`） | LIZI 690 达达剪贴（原版 `public/stages/690-dada-paper-collage.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 7 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 7」 |
+| 和紙詩鏡（`washi-poem-mirror`） | LIZI 696 和纸诗镜（原版 `public/stages/696-washi-poetry-rig.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 7 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 7」 |
+| 流光表情堆（`glow-emoji-pile`） | LIZI 697 流光表情堆（原版 `public/stages/697-glitter-meme-stack.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 7 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 7」 |
+| 斷時巨刃（`timebreak-blade`） | LIZI 699 断时巨刃（原版 `public/stages/699-chrono-guillotine.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 7 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 7」 |
+| 失重建築（`weightless-architecture`） | LIZI 700 失重建筑（原版 `public/stages/700-zero-gravity-brutalist.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 8 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 8」 |
+| 聲軌鎖鏡（`soundtrack-lockmirror`） | LIZI 701 声轨锁镜（原版 `public/stages/701-daw-tracker-lens.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 8 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 8」 |
+| 像素奇旅（`pixel-odyssey`） | LIZI 702 像素奇旅（原版 `public/stages/702-mario-voxel-odyssey.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 8 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 8」 |
+| 光柵字境（`raster-word-realm`） | LIZI 714 光栅字境（原版 `public/stages/714-optical-diffraction.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 8 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 8」 |
+| 手寫（`handwriting`） | LIZI 715 手写（原版 `public/stages/715-handwriting.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 8 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 8」 |
+| 空間遊走之線（`spatial-wandering-line`） | LIZI 716 空间游走之线（原版 `public/stages/716-walking-line-xz.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 8 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 8」 |
+| 暗工業檔案（`dark-industrial-archive`） | LIZI 717 暗工业档案（原版 `public/stages/717-klein1024-archive.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 8 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 8」 |
+| 信號撕裂（`signal-tear`） | LIZI 720 信号撕裂（原版 `public/stages/720-cyber-glitch-crt.html`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 上游舞台檔在 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹（6d6768c，最高 lizi-631）無模組本體，cnb.cool fork（72aba91）`mods/` 亦無本體，無原碼可對照，2026-12-27 第 8 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾），見 NOTICE「port batch 8」 |
 | 動感波光（`dynamic-wave-glow`） | 动感波光（`wave-light`） | pomepii | 可直接移植 | MIT；https://github.com/Zhangyx0824/folia-mod-wave-light | README 連結 wave-light/LICENSE 標示 MIT（模組子目錄 LICENSE） |
 | 跳一跳（`jump-jump`） | 跳一跳歌词特效（`visualizer-jump`） | tumuyan | 可直接移植 | AGPL-3.0（證據較弱）；https://cnb.cool/ai-zoomer/fork-from/folia | 來源為 Folia fork（cnb.cool），repo 根 LICENSE 為 AGPL-3.0 全文，模組在 mods/ 下未見獨立授權聲明；移植前建議再向作者 tumuyan 確認。2026-12-27 實查 cnb HEAD 72aba91 `mods/` 無此模組本體，跳過維持原創（見移植進度收尾） |
 | 甜甜歌詞（`sweet-lyrics`） | 甜甜歌词（`sweet-lyrics`） | WJK | 可直接移植 | MIT；https://github.com/zgp2686/sweet-lyrics | repo 根 LICENSE：MIT © 2026 WJK；內嵌呆萌手寫體為 SIL OFL 1.1，移植不含字體檔 |
@@ -258,3 +278,13 @@ README AGPL-3.0 聲明、無 LICENSE、package.json MIT。
   510／重字 514／琉璃幻境 519／雷暴雲砧 542 共 8 種取代
   原創版（無空檔跳過；514/519/542 內嵌 Three.js 不搬，
   雷暴閃電長週期單次亮起、亮度封頂）。SW `static-v49`。
+
+- LIZI 原版第 7+8 批（共 8 批，2026-12-27，收尾）：681/683/
+  685/686/690/696/697/699 與 700/701/702/714/715/716/717/720
+  上游舞台檔皆 0 byte 空檔、社區 lizi-mods（6d6768c，最高
+  lizi-631）無模組本體，16 種全維持原創不編造。cnb.cool
+  fork（HEAD 72aba91）`mods/` 僅官方範例，巨幕/跳一跳/
+  多巴胺與 32 種空檔 LIZI 皆無本體。最終：Folium 已移植
+  28 種＋LIZI 已移植 32 種；未搬 35 種（LIZI 空檔 32＋流動
+  字幕 3）＋查不到 1 種（多巴胺）＋可搬未搬 3 種（巨幕/
+  跳一跳無本體、空白保留區隔）。SW `static-v54`。

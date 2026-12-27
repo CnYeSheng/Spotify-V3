@@ -1831,3 +1831,38 @@ MIT。無原碼可對照，不編造）：
 （`668-polarity-terminal.html`／`671-four-seasons-woods.html`／`672-bobo-pop.html`／`674-neon-alley-rain.html`／`675-flipbook-sketch.html`／`678-calder-kinetic-mobile.html`／`679-macro-cli-cinema.html`／`680-fl-mobile-playlist.html`）在
 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹無模組
 本體，維持原創；原創主舞台/預覽/keyframes 不刪。
+
+LIZI 原版移植第 7 批（2026-12-27，來源優先社區模組
+furry-maimai-fork/lizi-mods 6d6768c 逐模組 AGPL-3.0，社區樹
+最高 lizi-631；本批 8 種社區樹皆無模組本體，上游
+woshi32s/liziair 66f66c0 舞台檔皆 0 byte 空檔，僅目錄描述與
+預覽圖留存，授權矛盾處：README AGPL-3.0 聲明、無
+LICENSE/package.json MIT。無原碼可對照，不編造）：
+
+第 7 批維持原創 8 種：動能排版 kinetic-typesetting（681）、凸鏡劇場 convex-lens-theatre（683）、瑞士拼貼 swiss-collage（685）、光學狹縫 optical-slit（686）、達達剪貼 dada-collage（690）、和紙詩鏡 washi-poem-mirror（696）、流光表情堆 glow-emoji-pile（697）、斷時巨刃 timebreak-blade（699）的上游舞台檔
+（`681-star-kinetic.html`／`683-convex-mirror.html`／`685-swiss-collage.html`／`686-slit-scan.html`／`690-dada-paper-collage.html`／`696-washi-poetry-rig.html`／`697-glitter-meme-stack.html`／`699-chrono-guillotine.html`）在
+commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹無模組
+本體，維持原創；原創主舞台/預覽/keyframes 不刪。
+
+LIZI 原版移植第 8 批（2026-12-27，來源優先社區模組
+furry-maimai-fork/lizi-mods 6d6768c 逐模組 AGPL-3.0，社區樹
+最高 lizi-631；本批 8 種社區樹皆無模組本體，上游
+woshi32s/liziair 66f66c0 舞台檔皆 0 byte 空檔，僅目錄描述與
+預覽圖留存，授權矛盾處：README AGPL-3.0 聲明、無
+LICENSE/package.json MIT。無原碼可對照，不編造）：
+
+第 8 批維持原創 8 種：失重建築 weightless-architecture（700）、聲軌鎖鏡 soundtrack-lockmirror（701）、像素奇旅 pixel-odyssey（702）、光柵字境 raster-word-realm（714）、手寫 handwriting（715）、空間遊走之線 spatial-wandering-line（716）、暗工業檔案 dark-industrial-archive（717）、信號撕裂 signal-tear（720）的上游舞台檔
+（`700-zero-gravity-brutalist.html`／`701-daw-tracker-lens.html`／`702-mario-voxel-odyssey.html`／`714-optical-diffraction.html`／`715-handwriting.html`／`716-walking-line-xz.html`／`717-klein1024-archive.html`／`720-cyber-glitch-crt.html`）在
+commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹無模組
+本體，維持原創；原創主舞台/預覽/keyframes 不刪。
+
+cnb.cool fork 查證（2026-12-27，只讀文字未執行）：使用者給的
+https://cnb.cool/ai-zoomer/fork-from/folia 公開頁可讀（免登入，
+README 聲明 AGPL-3.0），另以 blobless no-checkout 方式列
+HEAD 72aba91 的檔案樹：`mods/` 僅 Folia 官方範例（k3panel、
+more-progress-buttons、sample-aurora-visualizer、
+sample-beta-hello、sample-progress-bar、sample-rickroll、
+sample-transparent-mov-export、visualizer52hz）與 README.md／
+folium.d.ts，無巨幕 mega-screen（cinerama）、跳一跳 jump-jump
+（visualizer-jump）、多巴胺 dopamine 及 32 種空檔 LIZI 樣式的
+模組本體，無源可搬、維持原創註明，不編造。

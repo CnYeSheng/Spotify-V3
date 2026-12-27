@@ -540,3 +540,86 @@ LIZI stage forms, port batch 6 of 8 (community modules first)
   — all 0 bytes at 66f66c0, nothing to port, not fabricated.
   No original stage blocks, previews or keyframes were deleted
   in this batch because no style was ported.
+
+LIZI stage forms, port batch 7 of 8 (community modules first)
+  Community source (preferred): https://github.com/furry-maimai-fork/lizi-mods
+  (checked at commit 6d6768c; read as text only, its code was not
+  executed; highest module in that tree is lizi-631). No community
+  module exists for any style in this batch, and all 8 upstream
+  stage files are 0 bytes at woshi32s/liziair commit 66f66c0
+  (license basis as batch 1: README explicitly declares AGPL-3.0;
+  contradictions noted: NO LICENSE file, package.json declares
+  "MIT", non-commercial disclaimer). Only catalog descriptions /
+  preview images remain; with no stage source to port, nothing
+  was fabricated.
+  Skipped, original implementation kept (empty stage file and no
+  community module):
+  kinetic-typesetting (動能排版, LIZI 681 动能排版,
+  public/stages/681-star-kinetic.html),
+  convex-lens-theatre (凸鏡劇場, LIZI 683 凸镜剧场,
+  public/stages/683-convex-mirror.html),
+  swiss-collage (瑞士拼貼, LIZI 685 瑞士拼贴,
+  public/stages/685-swiss-collage.html),
+  optical-slit (光學狹縫, LIZI 686 光学狭缝,
+  public/stages/686-slit-scan.html),
+  dada-collage (達達剪貼, LIZI 690 达达剪贴,
+  public/stages/690-dada-paper-collage.html),
+  washi-poem-mirror (和紙詩鏡, LIZI 696 和纸诗镜,
+  public/stages/696-washi-poetry-rig.html),
+  glow-emoji-pile (流光表情堆, LIZI 697 流光表情堆,
+  public/stages/697-glitter-meme-stack.html),
+  timebreak-blade (斷時巨刃, LIZI 699 断时巨刃,
+  public/stages/699-chrono-guillotine.html)
+  — all 0 bytes at 66f66c0, nothing to port, not fabricated.
+  No original stage blocks, previews or keyframes were deleted
+  in this batch because no style was ported.
+
+LIZI stage forms, port batch 8 of 8 (community modules first)
+  Community source (preferred): https://github.com/furry-maimai-fork/lizi-mods
+  (checked at commit 6d6768c; read as text only, its code was not
+  executed; highest module in that tree is lizi-631). No community
+  module exists for any style in this batch, and all 8 upstream
+  stage files are 0 bytes at woshi32s/liziair commit 66f66c0
+  (license basis as batch 1: README explicitly declares AGPL-3.0;
+  contradictions noted: NO LICENSE file, package.json declares
+  "MIT", non-commercial disclaimer). Only catalog descriptions /
+  preview images remain; with no stage source to port, nothing
+  was fabricated.
+  Skipped, original implementation kept (empty stage file and no
+  community module):
+  weightless-architecture (失重建築, LIZI 700 失重建筑,
+  public/stages/700-zero-gravity-brutalist.html),
+  soundtrack-lockmirror (聲軌鎖鏡, LIZI 701 声轨锁镜,
+  public/stages/701-daw-tracker-lens.html),
+  pixel-odyssey (像素奇旅, LIZI 702 像素奇旅,
+  public/stages/702-mario-voxel-odyssey.html),
+  raster-word-realm (光柵字境, LIZI 714 光栅字境,
+  public/stages/714-optical-diffraction.html),
+  handwriting (手寫, LIZI 715 手写,
+  public/stages/715-handwriting.html),
+  spatial-wandering-line (空間遊走之線, LIZI 716 空间游走之线,
+  public/stages/716-walking-line-xz.html),
+  dark-industrial-archive (暗工業檔案, LIZI 717 暗工业档案,
+  public/stages/717-klein1024-archive.html),
+  signal-tear (信號撕裂, LIZI 720 信号撕裂,
+  public/stages/720-cyber-glitch-crt.html)
+  — all 0 bytes at 66f66c0, nothing to port, not fabricated.
+  No original stage blocks, previews or keyframes were deleted
+  in this batch because no style was ported.
+
+cnb.cool fork check (2026-12-27, read as text only, not executed)
+  Source given by the user: https://cnb.cool/ai-zoomer/fork-from/folia
+  Method: public web page read (no login needed; README states
+  AGPL-3.0) plus a blobless, no-checkout tree listing of HEAD
+  72aba91dc2cb727eead2769a7adc7b8bb4021517. The mods/ tree contains
+  only Folia's official examples (k3panel, more-progress-buttons,
+  sample-aurora-visualizer, sample-beta-hello, sample-progress-bar,
+  sample-rickroll, sample-transparent-mov-export, visualizer52hz)
+  and README.md / folium.d.ts. No module body exists there for
+  mega-screen (cinerama), jump-jump (visualizer-jump), dopamine,
+  or any of the 32 empty-stage LIZI styles (663/669/618/620/660/
+  664/665/666/668/671/672/674/675/678/679/680/681/683/685/686/
+  690/696/697/699/700/701/702/714/715/716/717/720), so nothing
+  was ported from this fork and those styles keep their original
+  implementations. Root LICENSE AGPL-3.0 (as previously recorded)
+  does not create a source where no module body exists.
