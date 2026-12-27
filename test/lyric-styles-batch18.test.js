@@ -76,7 +76,7 @@ test('第十八批每種都有歌詞×場景互動：進度/目前字驅動場�
   assert.ok(ruleBodies('.lyric-stage[data-style="bopo-white-paper"] .lyric-stage-backdrop::after')
     .some(b => b.includes('translateX(calc(var(--word-ratio, 0) * 320%))')), '啵啵白紙柔光隨目前字橫移');
   assert.ok(ruleBodies('.lyric-stage[data-style="bopo-white-paper"] .stage-word.active')
-    .some(b => b.includes('hue-rotate(calc(var(--wi, 0) * 41deg))')), '啵啵白紙目前字色相隨字序');
+    .some(b => b.includes('#232028')), '啵啵白紙目前字墨色移植');
   // 霓虹雨巷：倒影光帶隨進度漫開、霓虹光束隨目前字橫掃
   assert.ok(ruleBodies('.lyric-stage[data-style="neon-rain-alley"] .lyric-stage-backdrop::before')
     .some(b => b.includes('scaleX(var(--line-progress, 0))')), '霓虹雨巷倒影隨進度漫開');
@@ -168,8 +168,8 @@ test('第十八批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
 });
 
 test('第十八批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricBopoPop', 'lyricNeonSign', 'lyricFlipPage',
-    'lyricBalanceSway', 'lyricMacroPixel', 'lyricTrackClip']) {
+  for (const name of ['liziBoboPopWord', 'liziNeonRainWord', 'liziFlipbookWord',
+    'liziMobileWord', 'liziMacroFocus', 'liziFlClipWord']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);

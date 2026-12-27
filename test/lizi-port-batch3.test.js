@@ -83,5 +83,5 @@ test('LIZI 第 3 批移植層：全螢幕/光敏/降載，sw v50', () => {
   // 安全燈峰值封頂 .72、血月不做 flash 頻閃
   assert.ok(layer.includes('opacity: calc(.72 * var(--stage-glow,.75))'), '安全燈封頂');
   assert.ok(!layer.includes('liziBloodFlash'), '血月無 flash 動畫');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v55';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v56';"));
 });

@@ -279,7 +279,7 @@ test('第十七批全套 CSS：舞台/嵌入列表/music-card/面板預覽五種
 test('第十七批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
   for (const name of ['lyricWordPulseA', 'lyricWordPulseB', 'liziSpecimenScan',
     'liziGazetteMark', 'liziPerlerPop',
-    'lyricPolarityTicks', 'lyricPolarityFlip', 'lyricSeasonFall', 'lyricSeasonLeaf']) {
+    'liziPolarityWord', 'liziSeasonWord']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);

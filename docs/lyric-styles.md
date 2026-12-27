@@ -1899,3 +1899,18 @@ AGPL-3.0 全文、client.mjs SPDX AGPL-3.0-or-later、README
 | 深淵標本 abyss-specimen | 664 深渊标本 `lizi-664-deep-specimen` | 五切片黑白成像/取反字/證物框 |
 | 彩色刊報 color-newspaper | 665 彩色刊报 `lizi-665-color-gazette` | 象牙紙 #F4F0E7/紅藍黃標記/黑膠 |
 | 拼豆工坊 perler-workshop | 666 拼豆工坊 `lizi-666-perler-beads` | 釘板 104/144 色豆/發光彈起 |
+
+LIZI 空檔補移植第 2 批（2026-12-27，來源同第 1 批；671/674/
+675/678 內嵌 Three.js 不搬、672 內嵌字體不搬，舊原創刪除
+139 規則／174 選擇器／10 keyframes，sw static-v56）：
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 極性排版 polarity-typesetting | 668 极性排版 `lizi-668-polarity-kinetics` | 黑白極性 difference、紅 #D93829、頻率封頂 |
+| 四季林徑 four-seasons-path | 671 四季林径 `lizi-671-four-seasons` | 四季每 1/4 輪轉、櫻/綠/橙/雪色、體素字描邊 |
+| 啵啵白紙 bopo-white-paper | 672 啵啵白纸 `lizi-672-bobo-pop` | 奶白 #FAF9F6、bounce 1.8、stagger 55ms |
+| 霓虹雨巷 neon-rain-alley | 674 霓虹雨巷 `lizi-674-neon-alley` | 老街霓虹/積水倒影/襯線素字、底 #070a14 |
+| 手翻書劇場 flipbook-theatre | 675 手翻书剧场 `lizi-675-flipbook-theater` | 雙環裝訂/14fps 沸騰線/橫線落墨 |
+| 懸塑平衡術 suspended-balance | 678 悬塑平衡术 `lizi-678-kinetic-mobile` | Calder 橫臂/朱紅 #d93829/字牌翻正 |
+| 微距終端影院 macro-terminal-cinema | 679 微距终端影院 `lizi-679-macro-cli-cinema` | 純黑/RGB 像素格/拉焦色散/JetBrains Mono |
+| FL 音軌台 fl-track-deck | 680 FL 音轨台 `lizi-680-fl-track-deck` | 雙軌 #FF9D3B/#34D399/26 階卷帘/Transport |

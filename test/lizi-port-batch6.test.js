@@ -21,21 +21,21 @@ const docs = fs.readFileSync(path.join(ROOT, 'docs/lyric-styles.md'), 'utf8');
 const KEPT = ['polarity-typesetting', 'four-seasons-path', 'bopo-white-paper',
   'neon-rain-alley', 'flipbook-theatre', 'suspended-balance',
   'macro-terminal-cinema', 'fl-track-deck'];
-test('LIZI 第 6 批：668/671/672/674/675/678/679/680 空檔無社區本體維持原創', () => {
+test('LIZI 第 6 批：668/671/672/674/675/678/679/680 空檔後經社區本體補移植', () => {
   for (const id of KEPT) {
     const style = LyricStyles.getStyle(id);
     assert.equal(style.status, 'implemented', id);
-    assert.ok(style.concept.includes('上游舞台檔為空檔且無社區模組本體，維持原創'), id + ' 維持原創註明');
+    assert.ok(style.concept.includes('移植（furry-maimai-fork/lizi-mods'), id + ' 補移植註明');
     assert.ok(LyricStyles.isInteractiveStyleId(id), id + ' 互動保留');
-    assert.ok(css.includes('data-style="' + id + '"'), id + ' 原創 CSS 保留');
+    assert.ok(css.includes('data-style="' + id + '"'), id + ' 補移植 CSS');
   }
   assert.ok(!css.includes('LIZI 原版樣式移植層 第 6 批'), '無第 6 批移植層（未編造）');
 });
-test('LIZI 第 6 批：原創 keyframes 保留未刪', () => {
+test('LIZI 第 6 批：原創 keyframes 已刪（補移植）', () => {
   for (const name of ['lyricPolarityFlip', 'lyricSeasonFall', 'lyricBopoPop',
     'lyricNeonSign', 'lyricFlipPage', 'lyricBalanceSway',
     'lyricMacroPixel', 'lyricTrackClip']) {
-    assert.ok(css.includes('@keyframes ' + name), name + ' 原創保留');
+    assert.ok(!css.includes('@keyframes ' + name), name + ' 原創已刪');
   }
 });
 test('LIZI 第 6 批：NOTICE/docs 載明來源/授權矛盾/跳過，sw v54', () => {
@@ -50,8 +50,8 @@ test('LIZI 第 6 批：NOTICE/docs 載明來源/授權矛盾/跳過，sw v54', (
   }
   assert.ok(docs.includes('LIZI 原版移植第 6 批'), 'docs 第 6 批');
   assert.ok(docs.includes('第 6 批維持原創 8 種'), 'docs 維持原創');
-  assert.equal((audit.match(/第 6 批跳過維持原創不編造/g) || []).length, 8, '盤點表第 6 批 8 列');
+  assert.equal((audit.match(/已移植（LIZI 空檔補移植第 2 批）/g) || []).length, 8, '盤點表補移植第 2 批 8 列');
   assert.ok(audit.includes('原版已移植 32 種'), '摘要數字');
   assert.ok(audit.includes('LIZI 剩 32 種含 16 種空檔'), '剩餘數字');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v55';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v56';"));
 });

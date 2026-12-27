@@ -689,3 +689,38 @@ LIZI empty-stage backfill batch 1 of 4 (2026-12-27)
   keyframes for these 8 styles were deleted, not overlaid
   (142 rules / 200 selectors / 18 keyframes); embedded-list,
   music-card and interactive progress mechanisms are kept.
+
+LIZI empty-stage backfill batch 2 of 4 (2026-12-27)
+  Same source and license basis as backfill batch 1
+  (folium-compound index copies, read as text only;
+  per-module AGPL-3.0 LICENSE, SPDX AGPL-3.0-or-later,
+  Copyright (C) 2026 furry-maimai-fork; LIZI forms credited
+  to woshi32s, author-authorized public use with
+  attribution; upstream stage files 0 bytes at 66f66c0).
+  - polarity-typesetting: LIZI 668 极性排版,
+    lizi-668-polarity-kinetics (668-polarity-terminal.html,
+    commit 80d2dd5); black/white polarity switching is
+    capped for photosensitivity, not high-frequency flashing.
+  - four-seasons-path: LIZI 671 四季林径,
+    lizi-671-four-seasons (671-four-seasons-woods.html).
+  - bopo-white-paper: LIZI 672 啵啵白纸, lizi-672-bobo-pop
+    (672-bobo-pop.html); embedded DynaPuff/KNBobohei fonts
+    are NOT included.
+  - neon-rain-alley: LIZI 674 霓虹雨巷, lizi-674-neon-alley
+    (674-neon-alley-rain.html).
+  - flipbook-theatre: LIZI 675 手翻书剧场,
+    lizi-675-flipbook-theater (675-flipbook-sketch.html);
+    sketch-rendered cover art is NOT included.
+  - suspended-balance: LIZI 678 悬塑平衡术,
+    lizi-678-kinetic-mobile (678-calder-kinetic-mobile.html).
+  - macro-terminal-cinema: LIZI 679 微距终端影院,
+    lizi-679-macro-cli-cinema (679-macro-cli-cinema.html);
+    cursor blinking is capped, not reproduced as flashing.
+  - fl-track-deck: LIZI 680 FL 音轨台, lizi-680-fl-track-deck
+    (680-fl-mobile-playlist.html, commit 5f3db87).
+  The embedded Three.js library in the 671/674/675/678 stage
+  files is NOT included; native CSS equivalents reproduce
+  rendering, layout, palettes, animation and defaults, 3D
+  differences noted per style. Previous original stage
+  blocks, previews and dedicated keyframes were deleted,
+  not overlaid (139 rules / 174 selectors / 10 keyframes).
