@@ -9,6 +9,11 @@
  * （public/styles.css 移植層＋public/script.js 粒子/拆字），每段
  * 註明 Folia 來源檔案；其餘模組樣式仍為原創，未複製模組作者
  * 程式碼/CSS/資產。差異與限制見 docs/lyric-styles.md。
+ * 2026-12-27 授權盤點（docs/folium-module-licenses.md：可直接
+ * 移植 31/不可 67/查不到 1）後第一批移植 6 種模組樣式
+ * （虹光/52Hz/文閃/星潮·銀河/MiSide 掉落/淨屏，AGPL/MIT，
+ * 見 styles.css Folium 模組移植層與 NOTICE）；LIZI 搬運版 64 種
+ * 與流動字幕 3 種授權範圍限 Folia，維持原創不複製。
  *
  * 盤點口徑（2026-12-26 查公開 README/更新記錄/Folium 模組市場）：
  * Folia 內建樣式 19 種（v0.7.22 的 15 種 + 霧箋/町景/隱喻/調諧），
@@ -114,15 +119,15 @@
     { id: 'wave-glow', name: '波光', concept: '左右同心圓波紋隨封面主色呼吸擴散，歌詞與超大水印詞置中逐字泛光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'letterpress', name: '活字', concept: '鉛字字盤舞台：字詞如活字模逐個壓印上紙，帶墨色邊框與印刷錯位感。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'word-tide', name: '字潮', concept: '深海潮汐舞台：字詞沿波峰波谷起伏，目前字如浪尖泛起泡沫光，背景雙層潮帶緩慢橫移。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'text-flash', name: '文閃', concept: '海報色塊舞台：實心字與鏤空字鏈式交替，目前字翻成強調色塊，換句硬切進場不頻閃。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'star-tide', name: '星潮·銀河', concept: '斜貫銀河帶與流星劃過的星海舞台：字詞以不同景深錯落浮沉，目前字放大如星光綻放。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'text-flash', name: '文閃', concept: '文閃移植（furry-maimai-fork/wenflash，AGPL-3.0，上游 Zilux2 MIT）：#09090b 底、#f6f2ea 實心/鏤空鏈式交替、目前字 accent 色塊硬陰影，鏡頭隨進度跟唱（入場閃爍封頂單次淡入）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'star-tide', name: '星潮·銀河', concept: '星潮·銀河移植（w0w1w2/stardrift，MIT）：星海流星、逐字由 scale .12 放大出現、唱中 accent 柔光罩與 18px 輝光，唱過縮小淡出（整行保留置中可讀）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'moon-steps', name: '月落星階', concept: '月相高懸的星海階梯舞台：字詞沿下行弧線錯落如踏階而下，目前字踏上月光亮階逐字點亮。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'glitter-flow', name: '流麻閃粉', concept: '流體顏料色團緩緩流動、Canvas 閃粉微片在其中漂浮閃爍，字詞以不同景深逐字浮現。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'candy-flight', name: '糖果飛行', concept: '粉彩糖果丘陵與條紋糖柱之間，糖衣字詞失重漫遊浮沉，目前字裹上亮面糖衣逐字點亮。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'glitch-channel', name: '失真頻道', concept: '深夜電視頻道舞台：色條、掃描線與雜訊底紋，歌詞帶紅青色偏逐字鎖定，偶有短暫錯位（不頻閃）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'pixel-journey', name: '像素旅途', concept: '像素山丘與方塊太陽的冒險舞台：等寬字詞如踏腳石排列，目前字跳上金色方塊逐字前進。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'flowing-captions', name: '流動字幕', concept: '動態排版字幕：四種構圖逐句輪換（置中/靠左/靠右/錯落），逐字跟拍點亮並帶字幕底線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'clean-screen', name: '淨屏', concept: '淨屏模式：全螢幕不渲染歌詞與翻譯、只留封面背景與一條細進度線，嵌入列表仍可讀全部歌詞。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'clean-screen', name: '淨屏', concept: '淨屏移植（furry-maimai-fork/blank，AGPL-3.0）：不渲染任何歌詞與字幕、布景全透明透出封面背景，只留一條細進度線，嵌入列表仍可讀全部歌詞。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'code-rain', name: '代碼雨', concept: '等寬字元雨幕舞台：Canvas 字元柱緩落，歌詞在雨幕前逐字以終端綠光浮現。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'quiet-snow', name: '靜雪', concept: '靜雪舞台：Canvas 雪花緩落搖曳，待唱字如隔雪霧、目前字逐字清晰落定。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'embers', name: '餘燼', concept: '炭火餘燼舞台：Canvas 火星自底部緩升明滅，歌詞字帶燃燒邊緣逐字亮起。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
@@ -154,11 +159,11 @@
   // 原創方向，未複製任何程式碼/CSS/資產/文案。分批計畫見
   // docs/lyric-styles.md（第十至第二十一批，每批 5-6 種）。
   var EXPANSION_STYLES = [
-    { id: 'hz52', name: '52Hz', concept: '低頻年輪自字形輪廓一圈圈擴散，節拍越強波紋越亮。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'aurora', name: '虹光', concept: '極光色帶斜掃過大字，逐字依序被虹色光澤點亮。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'hz52', name: '52Hz', concept: '52Hz 移植（Folia 官方範例 visualizer52hz，AGPL-3.0）：整句以 alpha .3 出現、逐字 accent 光暈點亮膨脹（SWELL .12 封頂 1.08），節拍年輪自字形輪廓擴散約 10s 抵達邊緣淡出。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'aurora', name: '虹光', concept: '虹光移植（Folia 官方範例 sample-aurora-visualizer，AGPL-3.0）：透出宿主背景，未唱字 rgba 白 .28，逐字色相遞進 hsl 90% 掃過、唱中上浮 2px 帶同色光暈。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'huajian', name: '花箋', concept: '花箋信紙上襯線字逐字落墨，邊緣綴淡花影與壓紋。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'dopamine', name: '多巴胺', concept: '高飽和糖果色塊與彈跳大字，逐字蹦出多巴胺式快感。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'miside-drop', name: 'MiSide 掉落', concept: '打字機逐字浮現，整句唱完如重物墜地彈跳後淡出（只取掉落概念原創詮釋）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'miside-drop', name: 'MiSide 掉落', concept: 'MiSide 掉落移植（baiyangmuzz/miside-drop，MIT）：打字機逐字浮現，白字灰階七層立體擠出，整句唱完墜落地面線（82%）彈跳停留後淡出。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'iron-time', name: 'IronTime', concept: '鍛打舞台：字詞被錘擊落定，火花與衝擊波隨逐字濺開。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'jizura-pv', name: 'JIZURA 文字 PV', concept: '文字 PV 動態排版：四種構圖逐句切換，字詞跟拍彈跳點亮、鏡頭緩推（只取文字 PV 概念原創詮釋）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'ayu', name: '阿虞', concept: '封面氛圍與同步歌詞並排的沉浸版面：左側封面光暈、右側歌詞欄逐詞高亮。', status: 'implemented', group: '列表系', origin: 'folia-mod' },

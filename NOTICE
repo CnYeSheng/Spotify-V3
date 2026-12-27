@@ -189,11 +189,37 @@ Bundled third-party assets:
   - npm dependencies remain under their respective licenses
     (see package.json / package-lock.json).
 
-Folium market module styles (original implementations)
+Folium market module styles (license audit + first port batch)
+  Full audit of the 99 folia-mod styles: docs/folium-module-licenses.md
+  (31 portable / 67 restricted / 1 not found, 2026-12-27).
+  Ported in batch 1 (layout, color palettes, animation logic and
+  tuning parameters adapted to this project's native stage; each
+  section in public/styles.css "Folium module port layer" carries
+  its author/license/source header):
+  - aurora (虹光) and hz52 (52Hz): Folia official sample mods
+    mods/sample-aurora-visualizer and mods/visualizer52hz in
+    chthollyphile/folia-major, AGPL-3.0, author Folia Mod Samples.
+    The bundled PixiJS vendor build (MIT) is NOT included.
+  - text-flash (文閃): furry-maimai-fork/wenflash, AGPL-3.0
+    (upstream Zilux2 wenflash engine by KaFuuChino2006, MIT).
+  - star-tide (星潮·銀河): w0w1w2/stardrift, MIT,
+    Copyright (c) 2026 w0w1w2.
+  - miside-drop (MiSide 掉落): baiyangmuzz/miside-drop, MIT,
+    Copyright (c) 2026 baiyangmuzz. No MiSide game assets included.
+  - clean-screen (淨屏): furry-maimai-fork/blank, AGPL-3.0
+    (upstream Folia-CE community blank, AGPL-3.0).
+  MIT-licensed parts remain under MIT; the combined work is
+  distributed under AGPL-3.0 as above.
+  NOT ported (original implementations only, no code/CSS/artwork
+  copied): the 64 LIZI ported-form styles from
+  furry-maimai-fork/lizi-mods (bridge code AGPL-3.0, but the
+  original LIZI forms by woshi32s were authorized only for use as
+  Folia mods on the official market) and the 3 flowing-captions
+  styles from NalunaDev/Folia-Lyrics-Motion (custom Folia-only
+  license by Il-Kikkinu/NaLuna prohibiting reuse in other
+  projects), plus all other folia-mod styles not yet ported.
   Style names/concepts referenced from the Folium module market
   public listing (https://folium-compound.cielaniska.top/).
-  No module code, CSS, artwork or text was copied; all such
-  styles in this project are original implementations.
   2026-12-27 screenshot additions (dynamic-wave-glow, jump-jump,
   sweet-lyrics, bilingual-ruby, blank-stage,
   flowing-captions-simple, flowing-captions-full): no license

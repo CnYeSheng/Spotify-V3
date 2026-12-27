@@ -5,9 +5,12 @@
 Folia 為 AGPL-3.0 專案，本專案同為 AGPL-3.0。盤點階段只取名稱、
 概念與效果方向等事實資訊；2026-12-27 經使用者明確核准，Folia
 **內建 19 種**已照原版原始碼移植（見文末「Folia 內建 19 種移植」
-節與 NOTICE 移植清單）。Folium 模組樣式（Ajin/CmzYa 等作者）
-仍只盤點名稱、視覺與程式碼皆原創，未複製模組作者的程式碼、
-CSS、美術素材或主題 JSON 原文。2026-12-27 截圖新增 7 種
+節與 NOTICE 移植清單）。Folium 模組樣式原只盤點名稱、視覺與程式碼皆原創；2026-12-27
+完成授權盤點（docs/folium-module-licenses.md：可直接移植 31／
+不可 67／查不到 1）並移植第一批 6 種（虹光/52Hz/文閃/星潮·銀河/
+MiSide 掉落/淨屏，見文末「Folium 模組授權盤點與第一批移植」）。
+不可移植者（LIZI 搬運版 64 種、流動字幕 3 種）與其餘未移植
+模組樣式仍為原創，未複製其程式碼、CSS、美術素材或主題 JSON 原文。2026-12-27 截圖新增 7 種
 （動感波光/跳一跳/甜甜歌詞/雙語·注音歌詞/空白/流動字幕·簡單/
 流動字幕·完全）經查 Folium 市場公開清單未見授權標示
 （動感波光僅見於 AI 導演描述列舉與波光模組描述提及參考
@@ -1630,3 +1633,29 @@ reduced-motion、光敏安全。SW `static-v36`。
   前進、onset 脈衝抬升波峰），像素預算比照隱現 ≤1280×720、
   手機 854×480，作為新模式 `sonic-topography`；無真實頻譜時
   以歌詞節奏代替音域資料並在 UI 標明。
+
+## Folium 模組授權盤點與第一批移植（2026-12-27）
+
+完整對照表見 `docs/folium-module-licenses.md`：99 種 folia-mod 中
+可直接移植 31 種、不可移植 67 種（LIZI 搬運版 64 種原版授權範圍
+限 Folia 模組＋流動字幕 3 種 Folia-only 自訂授權）、查不到 1 種
+（多巴胺）。不可移植與查不到者維持原創，絕不複製。
+
+第一批移植 6 種（`public/styles.css`「Folium 模組移植層」，
+逐節標作者/授權/來源，NOTICE 同步）：
+
+| 樣式 | 來源 | 授權 | 移植重點 |
+|---|---|---|---|
+| 虹光 aurora | folia-major `mods/sample-aurora-visualizer` | AGPL-3.0 | 64px/lh1.35/ls.04em、未唱 rgba 白 .28、逐字色相 hsl 90% 58→72%、唱中上浮 2px＋同色光暈、無自有背景 |
+| 52Hz hz52 | folia-major `mods/visualizer52hz` | AGPL-3.0 | DIM_ALPHA .3、逐字 accent 光暈＋SWELL .12（封頂 1.08）、整行淡入 .45s、年輪約 10s 擴散淡出（CSS 漸層近似距離場，PixiJS 不搬） |
+| 文閃 text-flash | furry-maimai-fork/wenflash（上游 Zilux2 MIT） | AGPL-3.0 | #09090b/#f6f2ea/#e6c184/#8f939b、實心/鏤空鏈式交替、目前字 accent 色塊、鏡頭隨進度跟唱 |
+| 星潮·銀河 star-tide | w0w1w2/stardrift | MIT | 64px、星海流星、逐字 scale .12→1 出現、accent 柔光罩（alpha .12→0、半徑 1.45em）、輝光 18px |
+| MiSide 掉落 miside-drop | baiyangmuzz/miside-drop | MIT | 56px/w700、灰階七層擠出（168→64）、地面線 82%、打字機浮現、唱完墜落彈性 .34 彈跳淡出 |
+| 淨屏 clean-screen | furry-maimai-fork/blank | AGPL-3.0 | 不渲染歌詞/字幕、布景全透明透出封面背景 |
+
+差異與限制：原版 Canvas/WebGL/Pixi 場景以 CSS 近似；全螢幕目前句
+維持置中（星潮原版隨機位置、唱完消失改為整行保留可讀）；互動
+機制（--line-progress/脈衝）保留，淨屏保留細進度線（原版全空）；
+文閃入場閃爍封頂為單次淡入（光敏安全）；空白 blank-stage 與
+淨屏同源（blank 模組），為保留區隔維持原創顯示歌詞版。
+其餘可直接移植 24 種待後續批次。
