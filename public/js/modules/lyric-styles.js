@@ -132,11 +132,11 @@
     { id: 'pixel-journey', name: '像素旅途', concept: '像素旅途移植（furry-maimai-fork/zilux2-folia mods/pixel-journey，AGPL-3.0-only，上游 Zilux2）：落日海港像素風景、等寬像素字硬陰影擠出，目前字金色 #f2c51d 方塊底彈跳踩字（角色/風景資產不搬）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'flowing-captions', name: '流動字幕', concept: '動態排版字幕：四種構圖逐句輪換（置中/靠左/靠右/錯落），逐字跟拍點亮並帶字幕底線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'clean-screen', name: '淨屏', concept: '淨屏移植（furry-maimai-fork/blank，AGPL-3.0）：不渲染任何歌詞與字幕、布景全透明透出封面背景，只留一條細進度線，嵌入列表仍可讀全部歌詞。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
-    { id: 'code-rain', name: '代碼雨', concept: '等寬字元雨幕舞台：Canvas 字元柱緩落，歌詞在雨幕前逐字以終端綠光浮現。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'quiet-snow', name: '靜雪', concept: '靜雪舞台：Canvas 雪花緩落搖曳，待唱字如隔雪霧、目前字逐字清晰落定。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
-    { id: 'embers', name: '餘燼', concept: '炭火餘燼舞台：Canvas 火星自底部緩升明滅，歌詞字帶燃燒邊緣逐字亮起。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'interstellar', name: '星際歌詞', concept: '星際軌道舞台：橢圓軌道環繞深空，字詞以遠近景深漂浮，目前字如訊號脈衝亮起。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'particle-lyrics', name: '粒子歌詞', concept: '粒子聚散舞台：目前字周圍 Canvas 粒子小綻放，唱過的字留下點陣光痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'code-rain', name: '代碼雨', concept: '代碼雨移植（woshi32s/liziair 027 代码雨，AGPL-3.0 README 聲明、無 LICENSE 檔）：雨柱光柵寫入、沉積格灼白 #eafff2 冷卻成綠、片假名亂碼雨幕。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'quiet-snow', name: '靜雪', concept: '靜雪移植（woshi32s/liziair 008 静雪，AGPL-3.0 README 聲明、無 LICENSE 檔）：三層飄雪視差、雪晶逐字落進筆畫凝句、唱過壓實雪白。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'embers', name: '餘燼', concept: '餘燼移植（woshi32s/liziair 010 余烬，AGPL-3.0 README 聲明、無 LICENSE 檔）：火星駐波逐團點火、四檔火焰色（255,112,48→255,232,186）、未唱暗紅餘燼。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'interstellar', name: '星際歌詞', concept: '星際歌詞移植（woshi32s/liziair 002 星际歌词，AGPL-3.0 README 聲明、無 LICENSE 檔）：星海穿行、目前句由遠逼近落定、星點光跡與 accent [150,170,255] 星光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'particle-lyrics', name: '粒子歌詞', concept: '粒子歌詞移植（woshi32s/liziair 001 粒子歌词，AGPL-3.0 README 聲明、無 LICENSE 檔）：流場粒子逐字聚攏成形（charLead .35s、formT .5s）、未唱未聚微糊、唱過點陣光痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'spring-verse', name: '彈簧詩行', concept: '詩行如彈簧：字詞沿螺旋相位錯落，目前字彈跳過衝再回彈落定，兩側有彈簧軌線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' }
   ];
   STYLES = STYLES.concat(MARKET_STYLES);
@@ -173,7 +173,7 @@
     { id: 'ayu', name: '阿虞', concept: '阿虞移植（ayu045512/Folia---immersive-playback-page，MIT）：封面色模糊沉浸場景＋左側封面卡（圓角 clamp(13px,2cqi,24px)）、逐詞填色、鄰行 blur 1.4px 淡化。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'sent', name: '已發送', concept: '已發送移植（woshi32s/folia-mod-lizi-imessage-504，MIT，LIZI 本人）：iMessage 黑底對話、藍氣泡 #0b84ff 逐字點亮、灰氣泡歷史、靈動島膠囊隨進度发光。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'sent-ios26', name: '已發送 · iOS 26', concept: '玻璃擬態訊息氣泡：通透磨砂與虹彩邊光，逐字光澤掃過（訊息氣泡概念原創詮釋，不用任何系統介面資產）。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
-    { id: 'css-cube', name: 'CSS 立方體', concept: '字詞如立方體各面逐字翻面朝向觀眾點亮，背景線框立方體緩慢旋轉。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'css-cube', name: 'CSS 立方體', concept: 'CSS 立方體移植（woshi32s/liziair 031 CSS 立方体，AGPL-3.0 README 聲明、無 LICENSE 檔）：字貼自轉立方體面、六面色相偏移、118deg 面板高光、逐字翻面揭示 .55s。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'electro-etch', name: '電蝕刻痕', concept: '電弧在深色金屬板上蝕刻字痕，逐字迸出電火花、唱過留下焦亮刻痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'frost-crystal', name: '霜花結晶', concept: '霜花冰晶自舞台邊緣向內生長，字詞在冰面上逐字凝結清晰、目前字結出冰藍晶面。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'bioluminescence', name: '生物螢光', concept: '深海螢光浮游生物在字詞周圍緩漂明滅，逐字泛起幽藍綠光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },

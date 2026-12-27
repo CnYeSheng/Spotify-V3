@@ -7245,7 +7245,9 @@ class SpotifyLyricsPlayer {
         const palette = forge || saw ? ['#ffd166', '#ff9e3d', '#ff6b1a', '#fff3d6']
             : etch ? ['#bffbff', '#54e0ff', '#8f7bff', '#ffffff']
             // 花火 Folia hanabi 移植：night 角色火花色（hanabi/color.ts ROLES.night.sparks）
-            : styleId === 'fireworks' ? ['#ffd166', '#ff6fa5', '#7bdff2', '#ffffff', '#b79cff'] : colors;
+            : styleId === 'fireworks' ? ['#ffd166', '#ff6fa5', '#7bdff2', '#ffffff', '#b79cff']
+            // 粒子歌詞 LIZI 001 移植：亮檔近白、中檔 rgb(220,228,255)、accent [140,150,255]
+            : gentle ? ['#ffffff', '#dce4ff', '#8c96ff'] : colors;
         const count = Math.max(6, Math.round(budget.burstParticles * (scale || 1)));
         for (let i = 0; i < count; i++) {
             const angle = saw ? Math.PI * (0.12 + Math.random() * 0.76)
@@ -7315,9 +7317,10 @@ class SpotifyLyricsPlayer {
         const speedScale = { calm: 0.7, normal: 1, chaotic: 1.35 }[
             this._lyricStyleSettings ? this._lyricStyleSettings.intensity : 'normal'] || 1;
         if (styleId === 'code-rain') {
-            const columnWidth = 18;
+            // LIZI 027 代码雨移植：格寬 CW=20、亂碼字集照原碼 CHURN
+            const columnWidth = 20;
             const columns = Math.max(1, Math.floor(width / columnWidth));
-            const glyphs = '01<>/\\|+=*#$%&@;:';
+            const glyphs = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎ0123456789ABCDEF#$%&*+=<>';
             return {
                 x: Math.floor(Math.random() * columns) * columnWidth + columnWidth / 2,
                 y: initial ? Math.random() * height : -20 - Math.random() * 120,
@@ -7329,15 +7332,24 @@ class SpotifyLyricsPlayer {
             };
         }
         if (styleId === 'quiet-snow') {
+            // LIZI 008 静雪移植：三層飄雪視差（遠/中/近 r、速、tint、α 照原碼
+            // LAYERS，數量仍受本專案預算封頂、手機降載 55%）
+            const snowLayers = [
+                { r: 1.3, sp: 16, a: 0.16, tint: 'rgb(150,190,245)' },
+                { r: 2.0, sp: 30, a: 0.24, tint: 'rgb(205,225,255)' },
+                { r: 3.2, sp: 54, a: 0.38, tint: 'rgb(244,250,255)' }
+            ];
+            const layer = snowLayers[Math.random() < 0.55 ? 1 : (Math.random() < 0.6 ? 0 : 2)];
             return {
                 x: Math.random() * width,
                 y: initial ? Math.random() * height : -8 - Math.random() * 40,
-                vy: (20 + Math.random() * 38) * speedScale,
-                size: 1 + Math.random() * 2.3,
+                vy: layer.sp * (0.7 + Math.random() * 0.6) * speedScale,
+                size: layer.r * (0.8 + Math.random() * 0.5),
                 swayPhase: Math.random() * Math.PI * 2,
                 swayAmp: 8 + Math.random() * 18,
                 swaySpeed: 0.4 + Math.random() * 0.7,
-                alpha: 0.35 + Math.random() * 0.55
+                alpha: Math.min(0.85, layer.a * 2.1),
+                color: layer.tint
             };
         }
         if (styleId === 'glitter-flow') {
@@ -7413,13 +7425,14 @@ class SpotifyLyricsPlayer {
                 alpha: 0.2 + Math.random() * 0.55
             };
         }
-        // embers：自底部緩升、左右漂移、明滅
+        // embers：LIZI 010 余烬移植——自由火星升速 26–70、尺寸四檔 1.45–2.55
+        // 的近似（預算封頂），自底部緩升、左右漂移、明滅
         return {
             x: Math.random() * width,
             y: initial ? height * (0.35 + Math.random() * 0.65) : height + 6 + Math.random() * 50,
             vx: (Math.random() - 0.5) * 22,
-            vy: -(24 + Math.random() * 52) * speedScale,
-            size: 0.8 + Math.random() * 1.7,
+            vy: -(26 + Math.random() * 44) * speedScale,
+            size: 0.9 + Math.random() * 1.65,
             flickerPhase: Math.random() * Math.PI * 2,
             flickerSpeed: 2 + Math.random() * 4,
             alpha: 0.45 + Math.random() * 0.55
@@ -7628,11 +7641,12 @@ class SpotifyLyricsPlayer {
                 }
                 ctx.font = `${p.size}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
                 // 頭字最亮、兩格拖尾漸暗（每顆最多 3 次 fillText，數量已封頂）
+                // LIZI 027：雨頭 HEAD_COL #eafff2、雨體 rgb(58,243,180)
                 ctx.globalAlpha = p.alpha;
-                ctx.fillStyle = '#d9ffe9';
+                ctx.fillStyle = '#eafff2';
                 ctx.fillText(p.glyph, p.x, p.y);
                 ctx.globalAlpha = p.alpha * 0.5;
-                ctx.fillStyle = '#37e08b';
+                ctx.fillStyle = 'rgb(58,243,180)';
                 ctx.fillText(p.glyph, p.x, p.y - p.size * 1.15);
                 ctx.globalAlpha = p.alpha * 0.22;
                 ctx.fillText(p.glyph, p.x, p.y - p.size * 2.3);
@@ -7641,7 +7655,8 @@ class SpotifyLyricsPlayer {
             return;
         }
         if (styleId === 'quiet-snow') {
-            ctx.fillStyle = '#ffffff';
+            // LIZI 008：逐層 tint（遠 150,190,245／中 205,225,255／近 244,250,255）
+            ctx.fillStyle = '#f4faff';
             for (const p of fx.particles) {
                 p.y += p.vy * dt;
                 if (p.y - p.size > fx.height) {
@@ -7650,6 +7665,7 @@ class SpotifyLyricsPlayer {
                 }
                 const swayX = Math.sin(timeSec * p.swaySpeed + p.swayPhase) * p.swayAmp;
                 ctx.globalAlpha = p.alpha;
+                if (p.color) ctx.fillStyle = p.color;
                 ctx.beginPath();
                 ctx.arc(p.x + swayX, p.y, p.size, 0, Math.PI * 2);
                 ctx.fill();
@@ -7781,9 +7797,12 @@ class SpotifyLyricsPlayer {
                 Object.assign(p, this._spawnAmbientParticle(styleId, false));
                 continue;
             }
-            const flicker = 0.62 + 0.38 * Math.sin(timeSec * p.flickerSpeed + p.flickerPhase);
+            // LIZI 010：閃爍相位表 .86–1 封頂（光敏安全）；四檔色
+            // 255,112,48／255,150,72／255,188,116／255,232,186 依尺寸分檔
+            const flicker = 0.9 + 0.1 * Math.sin(timeSec * p.flickerSpeed + p.flickerPhase);
             ctx.globalAlpha = Math.max(0.06, p.alpha * flicker);
-            ctx.fillStyle = p.size > 1.9 ? '#ffc46b' : '#ff7a33';
+            ctx.fillStyle = p.size > 2.2 ? 'rgb(255,232,186)' : p.size > 1.8 ? 'rgb(255,188,116)'
+                : p.size > 1.35 ? 'rgb(255,150,72)' : 'rgb(255,112,48)';
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
             ctx.fill();

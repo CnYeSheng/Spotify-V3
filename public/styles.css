@@ -25776,3 +25776,371 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="sent"] .lyric-stage-cu
     .lyric-stage[data-style="ayu"] .lyric-stage-prev,
     .lyric-stage[data-style="ayu"] .lyric-stage-next { filter: none; }
 }
+
+/* ============================================================
+   LIZI 原版樣式移植層 第 1 批（共 8 批，2026-12-27）
+   ------------------------------------------------------------
+   來源：woshi32s/liziair（commit 66f66c0，只讀文字、未執行
+   其程式碼），舞台碼在 public/stages/*.html。授權依據：
+   README 明確聲明 AGPL-3.0（badge＋「开源协议」章節：可
+   自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開
+   源碼並保留版權聲明）。矛盾處一併註明：repo 無 LICENSE
+   檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利
+   測試——以 README 明確 AGPL 聲明為授權依據（見 NOTICE）。
+   本批 8 種中 6 種照原碼排版/配色/動畫邏輯/參數移植取代
+   原創版；663 彈簧詩行與 669 已發送·iOS 26 的舞台檔
+   （663-spring-verse.html / 669-imessage-glass.html）在該
+   commit 為 0 byte 空檔、app.js 僅有目錄條目，無原碼可
+   對照，維持原創不編造。保留全螢幕目前句置中、互動
+   （--line-progress/--word-ratio/脈衝色）、Canvas 粒子
+   上限與手機降載 55%/DPR（script.js 既有預算）、光敏
+   安全（不頻閃、閃爍封頂）、英文目前字放大 ≤1.08、
+   reduced-motion、嵌入列表/music-card/面板預覽、翻譯/
+   間奏/長句縮字（既有機制）。
+   ============================================================ */
+
+/* ---- 代碼雨 code-rain（LIZI 027 代码雨，woshi32s/liziair
+   AGPL-3.0 README 聲明、無 LICENSE 檔；public/stages/
+   027-code-rain-lyrics.html）：雨是光柵寫入器——整屏切
+   20×26px 字元格、每列獨立雨柱，雨頭越過筆畫格即沉積
+   鎖定，沉積格由灼白冷卻成綠（colS：rgb(58,168,112)→
+   rgb(248,252,234)），雨體綠為骨封面色為肉（預設 accent
+   [90,235,150] 算得 rgb(58,243,180)）、雨頭 #eafff2、
+   底 #05060a、亂碼字集半角片假名＋數字＋符號、長句
+   >16 字 2 排 >44 字 3 排、LEAD 1.3s。本專案：等寬字
+   目前句、未唱暗綠亂碼感、唱中雨頭灼白沉積閃、唱過
+   沉積綠；Canvas 雨柱同步改片假名字集與原色盤。 ---- */
+.lyric-stage[data-style="code-rain"] { --stage-ink: #eafff2; --stage-dim: rgba(90,235,150,.34); --pulse-color: #5aeb96; }
+.lyric-stage[data-style="code-rain"] .lyric-stage-backdrop {
+    background:
+        repeating-linear-gradient(90deg, rgba(90,235,150,.08) 0 1px, transparent 1px 20px),
+        radial-gradient(ellipse 76% 52% at 50% 46%, rgba(58,243,180,.12), transparent 76%),
+        #05060a;
+    animation: none;
+}
+.lyric-stage[data-style="code-rain"] .lyric-stage-backdrop::before,
+.lyric-stage[data-style="code-rain"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="code-rain"] .lyric-stage-current {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: calc(clamp(1.9rem, 5.4vw, 3.9rem) * var(--stage-font-scale, 1));
+    font-weight: 800; line-height: 1.5; letter-spacing: .06em; text-align: center; color: #eafff2;
+    text-shadow: 0 0 18px rgba(90,235,150,.55);
+}
+.lyric-stage[data-style="code-rain"] .stage-word {
+    display: inline-block; margin-inline: .04em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity .3s ease, color .5s ease, text-shadow .4s ease;
+}
+.lyric-stage[data-style="code-rain"] .stage-word.waiting { opacity: .3; color: #3aa870; transform: none; filter: none; text-shadow: none; }
+.lyric-stage[data-style="code-rain"] .stage-word.active {
+    opacity: 1; color: #eafff2;
+    animation: liziCodeDeposit calc(.5s / var(--stage-motion, 1)) ease-out;
+    text-shadow: 0 0 10px #f8fcea, 0 0 30px rgba(58,243,180,.9);
+}
+@keyframes liziCodeDeposit { 0% { transform: translateY(-.18em); filter: brightness(1.7); } 100% { transform: none; filter: none; } }
+.lyric-stage[data-style="code-rain"] .stage-word.passed { opacity: .92; color: #7de8ae; text-shadow: 0 0 12px rgba(58,168,112,.65); }
+.lyric-stage[data-style="code-rain"] .stage-whole-line { opacity: 1; color: #eafff2; }
+.lyric-stage[data-style="code-rain"] .lyric-stage-prev,
+.lyric-stage[data-style="code-rain"] .lyric-stage-next { color: rgba(90,235,150,.4); font-family: ui-monospace, Consolas, monospace; }
+.lyric-stage[data-style="code-rain"] .lyric-stage-translation { color: rgba(234,255,242,.82); }
+.lyric-style-preview.preview-code-rain { background: repeating-linear-gradient(90deg, rgba(90,235,150,.28) 0 2px, transparent 2px 20px), #05060a; }
+.lyric-style-preview.preview-code-rain i:nth-child(1) { background: #eafff2; box-shadow: 0 0 10px #3af3b4; }
+
+/* ---- 靜雪 quiet-snow（LIZI 008 静雪，woshi32s/liziair
+   AGPL-3.0 README 聲明、無 LICENSE 檔；public/stages/
+   008-snow-lyrics.html）：雪晶逐格落進筆畫凝出整句——
+   三層飄雪視差（遠 380 顆 r1.3 速16 tint 150,190,245
+   α.16／中 1500 顆 r2.0 速30 tint 205,225,255 α.24／
+   近 280 顆 r3.2 速54 tint 244,250,255 α.38，另近景糊
+   雪 120 顆與 18 團光斑）、雪底上白下冷漸變（白→
+   rgba(242,249,255,.96)@70%→rgba(200,226,255,0)）、
+   字重 800、F_MAX 96、行高 1.30、雪晶落入 DROP .26s、
+   上一句橫風吹散 LEAVE .26s、底 #040814、accent 預設
+   [190,215,255]。本專案：未唱隔雪霧淡、唱中雪晶落定
+   （上方 10px 落入 .26s）、唱過壓實雪白；Canvas 雪改
+   三層 tint/速度（預算封頂不變）。 ---- */
+.lyric-stage[data-style="quiet-snow"] { --stage-ink: #f4faff; --stage-dim: rgba(190,215,255,.4); --pulse-color: #bed7ff; }
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(rgba(244,250,255,.85) 1.6px, transparent 2.4px),
+        radial-gradient(rgba(205,225,255,.5) 1.1px, transparent 1.8px),
+        radial-gradient(ellipse 88% 40% at 50% 114%, rgba(200,226,255,.28), transparent 72%),
+        linear-gradient(180deg, #071022, #040814 62%);
+    background-size: 173px 149px, 97px 113px, auto, auto;
+    animation: liziSnowDrift calc(26s / var(--stage-motion, 1)) linear infinite;
+}
+@keyframes liziSnowDrift { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: 34px 149px, -21px 113px, 0 0, 0 0; } }
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop::before,
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-current {
+    font-size: calc(clamp(2rem, 5.8vw, 4.2rem) * var(--stage-font-scale, 1));
+    font-weight: 800; line-height: 1.3; text-align: center; color: #f4faff;
+    text-shadow: 0 1px 0 rgba(200,226,255,.55), 0 0 26px rgba(150,190,245,.5);
+}
+.lyric-stage[data-style="quiet-snow"] .stage-word {
+    display: inline-block; margin-inline: .06em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity .4s ease, color .4s ease, filter .4s ease;
+}
+.lyric-stage[data-style="quiet-snow"] .stage-word.waiting { opacity: .32; color: #bed7ff; transform: none; filter: blur(1px); text-shadow: none; }
+.lyric-stage[data-style="quiet-snow"] .stage-word.active {
+    opacity: 1; color: #fff;
+    animation: liziSnowSettle calc(.26s / var(--stage-motion, 1)) ease-out;
+    text-shadow: 0 0 14px rgba(255,255,255,.9), 0 0 34px rgba(150,190,245,.75);
+}
+@keyframes liziSnowSettle { from { transform: translateY(-10px); opacity: .4; } to { transform: none; opacity: 1; } }
+.lyric-stage[data-style="quiet-snow"] .stage-word.passed { opacity: .96; color: #eaf4ff; }
+.lyric-stage[data-style="quiet-snow"] .stage-whole-line { opacity: 1; color: #f4faff; }
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-prev,
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-next { color: rgba(190,215,255,.45); }
+.lyric-stage[data-style="quiet-snow"] .lyric-stage-translation { color: rgba(244,250,255,.84); }
+.lyric-style-preview.preview-quiet-snow { background: radial-gradient(rgba(244,250,255,.9) 1.4px, transparent 2px), linear-gradient(180deg, #071022, #040814); background-size: 23px 19px, auto; }
+.lyric-style-preview.preview-quiet-snow i:nth-child(1) { background: #f4faff; box-shadow: 0 0 11px rgba(150,190,245,.95); }
+
+/* ---- 餘燼 embers（LIZI 010 余烬，woshi32s/liziair
+   AGPL-3.0 README 聲明、無 LICENSE 檔；public/stages/
+   010-embers-lyrics.html）：字是上升氣流裡的駐波——
+   11000 顆火星（字形預算 9300、密度 1.08）被吸進筆畫，
+   詞團（≤3 字）逐團點火，火焰四檔（255,112,48 α.10／
+   255,150,72 α.28／255,188,116 α.52／255,232,186 α.86，
+   尺寸 1.45–2.55）、主色只 0.16 輕染、閃爍相位表
+   .86–1、自由火星升速 26–70、基準字號 118、底
+   #050304、accent 預設 [255,185,120]。本專案：未唱暗
+   紅餘燼、唱中暖白爆亮、唱過橙金駐燃；Canvas 火星改
+   四檔色與閃爍封頂 .8–1（光敏安全）。 ---- */
+.lyric-stage[data-style="embers"] { --stage-ink: #ffe8ba; --stage-dim: rgba(255,150,72,.36); --pulse-color: #ff9648; }
+.lyric-stage[data-style="embers"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(rgba(255,150,72,.8) 1.2px, transparent 2px),
+        radial-gradient(ellipse 74% 42% at 50% 106%, rgba(255,112,48,.32), transparent 72%),
+        radial-gradient(ellipse 80% 56% at 50% 44%, rgba(120,40,16,.36), transparent 78%),
+        #050304;
+    background-size: 139px 167px, auto, auto, auto;
+    animation: liziEmberRise calc(20s / var(--stage-motion, 1)) linear infinite;
+}
+@keyframes liziEmberRise { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: 12px -167px, 0 0, 0 0, 0 0; } }
+.lyric-stage[data-style="embers"] .lyric-stage-backdrop::before,
+.lyric-stage[data-style="embers"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="embers"] .lyric-stage-current {
+    font-size: calc(clamp(2.1rem, 6vw, 4.4rem) * var(--stage-font-scale, 1));
+    font-weight: 800; line-height: 1.4; text-align: center; color: #ffe8ba;
+    text-shadow: 0 0 24px rgba(255,112,48,.55);
+}
+.lyric-stage[data-style="embers"] .stage-word {
+    display: inline-block; margin-inline: .06em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity .35s ease, color .5s ease, text-shadow .45s ease;
+}
+.lyric-stage[data-style="embers"] .stage-word.waiting { opacity: .34; color: #b34a26; transform: none; filter: none; text-shadow: 0 0 8px rgba(255,112,48,.35); }
+.lyric-stage[data-style="embers"] .stage-word.active {
+    opacity: 1; color: #fff3da;
+    animation: liziEmberIgnite calc(.45s / var(--stage-motion, 1)) ease-out;
+    text-shadow: 0 0 12px #ffe8ba, 0 0 36px rgba(255,112,48,.9);
+}
+@keyframes liziEmberIgnite { 0% { transform: translateY(.1em) scale(1.05); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+.lyric-stage[data-style="embers"] .stage-word.passed { opacity: .94; color: #ffbc74; text-shadow: 0 0 14px rgba(255,150,72,.6); }
+.lyric-stage[data-style="embers"] .stage-whole-line { opacity: 1; color: #ffe8ba; }
+.lyric-stage[data-style="embers"] .lyric-stage-prev,
+.lyric-stage[data-style="embers"] .lyric-stage-next { color: rgba(255,185,120,.42); }
+.lyric-stage[data-style="embers"] .lyric-stage-translation { color: rgba(255,232,186,.84); }
+.lyric-style-preview.preview-embers { background: radial-gradient(ellipse 74% 46% at 50% 106%, rgba(255,112,48,.55), transparent 72%), #050304; }
+.lyric-style-preview.preview-embers i:nth-child(1) { background: #ffe8ba; box-shadow: 0 0 12px #ff7030; }
+
+/* ---- 星際歌詞 interstellar（LIZI 002 星际歌词，
+   woshi32s/liziair AGPL-3.0 README 聲明、無 LICENSE
+   檔；public/stages/002-starfield-lyrics.html）：在星海
+   裡穿行一句一句掠過——2600 顆星點拉成光跡（深度四
+   檔、色 accent+70/70/50 α.10–.65）、每句 4000 顆點
+   烘焙貼圖（點徑 3.6、字重 800、基準字號 80）、句間
+   距 SPACING 1700 黃金角 2.399963 散開、相機停在句前
+   READ 620、FOV 620、飛速 240–1140、底 #04050b、
+   accent 預設 [150,170,255]。本專案：目前句由遠逼近
+   落定（縮放進場）、前後句遠景小字、唱中星光脈衝
+   （放大 ≤1.08）。 ---- */
+.lyric-stage[data-style="interstellar"] { --stage-ink: #eef1ff; --stage-dim: rgba(150,170,255,.4); --pulse-color: #96aaff; }
+.lyric-stage[data-style="interstellar"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(rgba(220,240,255,.95) 1.2px, transparent 1.9px),
+        radial-gradient(rgba(150,170,255,.6) 1px, transparent 1.7px),
+        radial-gradient(ellipse 68% 52% at 50% 46%, rgba(90,110,220,.2), transparent 76%),
+        #04050b;
+    background-size: 211px 179px, 127px 149px, auto, auto;
+    animation: liziStarDrift calc(30s / var(--stage-motion, 1)) linear infinite;
+}
+@keyframes liziStarDrift { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: -211px 90px, 127px -75px, 0 0, 0 0; } }
+.lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(220,240,255,.05) 0deg .6deg, transparent .6deg 9deg);
+    mask-image: radial-gradient(circle at 50% 46%, transparent 18%, #000 78%);
+    -webkit-mask-image: radial-gradient(circle at 50% 46%, transparent 18%, #000 78%);
+    opacity: calc(.35 + var(--line-progress, 0) * .45);
+}
+.lyric-stage[data-style="interstellar"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="interstellar"] .lyric-stage-current {
+    font-size: calc(clamp(2rem, 5.7vw, 4.1rem) * var(--stage-font-scale, 1));
+    font-weight: 800; line-height: 1.42; text-align: center; color: #eef1ff;
+    text-shadow: 0 0 22px rgba(150,170,255,.6);
+    animation: liziStarApproach calc(.8s / var(--stage-motion, 1)) cubic-bezier(.22,.8,.3,1);
+}
+@keyframes liziStarApproach { from { transform: scale(.84); opacity: .25; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+.lyric-stage[data-style="interstellar"] .stage-word {
+    display: inline-block; margin-inline: .06em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity .35s ease, color .35s ease, text-shadow .35s ease;
+}
+.lyric-stage[data-style="interstellar"] .stage-word.waiting { opacity: .36; color: #aab8f5; transform: scale(.96); filter: none; text-shadow: none; }
+.lyric-stage[data-style="interstellar"] .stage-word.active {
+    opacity: 1; color: #fff; transform: scale(1.06);
+    text-shadow: 0 0 12px #fff, 0 0 34px rgba(150,170,255,.95);
+}
+.lyric-stage[data-style="interstellar"] .stage-word.passed { opacity: .94; color: #d5ddff; }
+.lyric-stage[data-style="interstellar"] .stage-whole-line { opacity: 1; color: #eef1ff; }
+.lyric-stage[data-style="interstellar"] .lyric-stage-prev,
+.lyric-stage[data-style="interstellar"] .lyric-stage-next { color: rgba(150,170,255,.45); transform: scale(.92); }
+.lyric-stage[data-style="interstellar"] .lyric-stage-translation { color: rgba(238,241,255,.84); }
+.lyric-style-preview.preview-interstellar { background: radial-gradient(rgba(220,240,255,.95) 1.2px, transparent 1.9px), #04050b; background-size: 37px 31px, auto; }
+.lyric-style-preview.preview-interstellar i:nth-child(1) { background: #eef1ff; box-shadow: 0 0 12px #96aaff; }
+
+/* ---- 粒子歌詞 particle-lyrics（LIZI 001 粒子歌词，
+   woshi32s/liziair AGPL-3.0 README 聲明、無 LICENSE
+   檔；public/stages/001-particle-lyrics.html）：流場
+   背景＋粒子聚字，逐字成形——預設 textN 3800 顆、字號
+   84、每字提前 charLead .35s 開始聚、組字 formT .5s、
+   飛行 2600px/s、拖尾 trail .085、散開 burst 170、
+   落點散布 spread .34；字粒子亮檔 accent+130/125/90
+   （預設 accent [140,150,255] 即近白）、中檔 +80/78/55
+   = rgb(220,228,255) α.52、流場線 accent 色、底
+   #05060a。本專案：未唱粒子未聚（淡＋微糊）、唱中
+   聚攏落定、唱過留點陣光痕；Canvas 綻放改原色盤
+   （白/#dce4ff/#8c96ff，預算封頂不變）。 ---- */
+.lyric-stage[data-style="particle-lyrics"] { --stage-ink: #f2f4ff; --stage-dim: rgba(140,150,255,.4); --pulse-color: #8c96ff; }
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(rgba(220,228,255,.8) 1.3px, transparent 2.1px),
+        radial-gradient(rgba(140,150,255,.45) 1px, transparent 1.8px),
+        radial-gradient(ellipse 72% 54% at 50% 46%, rgba(110,120,240,.18), transparent 76%),
+        #05060a;
+    background-size: 151px 131px, 89px 107px, auto, auto;
+    animation: liziParticleFlow calc(24s / var(--stage-motion, 1)) ease-in-out infinite alternate;
+}
+@keyframes liziParticleFlow { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: 46px -32px, -28px 24px, 0 0, 0 0; } }
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop::before,
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-current {
+    font-size: calc(clamp(2rem, 5.8vw, 4.2rem) * var(--stage-font-scale, 1));
+    font-weight: 800; line-height: 1.42; text-align: center; color: #f2f4ff;
+    text-shadow: 0 0 20px rgba(140,150,255,.55);
+}
+.lyric-stage[data-style="particle-lyrics"] .stage-word {
+    display: inline-block; margin-inline: .06em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity .4s ease, color .4s ease, filter .4s ease, text-shadow .4s ease;
+}
+.lyric-stage[data-style="particle-lyrics"] .stage-word.waiting { opacity: .28; color: #a9b2f2; transform: translateY(.06em) scale(.97); filter: blur(1.2px); text-shadow: none; }
+.lyric-stage[data-style="particle-lyrics"] .stage-word.active {
+    opacity: 1; color: #fff;
+    animation: liziParticleForm calc(.5s / var(--stage-motion, 1)) cubic-bezier(.22,.9,.3,1);
+    text-shadow: 0 0 12px #fff, 0 0 32px rgba(140,150,255,.9);
+}
+@keyframes liziParticleForm { 0% { transform: translateY(.16em) scale(1.08); filter: blur(2.5px); opacity: .35; } 100% { transform: none; filter: none; opacity: 1; } }
+.lyric-stage[data-style="particle-lyrics"] .stage-word.passed { opacity: .95; color: #dce4ff; text-shadow: 0 0 10px rgba(140,150,255,.55); }
+.lyric-stage[data-style="particle-lyrics"] .stage-whole-line { opacity: 1; color: #f2f4ff; }
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-prev,
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-next { color: rgba(140,150,255,.45); }
+.lyric-stage[data-style="particle-lyrics"] .lyric-stage-translation { color: rgba(242,244,255,.84); }
+.lyric-style-preview.preview-particle-lyrics { background: radial-gradient(rgba(220,228,255,.85) 1.3px, transparent 2.1px), #05060a; background-size: 29px 25px, auto; }
+.lyric-style-preview.preview-particle-lyrics i:nth-child(1) { background: #f2f4ff; box-shadow: 0 0 12px #8c96ff; }
+
+/* ---- CSS 立方體 css-cube（LIZI 031 CSS 立方体，
+   woshi32s/liziair AGPL-3.0 README 聲明、無 LICENSE
+   檔；public/stages/031-css-cube-lyrics.html）：字貼在
+   自轉立方體的面上——真 3D 透視（半棱長 S=min(min(W,H)
+   ×.28, W×.2)、面內半幅 SP=.84S、相機 CAM=3.2S）、
+   六面色相偏移 0/34/-28/62/-50/128、面色 hsl(h,88%,
+   42%–82% 五檔)、面填 hsla(h,72%,34%,.05–.25)、面板
+   高光 linear-gradient(118deg,.26→.03@42%→-.16)、
+   每面 ≤2400 點、掃描揭示 REVEAL .55s、舊面淡出
+   FADE .9s、底 #05060a＋#131a2e/#1a1030 暈光、accent
+   預設 [150,170,255]（色相約 228）。本專案：背景線框
+   立方體雙面緩轉、目前句面板高光、逐字翻面揭示
+   .55s、唱中亮面 82%、唱過 62%、未唱暗面 42%。 ---- */
+.lyric-stage[data-style="css-cube"] { --stage-ink: #dbe4ff; --stage-dim: rgba(150,170,255,.42); --pulse-color: hsl(228, 88%, 72%); }
+.lyric-stage[data-style="css-cube"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(ellipse 58% 52% at 38% 40%, rgba(19,26,46,.9), transparent 74%),
+        radial-gradient(ellipse 54% 48% at 68% 62%, rgba(26,16,48,.85), transparent 76%),
+        #05060a;
+    animation: none;
+}
+.lyric-stage[data-style="css-cube"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: 50%; top: 46%; pointer-events: none;
+    width: min(52vmin, 78vw); aspect-ratio: 1;
+    border: 1.5px solid hsla(228, 88%, 72%, .5);
+    background: linear-gradient(118deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 42%, rgba(0,0,0,.1));
+    box-shadow: inset 0 0 60px hsla(228, 72%, 34%, .25);
+    translate: -50% -50%;
+    animation: liziCubeTurn calc(36s / var(--stage-motion, 1)) ease-in-out infinite alternate;
+}
+.lyric-stage[data-style="css-cube"] .lyric-stage-backdrop::after {
+    content: ''; position: absolute; left: 50%; top: 46%; pointer-events: none;
+    width: min(52vmin, 78vw); aspect-ratio: 1;
+    border: 1.5px solid hsla(262, 88%, 72%, .34);
+    translate: calc(-50% + 34px) calc(-50% - 34px);
+    animation: liziCubeTurnB calc(36s / var(--stage-motion, 1)) ease-in-out infinite alternate;
+}
+@keyframes liziCubeTurn { from { transform: rotate(-4deg) scale(.96); } to { transform: rotate(5deg) scale(1.03); } }
+@keyframes liziCubeTurnB { from { transform: rotate(3deg) scale(1.02); } to { transform: rotate(-5deg) scale(.95); } }
+.lyric-stage[data-style="css-cube"] .lyric-stage-current {
+    font-size: calc(clamp(1.9rem, 5.4vw, 3.9rem) * var(--stage-font-scale, 1));
+    font-weight: 800; line-height: 1.45; text-align: center; color: hsl(228, 88%, 82%);
+    text-shadow: 0 0 20px hsla(228, 88%, 62%, .55);
+}
+.lyric-stage[data-style="css-cube"] .stage-word {
+    display: inline-block; margin-inline: .06em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity .4s ease, color .4s ease, text-shadow .4s ease;
+}
+.lyric-stage[data-style="css-cube"] .stage-word.waiting { opacity: .4; color: hsl(228, 88%, 52%); transform: rotateX(38deg) scale(.96); filter: none; text-shadow: none; }
+.lyric-stage[data-style="css-cube"] .stage-word.active {
+    opacity: 1; color: hsl(228, 88%, 88%);
+    animation: liziCubeFlip calc(.55s / var(--stage-motion, 1)) cubic-bezier(.22,.9,.3,1);
+    text-shadow: 0 0 12px hsla(228, 88%, 82%, .9), 0 0 32px hsla(262, 88%, 72%, .7);
+}
+@keyframes liziCubeFlip { 0% { transform: rotateX(-72deg) scale(1.04); opacity: .3; } 100% { transform: none; opacity: 1; } }
+.lyric-stage[data-style="css-cube"] .stage-word.passed { opacity: .94; color: hsl(228, 88%, 72%); }
+.lyric-stage[data-style="css-cube"] .stage-whole-line { opacity: 1; color: hsl(228, 88%, 82%); }
+.lyric-stage[data-style="css-cube"] .lyric-stage-prev,
+.lyric-stage[data-style="css-cube"] .lyric-stage-next { color: hsla(262, 88%, 78%, .48); }
+.lyric-stage[data-style="css-cube"] .lyric-stage-translation { color: rgba(219,228,255,.84); }
+.lyric-style-preview.preview-css-cube { background: linear-gradient(118deg, rgba(255,255,255,.16), transparent 42%), radial-gradient(ellipse 60% 54% at 40% 42%, #131a2e, transparent 76%), #05060a; }
+.lyric-style-preview.preview-css-cube i:nth-child(1) { background: hsl(228, 88%, 82%); box-shadow: 0 0 12px hsl(228, 88%, 62%); }
+
+/* 全螢幕：LIZI 第 1 批目前句維持正中 */
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="code-rain"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="quiet-snow"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="embers"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="interstellar"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="particle-lyrics"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="css-cube"] .lyric-stage-current {
+    margin-inline: auto; text-align: center;
+}
+@media (max-width: 640px) {
+    .lyric-stage[data-style="code-rain"] .lyric-stage-current,
+    .lyric-stage[data-style="quiet-snow"] .lyric-stage-current,
+    .lyric-stage[data-style="embers"] .lyric-stage-current,
+    .lyric-stage[data-style="interstellar"] .lyric-stage-current,
+    .lyric-stage[data-style="particle-lyrics"] .lyric-stage-current,
+    .lyric-stage[data-style="css-cube"] .lyric-stage-current { font-size: calc(clamp(1.5rem, 8vw, 2.3rem) * var(--stage-font-scale, 1)); }
+    .lyric-stage[data-style="css-cube"] .lyric-stage-backdrop::after { translate: calc(-50% + 18px) calc(-50% - 18px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lyric-stage[data-style="code-rain"] .stage-word.active,
+    .lyric-stage[data-style="quiet-snow"] .lyric-stage-backdrop,
+    .lyric-stage[data-style="quiet-snow"] .stage-word.active,
+    .lyric-stage[data-style="embers"] .lyric-stage-backdrop,
+    .lyric-stage[data-style="embers"] .stage-word.active,
+    .lyric-stage[data-style="interstellar"] .lyric-stage-backdrop,
+    .lyric-stage[data-style="interstellar"] .lyric-stage-current,
+    .lyric-stage[data-style="particle-lyrics"] .lyric-stage-backdrop,
+    .lyric-stage[data-style="particle-lyrics"] .stage-word.active,
+    .lyric-stage[data-style="css-cube"] .lyric-stage-backdrop::before,
+    .lyric-stage[data-style="css-cube"] .lyric-stage-backdrop::after,
+    .lyric-stage[data-style="css-cube"] .stage-word.active { animation: none; }
+    .lyric-stage[data-style="quiet-snow"] .stage-word.waiting,
+    .lyric-stage[data-style="particle-lyrics"] .stage-word.waiting { filter: none; }
+    .lyric-stage[data-style="css-cube"] .stage-word.waiting { transform: none; }
+}

@@ -293,3 +293,50 @@ Folium market module styles (license audit + port batches 1-5)
   repository (checked 2026-12-27 at HEAD 72aba91), so the
   license evidence could not be strengthened and there is no
   source to port; they remain original implementations.
+
+LIZI original stage forms (woshi32s/liziair), port batch 1 of 8
+  Source: https://github.com/woshi32s/liziair (checked at commit
+  66f66c0; read as text only, its code was not executed). Stage
+  sources live in public/stages/*.html.
+  License basis: the repository README explicitly declares
+  AGPL-3.0 (license badge plus an "开源协议" section stating the
+  project is released under the GNU Affero General Public
+  License v3.0, that it may be freely used, studied, modified
+  and distributed, and that derivative works and modified web
+  services offered over a network must likewise publish their
+  complete source under AGPL-3.0 retaining the original
+  copyright and license notices). Contradictions noted: the
+  repository has NO LICENSE file, package.json declares "MIT",
+  and the README disclaimer says the repository is for personal
+  learning / non-commercial testing only. The explicit AGPL-3.0
+  declaration in the README is taken as the license basis; this
+  project is itself AGPL-3.0 and publishes its source, per that
+  declaration. This supersedes, for the styles ported below,
+  the earlier "NOT ported" note about the 64 LIZI ported-form
+  styles (which concerned the furry-maimai-fork/lizi-mods bridge
+  authorization, not the original repository's own declaration).
+  Ported in batch 1 (layout, color palettes, animation logic
+  and tuning parameters adapted to this project's native stage;
+  each section in public/styles.css "LIZI port layer batch 1"
+  carries its source header; Canvas palettes in public/script.js
+  likewise):
+  - code-rain (代碼雨): LIZI 027 代码雨,
+    public/stages/027-code-rain-lyrics.html.
+  - quiet-snow (靜雪): LIZI 008 静雪,
+    public/stages/008-snow-lyrics.html.
+  - embers (餘燼): LIZI 010 余烬,
+    public/stages/010-embers-lyrics.html. The bundled Chinese
+    segmentation dictionary (segdict.bin) is NOT included.
+  - interstellar (星際歌詞): LIZI 002 星际歌词,
+    public/stages/002-starfield-lyrics.html.
+  - particle-lyrics (粒子歌詞): LIZI 001 粒子歌词,
+    public/stages/001-particle-lyrics.html.
+  - css-cube (CSS 立方體): LIZI 031 CSS 立方体,
+    public/stages/031-css-cube-lyrics.html.
+  NOT ported in batch 1 (original implementations kept, no code
+  copied): spring-verse (彈簧詩行, LIZI 663 弹簧诗行) and
+  sent-ios26 (已發送 · iOS 26, LIZI 669) — their stage files
+  public/stages/663-spring-verse.html and
+  public/stages/669-imessage-glass.html are 0-byte empty files
+  at commit 66f66c0 (only catalog entries exist in
+  public/app.js), so there is no original source to port from.

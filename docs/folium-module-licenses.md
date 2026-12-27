@@ -42,6 +42,16 @@
 明文禁止其他專案複用）。這兩組若日後取得作者明確同意（woshi32s／Il-Kikkinu+NaLuna），
 可再評估移植；在此之前維持現行原創實作。
 
+更新（2026-12-27，LIZI 原版移植第 1 批）：使用者提供原版 repo
+woshi32s/liziair，其 README 明確聲明 AGPL-3.0（badge＋「开源协议」
+章節），以此為授權依據分 8 批移植 64 種 LIZI 形態（矛盾處：無
+LICENSE 檔、package.json 寫 MIT、免責聲明寫非營利學習，見 NOTICE）。
+第 1 批 8 種中已移植 **6** 種（代碼雨/靜雪/餘燼/星際歌詞/粒子歌詞/
+CSS 立方體），彈簧詩行與已發送·iOS 26 因原版舞台檔為 0 byte 空檔
+維持原創。現況數字：可直接移植 31 種（已移植 28 種）＋LIZI 原版
+已移植 6 種／不可移植或未移植 **61** 種（LIZI 剩 58 種含 2 種空檔
+＋流動字幕 3 種）／查不到 1 種（共 99）。
+
 ## 對照表
 
 | 本專案樣式 | 市場模組 | 作者 | 分類 | 授權與來源 | 授權證據 |
@@ -65,12 +75,12 @@
 | 像素旅途（`pixel-journey`） | 像素旅途 Pixel Journey（`pixel-journey`） | furry-maimai-fork | 可直接移植 | AGPL-3.0-only；https://github.com/furry-maimai-fork/zilux2-folia | repo 根 LICENSE AGPL-3.0 全文，README 明載「整體按 GNU AGPL-3.0-only 發布」；上游 Zilux2（KaFuuChino2006）AGPL；Three.js MIT 部分不搬 |
 | 流動字幕（`flowing-captions`） | 流动字幕 · 简单配置版（`lyrics-motion-picker`） | NaLuna（Folia 适配） | 不可移植 | 自訂 Folia-only 授權；https://github.com/NalunaDev/Folia-Lyrics-Motion | repo LICENSE 明文：僅限 Folia 使用、禁止將代碼用於其他專案/壁紙版/銷售/再上傳（原作 Il-Kikkinu Kinetic Lyrics，NaLuna 適配）。維持原創 |
 | 淨屏（`clean-screen`） | 空白 Blank（`blank`） | furry-maimai-fork | 可直接移植 | AGPL-3.0；https://github.com/furry-maimai-fork/blank | repo 根 LICENSE AGPL-3.0 全文，README 明載整體 AGPL-3.0；上游 Folia-CE 社區版 AGPL-3.0 |
-| 代碼雨（`code-rain`） | LIZI 027 代码雨（`lizi-027-code-rain`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 靜雪（`quiet-snow`） | LIZI 008 静雪（`lizi-008-snow`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 餘燼（`embers`） | LIZI 010 余烬（`lizi-010-embers`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 星際歌詞（`interstellar`） | LIZI 002 星际歌词（`lizi-002-starfield`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 粒子歌詞（`particle-lyrics`） | LIZI 001 粒子歌词（`lizi-001-particles`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 彈簧詩行（`spring-verse`） | LIZI 663 弹簧诗行（`lizi-663-spring-verse`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
+| 代碼雨（`code-rain`） | LIZI 027 代码雨（原版 `public/stages/027-code-rain-lyrics.html`；市場搬運版 `lizi-027-code-rain`） | woshi32s | 已移植（LIZI 第 1 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
+| 靜雪（`quiet-snow`） | LIZI 008 静雪（原版 `public/stages/008-snow-lyrics.html`；市場搬運版 `lizi-008-snow`） | woshi32s | 已移植（LIZI 第 1 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
+| 餘燼（`embers`） | LIZI 010 余烬（原版 `public/stages/010-embers-lyrics.html`；市場搬運版 `lizi-010-embers`） | woshi32s | 已移植（LIZI 第 1 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」；segdict.bin 分詞詞典不搬 |
+| 星際歌詞（`interstellar`） | LIZI 002 星际歌词（原版 `public/stages/002-starfield-lyrics.html`；市場搬運版 `lizi-002-starfield`） | woshi32s | 已移植（LIZI 第 1 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
+| 粒子歌詞（`particle-lyrics`） | LIZI 001 粒子歌词（原版 `public/stages/001-particle-lyrics.html`；市場搬運版 `lizi-001-particles`） | woshi32s | 已移植（LIZI 第 1 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
+| 彈簧詩行（`spring-verse`） | LIZI 663 弹簧诗行（原版 `public/stages/663-spring-verse.html`；市場搬運版 `lizi-663-spring-verse`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版舞台檔在 commit 66f66c0 為 0 byte 空檔（app.js 僅目錄條目），無原碼可對照，2026-12-27 第 1 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾） |
 | 52Hz（`hz52`） | 52Hz（`visualizer52hz`） | Folia Mod Samples | 可直接移植 | AGPL-3.0；https://github.com/chthollyphile/folia-major | Folia 官方範例模組，位於 folia-major repo mods/ 下，隨 repo AGPL-3.0 LICENSE；52Hz 內嵌 PixiJS（vendor/，MIT）不搬，只搬排版/參數 |
 | 虹光（`aurora`） | 虹光歌词动画（样例）（`sample-aurora-visualizer`） | Folia Mod Samples | 可直接移植 | AGPL-3.0；https://github.com/chthollyphile/folia-major | Folia 官方範例模組，位於 folia-major repo mods/ 下，隨 repo AGPL-3.0 LICENSE；52Hz 內嵌 PixiJS（vendor/，MIT）不搬，只搬排版/參數 |
 | 花箋（`huajian`） | 花笺（`huajian`） | wittyfunn | 可直接移植 | MIT；https://github.com/wittyfunn/folia-huajian | repo 根 LICENSE：MIT © 2026 wittyfunn |
@@ -80,8 +90,8 @@
 | JIZURA 文字 PV（`jizura-pv`） | 文字PV（`visualizer-kinetic`） | baixiao | 可直接移植 | MIT；https://github.com/baixiao0919/folia-visualizer-mods | repo 根 LICENSE：MIT © 2026 baixiao0919；文字PV 內嵌 JIZURA（© hakoniwa，MIT）、提示詞含 PixiJS（MIT），見各 THIRD_PARTY_NOTICES |
 | 阿虞（`ayu`） | 阿虞（`immersive-playback-page`） | ayu045512 | 可直接移植 | MIT；https://github.com/ayu045512/Folia---immersive-playback-page | Awesome-Folia 登記 license: MIT；repo 根 LICENSE：MIT © 2026 ayu045512（外部登記，非市場簽名模組） |
 | 已發送（`sent`） | 已发送 · iMessage 歌词（`lizi-imessage-504`） | LIZI | 可直接移植 | MIT；https://github.com/woshi32s/folia-mod-lizi-imessage-504 | repo 根 LICENSE：MIT © 2026 LIZI（作者本人 repo，與 lizi-mods 搬運版不同） |
-| 已發送 · iOS 26（`sent-ios26`） | LIZI 669 已发送 · iOS 26（`lizi-669-sent-ios26`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| CSS 立方體（`css-cube`） | LIZI 031 CSS 立方体（`lizi-031-cube`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
+| 已發送 · iOS 26（`sent-ios26`） | LIZI 669 已发送 · iOS 26（原版 `public/stages/669-imessage-glass.html`；市場搬運版 `lizi-669-sent-ios26`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版舞台檔在 commit 66f66c0 為 0 byte 空檔（app.js 僅目錄條目），無原碼可對照，2026-12-27 第 1 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾） |
+| CSS 立方體（`css-cube`） | LIZI 031 CSS 立方体（原版 `public/stages/031-css-cube-lyrics.html`；市場搬運版 `lizi-031-cube`） | woshi32s | 已移植（LIZI 第 1 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
 | 電蝕刻痕（`electro-etch`） | LIZI 067 电蚀刻痕（`lizi-067-etch`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
 | 霜花結晶（`frost-crystal`） | LIZI 083 霜花结晶（`lizi-083-frost`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
 | 生物螢光（`bioluminescence`） | LIZI 099 生物荧光（`lizi-099-bioluma`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
@@ -170,3 +180,10 @@
   visualizer-jump 模組本體（僅 Folia 官方範例等），授權證據
   無法加強且無源可搬，維持原創；待作者 tumuyan 明確授權或
   模組來源出現後再評估。不可移植 67 種與查不到 1 種維持原創。
+- LIZI 原版第 1 批（共 8 批，2026-12-27）：依 woshi32s/liziair
+  README 的 AGPL-3.0 明確聲明（無 LICENSE 檔、package.json MIT
+  矛盾一併註明，見 NOTICE）自原版舞台碼（commit 66f66c0）
+  移植代碼雨 027／靜雪 008／餘燼 010／星際歌詞 002／
+  粒子歌詞 001／CSS 立方體 031 共 6 種取代原創版；
+  彈簧詩行 663 與已發送·iOS 26 669 的舞台檔為 0 byte
+  空檔，無原碼可對照，維持原創。SW `static-v48`。

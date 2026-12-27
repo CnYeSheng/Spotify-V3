@@ -1710,3 +1710,30 @@ repo HEAD（72aba91）`mods/` 下並無 cinerama/visualizer-jump
 模組本體，授權證據無法加強且無源可搬，維持原創，待作者
 tumuyan 明確授權或來源出現後再評估。不可移植 67 種與
 查不到 1 種維持原創不變。
+
+## LIZI 原版移植（woshi32s/liziair，AGPL-3.0 README 聲明）
+
+授權依據：原版 repo README 明確聲明 AGPL-3.0（badge＋「开源协议」
+章節：可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼
+保留版權聲明）。矛盾處：repo 無 LICENSE 檔、package.json 寫 MIT、
+免責聲明寫僅供個人學習/非營利測試——以 README 明確 AGPL 聲明為
+依據（見 NOTICE）。原碼 commit 66f66c0，只讀文字未執行。共 8 批、
+每批 8 種；保留全螢幕目前句置中、互動、Canvas 預算封頂與手機
+降載 55%/DPR、光敏安全、英文目前字放大 ≤1.08、reduced-motion、
+嵌入列表/music-card/面板預覽、翻譯/間奏/長句縮字。
+
+第 1 批移植 6 種（SW `static-v48`）：
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 代碼雨 code-rain | 027 代码雨 `public/stages/027-code-rain-lyrics.html` | 格寬 20、片假名亂碼、雨頭 #eafff2、雨體 rgb(58,243,180)、沉積冷卻綠 |
+| 靜雪 quiet-snow | 008 静雪 `public/stages/008-snow-lyrics.html` | 三層飄雪 tint/速/α、雪晶落入 .26s、底 #040814 |
+| 餘燼 embers | 010 余烬 `public/stages/010-embers-lyrics.html` | 四檔火焰色、閃爍封頂 .86–1、升速 26–70；segdict 不搬 |
+| 星際歌詞 interstellar | 002 星际歌词 `public/stages/002-starfield-lyrics.html` | 星海穿行逼近落定、星跡色 accent+70/70/50、底 #04050b |
+| 粒子歌詞 particle-lyrics | 001 粒子歌词 `public/stages/001-particle-lyrics.html` | 逐字聚字 charLead .35s/formT .5s、色盤白/#dce4ff/#8c96ff |
+| CSS 立方體 css-cube | 031 CSS 立方体 `public/stages/031-css-cube-lyrics.html` | 六面色相偏移、hsl(h,88%,42–82%)、118deg 高光、翻面 .55s |
+
+第 1 批維持原創 2 種：彈簧詩行 spring-verse（663）與已發送·iOS 26
+sent-ios26（669）的原版舞台檔（`663-spring-verse.html`／
+`669-imessage-glass.html`）在 commit 66f66c0 為 0 byte 空檔，
+app.js 僅有目錄條目，無原碼可對照，不編造、維持原創。
