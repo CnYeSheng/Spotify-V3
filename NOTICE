@@ -220,6 +220,22 @@ Folium market module styles (license audit + port batches 1-5)
     pixel-journey}. Character/scene assets (e.g. pixel-journey
     fox, signal-channel GLTF stage) are NOT included; CRT
     flicker is capped for photosensitivity.
+  Ported in batch 3:
+  - backdrop (換景): furry-maimai-fork/huanjing, AGPL-3.0
+    (upstream Cloudy by nya-owo, AGPL-3.0).
+  - letterpress (活字): furry-maimai-fork/letterpress,
+    AGPL-3.0 (upstream Aria by zsjsll114, AGPL-3.0).
+  - word-tide (字潮): furry-maimai-fork/zichao, AGPL-3.0
+    (upstream Muci by kmgcc, AGPL-3.0; bundled font and LUT
+    files are NOT included).
+  - candy-flight (糖果飛行): furry-maimai-fork/candy-flight,
+    AGPL-3.0 (upstream Zilux2 candy engine, AGPL-3.0;
+    Three.js MIT is NOT included).
+  - bilingual-ruby (雙語·注音): Rizumu85/folia-bilingual-
+    ruby-lyrics, AGPL-3.0-or-later, author Rizum.
+  - huajian (花箋): wittyfunn/folia-huajian, MIT,
+    Copyright (c) 2026 wittyfunn. The optional external AI
+    director integration is NOT included.
   NOT ported (original implementations only, no code/CSS/artwork
   copied): the 64 LIZI ported-form styles from
   furry-maimai-fork/lizi-mods (bridge code AGPL-3.0, but the

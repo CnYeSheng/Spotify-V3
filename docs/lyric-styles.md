@@ -1669,3 +1669,14 @@ reduced-motion、光敏安全。SW `static-v36`。
 | 流麻閃粉 glitter-flow | zilux2-folia `mods/sandglint` | AGPL-3.0-only | 原彩五色流體＋閃粉、fade 500ms、elastic 150、size 94/weight 700、唱過融化 |
 | 失真頻道 glitch-channel | zilux2-folia `mods/signal-channel` | AGPL-3.0-only | CRT 四分屏＋01 ON AIR、glitch 80 色偏、shakeAttack .32s；flicker 頻閃不移植 |
 | 像素旅途 pixel-journey | zilux2-folia `mods/pixel-journey` | AGPL-3.0-only | 落日海港、像素字硬陰影、目前字 #f2c51d 方塊、detail 288、interval 24s；角色資產不搬 |
+
+第三批移植 6 種：
+
+| 樣式 | 來源 | 授權 | 移植重點 |
+|---|---|---|---|
+| 換景 backdrop | furry-maimai-fork/huanjing（上游 Cloudy） | AGPL-3.0 | 三紙景換景、#e7e3da/#161616/#c7362f、紅筆波浪線、已刊章 |
+| 活字 letterpress | furry-maimai-fork/letterpress（上游 Aria） | AGPL-3.0 | #0e0e10 字盤、紙 #f2ead8、clamp(26px,4.6vw,92px) w900、鋼印墨暈 .6s |
+| 字潮 word-tide | furry-maimai-fork/zichao（上游 Muci） | AGPL-3.0 | 16 構圖海報、透明底、hero 辉光衝擊波、LUT/字體檔不搬 |
+| 糖果飛行 candy-flight | furry-maimai-fork/candy-flight（上游 Zilux2） | AGPL-3.0 | 粉彩分層、糖衣擠出、果凍搖晃、Three.js 不搬 |
+| 雙語·注音 bilingual-ruby | Rizumu85/folia-bilingual-ruby-lyrics | AGPL-3.0-or-later | clamp(25px,4.4vw,62px)、未唱 34%、雙層光暈、上一句 .52 blur1.1px |
+| 花箋 huajian | wittyfunn/folia-huajian | MIT | 暖宣紙柔霧三態、膠片光暈托底；AI 導演接口不接 |
