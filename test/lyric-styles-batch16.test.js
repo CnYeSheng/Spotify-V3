@@ -1,252 +1,34 @@
 'use strict';
-
-// 第十六批歌詞樣式（煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/
-// 鏡潮，累計 119 implemented；planned 0）：煙花共用既有
-// Canvas/rAF（ambientParticleBudget 預算封頂），升空彈自底部
-// 升至高空綻成大輪菊垂柳，與花火的換句/目前字原地小綻放
-// 明確區隔；其餘五種純 CSS 預算歸零。紙頁快閃光敏安全：
-// 欄位刷新長週期慢速明暗、峰值亮度封頂、換頁只在換句硬切
-// 一次，不做頻閃迴圈，reduced-motion 停用刷新與硬切。
-// CSS/JS 審計（舞台/嵌入列表/music-card/面板預覽全套、
-// 動畫只用 transform/opacity）。
-
-const { test } = require('node:test');
+/** lyric-styles-batch16（波2改寫）：原移植層/原創舞台 CSS 已由 Folium 模組本體
+ * 取代並刪除（public/folium-mods/，見 docs/folium-host.md）。
+ * 本檔改驗：樣式仍 implemented、模組樣式已接通宿主且無殘留
+ * 舞台/預覽 CSS、嵌入列表與 music-card 換裝保留；非模組樣式
+ * （Folia 內建/未搬）舞台 CSS 仍在。 */
+const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-
 const LyricStyles = require('../public/js/modules/lyric-styles.js');
-const publicDir = path.join(__dirname, '..', 'public');
-const cssRaw = fs.readFileSync(path.join(publicDir, 'styles.css'), 'utf8');
-const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
-const script = fs.readFileSync(path.join(publicDir, 'script.js'), 'utf8');
+const H = require('../public/js/modules/folium-host.js');
+const css = fs.readFileSync(path.join(__dirname, '..', 'public/styles.css'), 'utf8');
+const CATALOG_STYLES = ["hanabi-lizi", "doomsday-viaduct", "paper-flash", "motion-path", "star-trail-tracking", "mirror-tide", "bioluminescence", "chainsaw-sparks", "code-rain", "electro-etch", "embers", "glitter-flow", "iron-time", "particle-lyrics", "quiet-snow", "underwater-classroom"];
+const NATIVE_STYLES = ["fireworks", "light-painting", "mirror-stage"];
 
-const BATCH16 = ['hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path', 'star-trail-tracking', 'mirror-tide'];
-const CSS_ONLY = BATCH16.filter(id => id !== 'hanabi-lizi');
-const EMBEDDED = '.lyrics-container.lyric-embedded-list #lyrics-content';
-
-function ruleBodies(target) {
-  const wanted = target.replace(/\s+/g, ' ').trim();
-  const bodies = [];
-  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const selectors = m[1].split(',').map(s => s.replace(/\s+/g, ' ').trim());
-    if (selectors.includes(wanted)) bodies.push(m[2]);
-  }
-  return bodies;
-}
-
-test('第十六批註冊表：六種 implemented（origin folia-mod）、累計 119 implemented、planned 0 即將推出', () => {
-  for (const id of BATCH16) {
-    assert.ok(LyricStyles.isImplemented(id), `${id} 應可選`);
-    assert.ok(LyricStyles.isStageStyleId(id), `${id} 應為舞台樣式`);
-    assert.equal(LyricStyles.getStyle(id).origin, 'folia-mod', `${id} origin 維持 folia-mod`);
-    assert.equal(LyricStyles.validateSettings({ styleId: id }).styleId, id);
-    assert.ok(!LyricStyles.getStyle(id).concept.startsWith('推想：'), `${id} 概念不應再標推想`);
-    assert.equal(LyricStyles.lyricPresentationMode(
-      { styleId: id, fullscreenStage: true }, { playerDisplay: 'grid' }), 'fullscreen-stage');
-    assert.equal(LyricStyles.lyricPresentationMode(
-      { styleId: id, fullscreenStage: false }, { playerDisplay: 'grid' }), 'embedded-list');
-  }
-  assert.equal(LyricStyles.ALL_STYLES.length, 124);
-  assert.equal(LyricStyles.ALL_STYLES.filter(s => s.status === 'implemented').length, 124,
-    '119 implemented');
-  const planned = LyricStyles.STYLES.filter(s => s.status === 'planned');
-  assert.equal(planned.length, 0, 'planned 0 種，面板無「即將推出」殘留');
-  for (const style of planned) {
-    assert.ok(!LyricStyles.isImplemented(style.id), `${style.id} planned 不可選`);
-    assert.equal(LyricStyles.validateSettings({ styleId: style.id }).styleId, 'classic',
-      `${style.id} planned 不可被選入設定`);
+test('lyric-styles-batch16：模組本體樣式接通宿主、原創舞台/預覽 CSS 已刪、換裝保留', () => {
+  for (const id of CATALOG_STYLES) {
+    assert.equal(LyricStyles.getStyle(id).status, 'implemented', id);
+    assert.ok(H.modForStyle(id), id + ' 已接通模組宿主');
+    assert.ok(!css.includes('[data-style="' + id + '"]'), id + ' 舞台 CSS 已刪');
+    assert.ok(!css.includes('.preview-' + id + ' {'), id + ' 預覽 CSS 已刪（名片預覽）');
+    assert.ok(css.includes('html[data-lyric-style="' + id + '"] .lyrics-container.lyric-embedded-list'), id + ' 嵌入換裝保留');
+    assert.ok(css.includes('html[data-lyric-style="' + id + '"] .music-card'), id + ' music-card 換裝保留');
   }
 });
 
-test('煙花 Canvas 預算：桌面三段上限與單發星數、手機降載 55%、DPR、reduced-motion 歸零', () => {
-  const { ambientParticleBudget } = LyricStyles;
-  assert.deepEqual(['calm', 'normal', 'chaotic'].map(i =>
-    ambientParticleBudget('hanabi-lizi', i, 1280, false).maxParticles),
-    [90, 150, 230], '桌面粒子上限 calm/normal/chaotic');
-  assert.deepEqual(['calm', 'normal', 'chaotic'].map(i =>
-    ambientParticleBudget('hanabi-lizi', i, 1280, false).burstParticles),
-    [34, 54, 80], '單發大輪菊星數 calm/normal/chaotic');
-  for (const intensity of ['calm', 'normal', 'chaotic']) {
-    const desktop = ambientParticleBudget('hanabi-lizi', intensity, 1280, false);
-    const mobile = ambientParticleBudget('hanabi-lizi', intensity, 390, false);
-    assert.equal(mobile.maxParticles, Math.floor(desktop.maxParticles * 0.55),
-      `${intensity} 手機上限降載 55%`);
-    assert.equal(mobile.burstParticles, Math.max(6, Math.floor(desktop.burstParticles * 0.55)),
-      `${intensity} 手機單發星數降載 55%`);
-    assert.deepEqual(ambientParticleBudget('hanabi-lizi', intensity, 1280, true),
-      { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${intensity} reduced-motion 歸零不啟 rAF`);
+test('lyric-styles-batch16：非模組樣式維持原生舞台', () => {
+  for (const id of NATIVE_STYLES) {
+    assert.equal(LyricStyles.getStyle(id).status, 'implemented', id);
+    assert.equal(H.modForStyle(id), null, id + ' 非模組本體');
+    assert.ok(css.includes('[data-style="' + id + '"]'), id + ' 舞台 CSS 保留');
   }
-  assert.equal(ambientParticleBudget('hanabi-lizi', 'calm', 1280, false).dprCap, 1.5);
-  assert.equal(ambientParticleBudget('hanabi-lizi', 'normal', 1280, false).dprCap, 2);
-  assert.equal(ambientParticleBudget('hanabi-lizi', 'chaotic', 1280, false).dprCap, 2);
-  assert.equal(ambientParticleBudget('hanabi-lizi', 'normal', 767, false).maxParticles,
-    Math.floor(150 * 0.55), '767px 降載');
-  assert.equal(ambientParticleBudget('hanabi-lizi', 'normal', 768, false).maxParticles,
-    150, '768px 為降載門檻');
-  assert.ok(ruleBodies('.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-canvas')
-    .some(b => /opacity:\s*1/.test(b)), '煙花應啟用共用 Canvas');
-  assert.ok(css.includes('.lyric-stage.stage-reduced-motion[data-style="hanabi-lizi"] .lyric-stage-canvas { display: none; }'),
-    'reduced-motion 煙花畫布隱藏');
-});
-
-test('第十六批其餘五種純 CSS：ambientParticleBudget 歸零、Canvas 清單只新增煙花', () => {
-  const { ambientParticleBudget } = LyricStyles;
-  for (const id of CSS_ONLY) {
-    for (const intensity of ['calm', 'normal', 'chaotic']) {
-      assert.deepEqual(ambientParticleBudget(id, intensity, 1280, false),
-        { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${id} ${intensity} 純 CSS 歸零不啟 rAF`);
-      assert.deepEqual(ambientParticleBudget(id, intensity, 390, true),
-        { maxParticles: 0, burstParticles: 0, dprCap: 1 }, `${id} reduced-motion 歸零`);
-    }
-    assert.equal(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-canvas`).length, 0,
-      `${id} 純 CSS 不應啟用 Canvas`);
-  }
-  assert.deepEqual([...LyricStyles.STAGE_CANVAS_STYLE_IDS].sort(),
-    ['bioluminescence', 'chainsaw-sparks', 'code-rain', 'electro-etch', 'embers', 'fireworks', 'glitter-flow', 'hanabi-lizi', 'iron-time', 'light-painting', 'mirror-stage', 'particle-lyrics', 'quiet-snow', 'underwater-classroom']);
-  assert.deepEqual([...LyricStyles.AMBIENT_PARTICLE_STYLE_IDS].sort(),
-    ['bioluminescence', 'code-rain', 'embers', 'glitter-flow', 'light-painting', 'mirror-stage', 'quiet-snow', 'underwater-classroom'],
-    '煙花是升空彈型非常駐，ambient 清單不新增');
-});
-
-test('煙花與花火區隔：升空彈自底部升至高空綻大輪菊垂柳、不綁目前字', () => {
-  // 發射：換句一發 + 整行四分點各一發，不在目前字切換/拆字揭示觸發
-  assert.ok(script.includes("if (styleId === 'hanabi-lizi' && !isInterlude && text) this._burstStageParticles(null, 1);"),
-    '換句發射升空彈');
-  assert.ok(script.includes('_updateHanabiShells(now, line, index)'), '四分點發射接線');
-  assert.ok(script.includes('Math.floor(bucket / 5) > Math.floor(prev / 5)'),
-    '整行 25%/50%/75% 跨格才發射');
-  assert.ok(!script.includes("styleId === 'hanabi-lizi') {\n                    this._burstStageParticles(word.el"),
-    '煙花不在目前字位置綻放（與花火區隔）');
-  // 升空彈物理：底部起飛、高空引信、大輪菊等角均布、垂柳拖尾
-  assert.ok(script.includes("kind: 'shell'"), '升空彈粒子種類');
-  assert.ok(script.includes('const startY = fx.height * 0.98;'), '自舞台底部發射');
-  assert.ok(script.includes('const apexY = fx.height * (0.16 + Math.random() * 0.14);'),
-    '升至高空 16%–30% 才綻放');
-  assert.ok(script.includes("kind: 'willow'"), '垂柳星粒子種類');
-  assert.ok(script.includes('pendingSpawns'), '綻放星併入並封頂（不被 filter 覆蓋）');
-  assert.ok(script.includes("if (p.life <= 0 && p.kind !== 'shell') return false;"),
-    '升空彈引信燒完進綻放分支、不直接消散');
-  assert.ok(script.includes("'bioluminescence', 'chainsaw-sparks', 'underwater-classroom', 'hanabi-lizi']"),
-    'Canvas fallback 清單含煙花（共用同一張畫布與 rAF）');
-});
-
-test('第十六批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種齊全', () => {
-  const embeddedBgs = new Set();
-  for (const id of BATCH16) {
-    assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-backdrop`).length >= 1,
-      `${id} 應有舞台布景`);
-    const embedded = ruleBodies(`html[data-lyric-style="${id}"] ${EMBEDDED}`);
-    assert.ok(embedded.length >= 1, `${id} 應有嵌入列表換裝`);
-    const bg = embedded.join('\n').match(/--embedded-bg:\s*([^;]+);/);
-    assert.ok(bg, `${id} 嵌入應定義 --embedded-bg`);
-    embeddedBgs.add(bg[1].replace(/\s+/g, ' ').trim());
-    assert.ok(ruleBodies(`html[data-lyric-style="${id}"] .music-card`).length >= 1,
-      `${id} 應有 music-card 變體`);
-    assert.ok(ruleBodies(`html[data-lyric-style="${id}"] .music-card .control-btn.play-pause`).length >= 1,
-      `${id} music-card 應有播放鈕變體`);
-    assert.ok(ruleBodies(`.lyric-style-preview.preview-${id}`).length >= 1,
-      `${id} 應有面板預覽卡`);
-    for (const state of ['waiting', 'active', 'passed']) {
-      assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .stage-word.${state}`).length >= 1,
-        `${id} 應有逐字 ${state} 狀態`);
-    }
-    assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-translation`).length >= 1,
-      `${id} 應有翻譯行樣式`);
-    assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .lyric-stage-interlude span`).length >= 1,
-      `${id} 應有間奏指示樣式`);
-    assert.ok(ruleBodies(`.lyric-stage[data-style="${id}"] .stage-whole-line`).length >= 1,
-      `${id} 應有無逐字整行進度退化`);
-    const active = ruleBodies(`.lyric-stage[data-style="${id}"] .stage-word.active`).join('\n');
-    for (const m of active.matchAll(/scale\(([\d.]+)\)/g)) {
-      assert.ok(Number(m[1]) <= 1.08, `${id} 目前字放大 ${m[1]} 應 <= 1.08`);
-    }
-  }
-  assert.equal(embeddedBgs.size, 6, '第十六批嵌入背景互不相同');
-  // 固定底色 music-card 固定文字色、淺色標籤上固定深墨字保對比
-  assert.ok(ruleBodies('html[data-lyric-style="paper-flash"] .music-card')
-    .some(b => /color:#211d16/.test(b)), '紙頁快閃 music-card 固定深墨字');
-  assert.ok(ruleBodies('html[data-lyric-style="motion-path"] .music-card')
-    .some(b => /color:#173a3a/.test(b)), '運動路徑 music-card 固定深青字');
-  assert.ok(ruleBodies('.lyric-stage[data-style="hanabi-lizi"] .stage-word.active')
-    .some(b => /color:\s*#ffffff/.test(b)), '煙花目前字白金爆閃移植');
-  // LIZI 第 5 批移植：紙頁唱中深墨 #18140f＋螢光筆底
-  assert.ok(ruleBodies('.lyric-stage[data-style="paper-flash"] .stage-word.active')
-    .some(b => /color:\s*#18140f/.test(b)), '紙頁快閃目前字深墨螢光筆');
-  assert.ok(ruleBodies('.lyric-stage[data-style="mirror-tide"] .lyric-stage-current')
-    .some(b => /-webkit-box-reflect:\s*below/.test(b)), '鏡潮目前句鏡面倒影');
-});
-
-test('光敏安全：紙頁快閃欄文互動刷新封頂、flash 不頻閃、換頁只硬切一次、reduced-motion 停用', () => {
-  // LIZI 第 5 批移植：原 lyricPaperRefresh 已刪；欄文由互動層
-  // --line-progress 逐段硬切，opacity 公式封頂 (.34+.18)×glow
-  const columns = ruleBodies('.lyric-stage[data-style="paper-flash"] .lyric-stage-backdrop::before')
-    .join('\n');
-  assert.ok(columns.includes('opacity: calc((.34 + var(--line-progress, 0) * .18) * var(--stage-glow, .75))'),
-    '欄文峰值亮度 0.52 × --stage-glow 封頂');
-  assert.ok(columns.includes('transition: transform 200ms steps(8, end)'),
-    '欄文逐段硬切刷新、無頻閃迴圈');
-  const peak = i => 0.52 * LyricStyles.intensityParams(i).glow;
-  assert.ok(peak('calm') < peak('normal') && peak('normal') < peak('chaotic') && peak('chaotic') <= 0.52,
-    '欄文峰值亮度隨強度且封頂 0.52');
-  // 原版 flash 不做頻閃：靜態暖暈 alpha .4 封頂
-  assert.ok(css.includes('rgba(255,252,240,.4)'), '紙頁 flash 靜態封頂 .4');
-  // 換頁硬切只在換句進場一次（stage-enter 120ms），非迴圈
-  assert.ok(ruleBodies('.lyric-stage[data-style="paper-flash"] .lyric-stage-current.stage-enter')
-    .some(b => /animation-duration:\s*120ms/.test(b)), '換頁硬切 120ms 單次進場');
-  assert.ok(css.includes('.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-current.stage-enter { animation: none !important; }'),
-    'reduced-motion 紙頁快閃停用換頁硬切');
-  // 鏡潮/煙花光暈同樣慢呼吸峰值封頂（星軌原創 keyframes 已隨第 5 批刪除）
-  for (const [name, cap] of [['liziMirrorTideWord', '.6'], ['liziHanabiSparkWord', '.52']]) {
-    const km = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
-    assert.ok(km, `應有 @keyframes ${name}`);
-    assert.ok(!km[1].includes('infinite'), `${name} 單次進場不頻閃（cap ${cap}）`);
-  }
-});
-
-test('第十六批渲染接線：六種拆字揭示（上限 240 沿用）', () => {
-  assert.ok(script.includes("'hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path', 'star-trail-tracking', 'mirror-tide',"),
-    '六種都在拆字揭示清單');
-  assert.ok(script.includes('Array.from(text).length <= 240'), '拆字上限 240 不退步');
-});
-
-test('第十六批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  // LIZI 第 5 批已刪高架/紙頁/路徑/星軌原創 keyframes，改驗移植 keyframes
-  for (const name of ['liziHanabiSparkWord',
-    'liziRustGlyph', 'liziMarkerWord', 'liziPathWord', 'liziStarLock',
-    'liziMirrorTideWord']) {
-    const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
-    assert.ok(m, `應有 @keyframes ${name}`);
-    const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
-    for (const prop of props) {
-      assert.ok(['transform', 'opacity'].includes(prop),
-        `${name} 只能動 transform/opacity，實際含 ${prop}`);
-    }
-    for (const sm of m[1].matchAll(/scale\(([\d.]+)\)/g)) {
-      assert.ok(Number(sm[1]) <= 1.08, `${name} scale ${sm[1]} 應 <= 1.08`);
-    }
-  }
-  assert.ok(cssRaw.includes('@media (prefers-reduced-motion: reduce)'));
-  for (const id of BATCH16) {
-    assert.ok(css.includes(`.lyric-stage.stage-reduced-motion[data-style="${id}"] .stage-word`),
-      `${id} reduced-motion 應停字詞位移`);
-  }
-});
-
-test('第十六批全螢幕與手機：布景略透、手機寬度收斂', () => {
-  for (const id of BATCH16) {
-    const bodies = ruleBodies(
-      `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
-    assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
-  }
-  const batch16Css = cssRaw;
-  assert.ok(batch16Css.includes('@media (max-width: 767px)'), '第十六批應有手機收斂規則');
-  assert.ok(batch16Css.includes('.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::after { height: 13%; }'),
-    '煙花天際線手機收斂');
-  assert.ok(batch16Css.includes('.lyric-stage[data-style="doomsday-viaduct"] .lyric-stage-backdrop::before { top: 34%; height: 26%; }'),
-    '斷裂橋面手機收斂（LIZI 第 5 批移植層）');
-  assert.ok(batch16Css.includes('.lyric-stage[data-style="star-trail-tracking"] .lyric-stage-backdrop::after { width: 56vmin; height: 56vmin; margin: -28vmin 0 0 -28vmin; }'),
-    '鎖定環手機收斂（LIZI 第 5 批移植層）');
-  assert.ok(batch16Css.includes('.lyric-stage[data-style="mirror-tide"] .lyric-stage-current { margin-bottom: clamp(18px, 4.5vh, 40px); }'),
-    '鏡潮倒影間距手機收斂');
 });

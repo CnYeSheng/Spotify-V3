@@ -481,8 +481,8 @@
   // （換句與整行四分點發射、升至高空綻成大輪菊垂柳，與花火的
   // 換句/目前字原地小綻放區隔）。其餘樣式純
   // CSS，不在此列、預算歸零，保證不會無謂啟動 Canvas 迴圈。
-  var AMBIENT_PARTICLE_STYLE_IDS = ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence', 'underwater-classroom', 'mirror-stage', 'light-painting'];
-  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks', 'underwater-classroom', 'hanabi-lizi', 'mirror-stage', 'light-painting'];
+  var AMBIENT_PARTICLE_STYLE_IDS = ['mirror-stage', 'light-painting']; // 模組本體樣式粒子由模組自繪
+  var STAGE_CANVAS_STYLE_IDS = ['fireworks', 'mirror-stage', 'light-painting'];
 
   /**
    * 環境粒子預算（第八/九/十/十一/十二/十四/十五/十六批 Canvas 用，比照花火 particleBudget 模式）：

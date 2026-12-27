@@ -411,7 +411,7 @@ test('整合靜態檢查：index 容器/script 順序、SW v59 按需載入、sc
   assert.ok(hostAt > 0 && hostAt < scriptAt, 'folium-host.js 在 script.js 前載入');
 
   const sw = read('public/sw.js');
-  assert.match(sw, /static-v59/);
+  assert.match(sw, /static-v60/);
   assert.match(sw, /'\/js\/modules\/folium-host\.js'/);
   assert.ok(!/'\/folium-mods\//.test(sw), '模組檔不 precache、按需載入');
 

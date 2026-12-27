@@ -6767,7 +6767,7 @@ class SpotifyLyricsPlayer {
         };
         // 淨屏：全螢幕不渲染任何歌詞文字（目前句/上下句/翻譯皆不寫入 DOM，
         // 只留封面背景＋細進度線＋間奏點）；嵌入列表仍顯示全部歌詞。
-        const cleanScreen = styleId === 'clean-screen';
+        const cleanScreen = false; // 淨屏已改模組本體渲染，原生舞台僅作載入失敗退路
         const prevTexts = cleanScreen ? [] : neighbourTexts(index - 1, -1);
         const nextTexts = cleanScreen ? [] : neighbourTexts(index + 1, 1);
         if (prev) prev.textContent = prevTexts[0] || '';
@@ -6826,43 +6826,7 @@ class SpotifyLyricsPlayer {
             const hasWords = words.length > 0 && words.some(w => Number.isFinite(Number(w.time)));
             // 第二批大字系：無逐字資料時拆字元逐個揭示（見 _renderStageChars）
             // 第三批光效系、第四批場景/群唱同樣拆字元揭示；靜止刻意整行呈現（幾乎無動畫）
-            const charStyles = ['lumen-flow', 'mindscape', 'metaphor', 'floating-name', 'confide', 'sonnet', 'teleprompter', 'kinetic-lab',
-                'tuning', 'condensed-color', 'light-painting', 'fireworks',
-                'mist-note', 'townscape', 'monet', 'clockwork', 'chorus', 'loop', 'mirror-stage',
-                'huayu', 'vinyl', 'mega-screen', 'stargazing', 'wave-glow', 'letterpress',
-                // 第七批：字潮/文閃/流動字幕/彈簧詩行同樣拆字元揭示（上限 240）；
-                // 淨屏刻意不渲染歌詞，不在此列（見下方 clean-screen 分支）
-                'word-tide', 'text-flash', 'flowing-captions', 'spring-verse',
-                // 第八批：星潮·銀河/代碼雨/靜雪/餘燼/星際歌詞/粒子歌詞同樣拆字元揭示
-                'star-tide', 'code-rain', 'quiet-snow', 'embers', 'interstellar', 'particle-lyrics',
-                // 第九批：月落星階/流麻閃粉/糖果飛行/失真頻道/像素旅途同樣拆字元揭示
-                'moon-steps', 'glitter-flow', 'candy-flight', 'glitch-channel', 'pixel-journey',
-                // 第十批：52Hz/虹光/花箋/多巴胺/MiSide 掉落/IronTime 同樣拆字元揭示
-                'hz52', 'aurora', 'huajian', 'dopamine', 'miside-drop', 'iron-time',
-                // 第十一批：JIZURA 文字 PV/阿虞/已發送/已發送 · iOS 26/CSS 立方體/電蝕刻痕同樣拆字元揭示
-                'jizura-pv', 'ayu', 'sent', 'sent-ios26', 'css-cube', 'electro-etch',
-                // 第十二批：霜花結晶/生物螢光/鈷藍網格/積木字牆/重字/琉璃幻境同樣拆字元揭示
-                'frost-crystal', 'bioluminescence', 'cobalt-grid', 'block-wall', 'heavy-word', 'glaze-realm',
-                // 第十三批：雷暴雲砧/煙雨江南/98 磁帶記憶/落日公路/波普網點同樣拆字元揭示
-                'thunder-anvil', 'misty-jiangnan', 'cassette-98', 'sunset-highway', 'pop-halftone',
-                // 第十四批：體素街機/暗房顯影/重工電鋸火花/血月鴉群/空間玻璃視窗/隧道遠光同樣拆字元揭示
-                'voxel-arcade', 'darkroom', 'chainsaw-sparks', 'blood-moon-crows', 'spatial-glass', 'tunnel-headlight',
-                // 第十五批：建築工程藍圖/黑色電影/非歐傳送門/水底教室/末班地鐵同樣拆字元揭示
-                'blueprint', 'film-noir', 'non-euclidean-portal', 'underwater-classroom', 'last-metro',
-                // 第十六批：煙花/末日高架/紙頁快閃/運動路徑/星軌跟拍/鏡潮同樣拆字元揭示
-                'hanabi-lizi', 'doomsday-viaduct', 'paper-flash', 'motion-path', 'star-trail-tracking', 'mirror-tide',
-                // 第十七批：深淵標本/彩色刊報/拼豆工坊/極性排版/四季林徑同樣拆字元揭示
-                'abyss-specimen', 'color-newspaper', 'perler-workshop', 'polarity-typesetting', 'four-seasons-path',
-                // 第十八批：啵啵白紙/霓虹雨巷/手翻書劇場/懸塑平衡術/微距終端影院/FL 音軌台同樣拆字元揭示
-                'bopo-white-paper', 'neon-rain-alley', 'flipbook-theatre', 'suspended-balance', 'macro-terminal-cinema', 'fl-track-deck',
-                // 第十九批：動能排版/凸鏡劇場/瑞士拼貼/光學狹縫/達達剪貼同樣拆字元揭示
-                'kinetic-typesetting', 'convex-lens-theatre', 'swiss-collage', 'optical-slit', 'dada-collage',
-                // 第二十批：和紙詩鏡/流光表情堆/斷時巨刃/失重建築/聲軌鎖鏡/像素奇旅同樣拆字元揭示
-                'washi-poem-mirror', 'glow-emoji-pile', 'timebreak-blade', 'weightless-architecture', 'soundtrack-lockmirror', 'pixel-odyssey',
-                'raster-word-realm', 'handwriting', 'spatial-wandering-line', 'dark-industrial-archive', 'signal-tear',
-                // 第二十二批截圖新增：動感波光/跳一跳/甜甜歌詞/雙語·注音歌詞/空白/
-                // 流動字幕·簡單/流動字幕·完全同樣拆字元揭示（上限 240）
-                'dynamic-wave-glow', 'jump-jump', 'sweet-lyrics', 'bilingual-ruby', 'blank-stage', 'flowing-captions-simple', 'flowing-captions-full'];
+            const charStyles = ['lumen-flow', 'mindscape', 'metaphor', 'floating-name', 'confide', 'sonnet', 'tuning', 'condensed-color', 'light-painting', 'fireworks', 'mist-note', 'townscape', 'monet', 'clockwork', 'chorus', 'loop', 'mirror-stage', 'mega-screen', 'flowing-captions', 'dopamine', 'ayu', 'jump-jump', 'blank-stage', 'flowing-captions-simple', 'flowing-captions-full']; // 模組本體樣式不在此列（全螢幕由模組渲染）
             if (styleId === 'stillness') {
                 const span = document.createElement('span');
                 span.className = 'stage-word stage-whole-line';
@@ -6878,10 +6842,7 @@ class SpotifyLyricsPlayer {
                 const wordCores = words.map(w => this._stageWordText(w.text).replace(/^\s+|\s+$/g, ''));
                 // 雙語·注音：line.romanized 對位到逐字上方作 ruby 標註；
                 // 無注音資料時 annotations 全空、不渲染 ruby，退化顯示翻譯行
-                const rubyNotes = styleId === 'bilingual-ruby' && line.romanized &&
-                    typeof window.LyricStyles.rubyAnnotations === 'function'
-                    ? window.LyricStyles.rubyAnnotations(
-                        wordCores.filter(t => t).length, line.romanized) : [];
+                const rubyNotes = []; // 雙語注音已改模組本體渲染
                 let rubyIndex = 0;
                 words.forEach((word, i) => {
                     const wordText = wordCores[i];
@@ -6916,7 +6877,7 @@ class SpotifyLyricsPlayer {
                     this._stageState.words.push(this._stageWordState(span, words, i));
                 });
             } else if (charStyles.includes(styleId) && Array.from(text).length <= 240) {
-                this._renderStageChars(current, text, styleId, styleId === 'bilingual-ruby' ? line.romanized : '');
+                this._renderStageChars(current, text, styleId, '');
             } else {
                 // 無逐字資料：退化整行，以 --stage-line-progress 表現整行進度
                 const span = document.createElement('span');
@@ -6934,13 +6895,8 @@ class SpotifyLyricsPlayer {
         current.classList.add('stage-enter');
         // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花：換句時在舞台中央偏上綻放一發（間奏不放，留給呼吸點）
         if (styleId === 'fireworks' && !isInterlude && text) this._burstStageFireworks(null, 1);
-        if (styleId === 'particle-lyrics' && !isInterlude && text) this._burstStageParticles(null, 1);
-        if (styleId === 'iron-time' && !isInterlude && text) this._burstStageParticles(null, 1);
-        if (styleId === 'electro-etch' && !isInterlude && text) this._burstStageParticles(null, 1);
-        if (styleId === 'chainsaw-sparks' && !isInterlude && text) this._burstStageParticles(null, 1);
         // 煙花：換句發射一發升空彈（升至高空才綻放，不在目前字原地小綻放，
         // 與花火區隔）；整行四分點再各發一發，見 _updateHanabiShells
-        if (styleId === 'hanabi-lizi' && !isInterlude && text) this._burstStageParticles(null, 1);
     }
 
     _stageWordState(span, words, i) {
@@ -7045,31 +7001,7 @@ class SpotifyLyricsPlayer {
         return Math.round(window.LyricStyles.quantizeProgress((now - start) / (end - start), 20) * 20);
     }
 
-    // MiSide 掉落：整行進度近乎唱完（>=95%）時整句墜地彈跳淡出，
-    // 換句時 _renderStageLine 移除 class 回到原位；reduced-motion
-    // 由 CSS 停掉墜落動畫（只淡出）。只在 bucket 變化時寫 DOM。
-    _updateMisideDrop(now, line, index) {
-        if (this._lyricStyleSettings.styleId !== 'miside-drop') return;
-        const bucket = this._stageLineProgressBucket(now, line, index);
-        if (bucket === this._stageState.lineBucket) return;
-        this._stageState.lineBucket = bucket;
-        this._stageEl.style.setProperty('--stage-line-progress', String(bucket / 20));
-        this._stageEl.classList.toggle('stage-line-complete', bucket >= 19);
-    }
 
-    // 煙花升空彈節奏：換句已發一發（_renderStageLine），整行進度跨過
-    // 25%/50%/75% 四分點時再各發一發；不綁目前字，避免與花火的
-    // 逐字小綻放重疊。bucket 量化 5% 格，跨格才檢查、seek 跳格也補發一發。
-    _updateHanabiShells(now, line, index) {
-        if (this._lyricStyleSettings.styleId !== 'hanabi-lizi') return;
-        const bucket = this._stageLineProgressBucket(now, line, index);
-        const prev = this._stageState.hanabiBucket;
-        if (bucket === prev) return;
-        this._stageState.hanabiBucket = bucket;
-        if (prev >= 0 && bucket < 20 && Math.floor(bucket / 5) > Math.floor(prev / 5)) {
-            this._burstStageParticles(null, 0.85);
-        }
-    }
 
     // ---- 歌詞 × 樣式互動餵入（第十七批）----
     // 沿用 120ms 自驅時鐘與既有量化：整行進度 20 格、目前字變化才寫 DOM，
@@ -7137,7 +7069,6 @@ class SpotifyLyricsPlayer {
     }
 
     _updateStageProgress(now, line, index) {
-        this._updateHanabiShells(now, line, index);
         const words = this._stageState.words;
         if (words.length > 0) {
             let activeWordIndex = -1;
@@ -7161,23 +7092,10 @@ class SpotifyLyricsPlayer {
                 if (becameActive && this._lyricStyleSettings.styleId === 'fireworks') {
                     this._burstStageFireworks(word.el, 0.55);
                 }
-                if (becameActive && this._lyricStyleSettings.styleId === 'particle-lyrics') {
-                    this._burstStageParticles(word.el, 0.55);
-                }
-                if (becameActive && this._lyricStyleSettings.styleId === 'iron-time') {
-                    this._burstStageParticles(word.el, 0.55);
-                }
-                if (becameActive && this._lyricStyleSettings.styleId === 'electro-etch') {
-                    this._burstStageParticles(word.el, 0.55);
-                }
-                if (becameActive && this._lyricStyleSettings.styleId === 'chainsaw-sparks') {
-                    this._burstStageParticles(word.el, 0.55);
-                }
             });
             // 歌詞×樣式互動：整行進度＋目前字事件（量化/節流後才寫 DOM）
             this._updateStageInteraction(now, line, index, activeWordIndex, activeWordEl, words.length);
             // MiSide 掉落有逐字資料時也要追整行進度（唱完墜落）
-            this._updateMisideDrop(now, line, index);
             return;
         }
         // 整行退化：以本句到下一句的時間算整行進度，量化到 5% 才寫 DOM
@@ -7189,22 +7107,6 @@ class SpotifyLyricsPlayer {
             this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
             this._burstStageFireworks(null, 0.7);
         }
-        if (this._lyricStyleSettings.styleId === 'particle-lyrics' &&
-            this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
-            this._burstStageParticles(null, 0.7);
-        }
-        if (this._lyricStyleSettings.styleId === 'iron-time' &&
-            this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
-            this._burstStageParticles(null, 0.7);
-        }
-        if (this._lyricStyleSettings.styleId === 'electro-etch' &&
-            this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
-            this._burstStageParticles(null, 0.7);
-        }
-        if (this._lyricStyleSettings.styleId === 'chainsaw-sparks' &&
-            this._stageState.chars.length === 0 && bucket > 0 && bucket % 5 === 0) {
-            this._burstStageParticles(null, 0.7);
-        }
         this._stageEl.style.setProperty('--stage-line-progress', String(bucket / 20));
         // 歌詞×樣式互動（拆字揭示以最後揭示字元為目前字；整行退化只餵進度）
         {
@@ -7215,10 +7117,6 @@ class SpotifyLyricsPlayer {
                 revealedNow > 0 ? revealedNow - 1 : -1,
                 revealedNow > 0 ? charsNow[revealedNow - 1] : null,
                 charsNow.length);
-        }
-        // MiSide 掉落拆字/整行模式：唱完（>=95%）整句墜落
-        if (this._lyricStyleSettings.styleId === 'miside-drop') {
-            this._stageEl.classList.toggle('stage-line-complete', bucket >= 19);
         }
         // 字元揭示（第二批無逐字退化）：只更新變化區間的字元狀態，
         // 最後一個已揭示字元標 active（打字游標/目前字），其餘 passed。
@@ -7236,18 +7134,6 @@ class SpotifyLyricsPlayer {
                 // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花拆字揭示：新揭示字元位置小綻放
                 if (this._lyricStyleSettings.styleId === 'fireworks' && revealed > 0) {
                     this._burstStageFireworks(chars[revealed - 1], 0.45);
-                }
-                if (this._lyricStyleSettings.styleId === 'particle-lyrics' && revealed > 0) {
-                    this._burstStageParticles(chars[revealed - 1], 0.45);
-                }
-                if (this._lyricStyleSettings.styleId === 'iron-time' && revealed > 0) {
-                    this._burstStageParticles(chars[revealed - 1], 0.45);
-                }
-                if (this._lyricStyleSettings.styleId === 'electro-etch' && revealed > 0) {
-                    this._burstStageParticles(chars[revealed - 1], 0.45);
-                }
-                if (this._lyricStyleSettings.styleId === 'chainsaw-sparks' && revealed > 0) {
-                    this._burstStageParticles(chars[revealed - 1], 0.45);
                 }
             }
         }
@@ -7297,13 +7183,13 @@ class SpotifyLyricsPlayer {
     // （particleBudget / ambientParticleBudget，Node 可測）。
     _isStageCanvasStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.STAGE_CANVAS_STYLE_IDS) ||
-            ['fireworks', 'code-rain', 'quiet-snow', 'embers', 'particle-lyrics', 'glitter-flow', 'iron-time', 'electro-etch', 'bioluminescence', 'chainsaw-sparks', 'underwater-classroom', 'hanabi-lizi'];
+            ['fireworks', 'mirror-stage', 'light-painting'];
         return ids.includes(styleId);
     }
 
     _isAmbientParticleStyle(styleId) {
         const ids = (window.LyricStyles && window.LyricStyles.AMBIENT_PARTICLE_STYLE_IDS) ||
-            ['code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence', 'underwater-classroom'];
+            ['mirror-stage', 'light-painting'];
         return ids.includes(styleId);
     }
 

@@ -337,3 +337,17 @@ LIZI 原版已移植 48 種／不可移植或未移植 **19** 種（LIZI
   LIZI 空檔 32 種、流動字幕 3 種（Folia-only 授權）、
   多巴胺 1 種（查不到來源）、巨幕/跳一跳（cnb fork 無
   本體）、空白（與淨屏同源保留區隔）。
+
+## 波2 vendor 結果（2026-12-27）
+
+使用者明確同意後，原有 92 種中 91 種已 vendor 模組本體
+（阿虞 folium:2＋main＋原生 exe 不相容，未搬維持既有渲染），
+另新增市場 visualizer 5 種：Cocteau Dreams（kisu-nitai，MIT）、
+Go Code Lyrics（AGPL-3.0）、言叶（2025Bigeye，MIT）、
+铁树银花（YNXLDSMJT，MIT）、房间（furry-maimai-fork，AGPL-3.0）。
+未搬：流動字幕 3（Folia-only）、多巴胺（查不到）、巨幕/跳一跳
+（無本體）、空白（保留區隔）、阿虞（不相容）；新增候選未搬：
+antialias-ssaa-msaa（非樣式、無 LICENSE）、bpm-style-director/
+lyric-style-switcher/random-pool-plus（切換器非樣式）、
+stellar-stub（folium:2 契約）。逐模組登記見 NOTICE 與
+docs/folium-host.md 波2節。

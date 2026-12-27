@@ -1,54 +1,34 @@
 'use strict';
-/** LIZI 空檔補移植第 3 批（共 4 批，2026-12-27）：
- * 681/683/685/686/690/696/697/699 社區模組本體
- * （folium-compound 索引副本，lizi-mods commit 80d2dd5，
- * 逐模組 LICENSE AGPL-3.0、SPDX AGPL-3.0-or-later，
- * 只讀未執行；697 序列幀表情資產不搬）完整移植，
- * 舊原創主舞台/預覽/keyframes 刪除
- * （134 規則/171 選擇器/8 keyframes）；sw v57。 */
+/** lizi-backfill-batch3（波2改寫）：原移植層/原創舞台 CSS 已由 Folium 模組本體
+ * 取代並刪除（public/folium-mods/，見 docs/folium-host.md）。
+ * 本檔改驗：樣式仍 implemented、模組樣式已接通宿主且無殘留
+ * 舞台/預覽 CSS、嵌入列表與 music-card 換裝保留；非模組樣式
+ * （Folia 內建/未搬）舞台 CSS 仍在。 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const LyricStyles = require('../public/js/modules/lyric-styles.js');
-const ROOT = path.join(__dirname, '..');
-const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
-const notice = fs.readFileSync(path.join(ROOT, 'NOTICE'), 'utf8');
-const sw = fs.readFileSync(path.join(ROOT, 'public/sw.js'), 'utf8');
-const audit = fs.readFileSync(path.join(ROOT, 'docs/folium-module-licenses.md'), 'utf8');
-const PORTED = ['kinetic-typesetting', 'convex-lens-theatre', 'swiss-collage',
-  'optical-slit', 'dada-collage', 'washi-poem-mirror',
-  'glow-emoji-pile', 'timebreak-blade'];
-test('LIZI 補移植第 3 批：8 種 concept 註明社區模組移植', () => {
-  for (const id of PORTED) {
-    const style = LyricStyles.getStyle(id);
-    assert.equal(style.status, 'implemented', id);
-    assert.ok(style.concept.includes('移植（furry-maimai-fork/lizi-mods'), id + ' 移植註明');
-    assert.ok(style.concept.includes('AGPL-3.0'), id + ' 授權');
-    assert.ok(LyricStyles.isInteractiveStyleId(id), id + ' 互動保留');
+const H = require('../public/js/modules/folium-host.js');
+const css = fs.readFileSync(path.join(__dirname, '..', 'public/styles.css'), 'utf8');
+const CATALOG_STYLES = ["kinetic-typesetting", "convex-lens-theatre", "swiss-collage", "optical-slit", "dada-collage", "washi-poem-mirror", "glow-emoji-pile", "timebreak-blade"];
+const NATIVE_STYLES = [];
+
+test('lizi-backfill-batch3：模組本體樣式接通宿主、原創舞台/預覽 CSS 已刪、換裝保留', () => {
+  for (const id of CATALOG_STYLES) {
+    assert.equal(LyricStyles.getStyle(id).status, 'implemented', id);
+    assert.ok(H.modForStyle(id), id + ' 已接通模組宿主');
+    assert.ok(!css.includes('[data-style="' + id + '"]'), id + ' 舞台 CSS 已刪');
+    assert.ok(!css.includes('.preview-' + id + ' {'), id + ' 預覽 CSS 已刪（名片預覽）');
+    assert.ok(css.includes('html[data-lyric-style="' + id + '"] .lyrics-container.lyric-embedded-list'), id + ' 嵌入換裝保留');
+    assert.ok(css.includes('html[data-lyric-style="' + id + '"] .music-card'), id + ' music-card 換裝保留');
   }
 });
-test('LIZI 補移植第 3 批：移植層色票/原創 keyframes 已刪', () => {
-  assert.ok(css.includes('LIZI 空檔補移植層 第 3 批'));
-  for (const c of ['#FF1A1A', '#050507', '#ff4830', '#ff3355', '#cbb79a',
-    '#f4f2ed', '#ec4be6', '#ff2a4b']) {
-    assert.ok(css.includes(c), '色票 ' + c);
+
+test('lizi-backfill-batch3：非模組樣式維持原生舞台', () => {
+  for (const id of NATIVE_STYLES) {
+    assert.equal(LyricStyles.getStyle(id).status, 'implemented', id);
+    assert.equal(H.modForStyle(id), null, id + ' 非模組本體');
+    assert.ok(css.includes('[data-style="' + id + '"]'), id + ' 舞台 CSS 保留');
   }
-  for (const name of ['lyricKineticBrake', 'lyricLensFocus', 'lyricSwissSnap',
-    'lyricSlitReveal', 'lyricDadaPaste', 'lyricWashiInk',
-    'lyricEmojiPop', 'lyricBladeRejoin']) {
-    assert.ok(!css.includes('@keyframes ' + name), name + ' 原創已刪');
-  }
-  for (const name of ['liziKineticBrake', 'liziConvexFocus', 'liziSwissSnap',
-    'liziSlitReveal', 'liziDadaPaste', 'liziWashiInk',
-    'liziGlitterPop', 'liziBladeRejoin']) {
-    assert.ok(css.includes('@keyframes ' + name), name + ' 移植');
-  }
-});
-test('LIZI 補移植第 3 批：盤點表/NOTICE/sw', () => {
-  assert.equal((audit.match(/已移植（LIZI 空檔補移植第 3 批）/g) || []).length, 8, '盤點表第 3 批 8 列');
-  assert.ok(audit.includes('LIZI 原版\n已移植 56 種'), '已移植 56');
-  assert.ok(notice.includes('LIZI empty-stage backfill batch 3 of 4'), 'NOTICE 批次');
-  assert.ok(notice.includes('sequence-frame emoji assets are NOT included'), '資產不搬');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v59';"));
 });

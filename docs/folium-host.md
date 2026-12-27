@@ -213,3 +213,57 @@ vendor 步驟待使用者了解風險後明確同意再進行（見「待辦」�
    驗證 mod.json/client 入口與相對 import 完整，即可實測。
 2. 模組設定 UI（settings schema 表單）是否下一波做。
 3. 全量 vendor 範圍與刪原創批次順序。
+
+## 波2：全量 vendor＋刪原創（2026-12-27，使用者明確同意）
+
+使用者同意把已授權模組本體放進 repo 並在瀏覽器執行後完成：
+
+- Vendor：原有 92 種中 91 種（Folium 社區/官方 27 種樣式＋
+  LIZI 64 種；波光/動感波光同源 wave-light 共用一模組）＋
+  市場新增 5 種（Cocteau Dreams、Go Code Lyrics、言叶、
+  铁树银花、房间），共 96 種樣式 / 95 個模組，619 檔、
+  約 69.6 MB，放在 `public/folium-mods/<modId>/`。取檔來源
+  folium-compound 已審查副本（commit 6002aeb），與索引登記
+  source repo/path/commit 一致；逐模組作者/來源/commit/授權
+  登記在 NOTICE，宿主映射表 `MOD_CATALOG` 96 筆。
+- Vendor 範圍：mod.json＋client.mjs＋其相對 import 圖＋必要
+  資產＋LICENSE（及 THIRD_PARTY_NOTICES/folium.sig.json），
+  原封不動不改模組程式碼；preview 圖、README（motionlab
+  除外，其 README 為 MIT 授權聲明）、build 原始碼（.ts/
+  .patch）、tests/docs、main 入口（.cjs，宿主不支援）不搬。
+  缺 LICENSE 檔的模組（visualizer-prompt/kinetic、iron-time、
+  lizi-imessage-504、visualizer52hz、sample-aurora）自來源
+  repo 根目錄補入 LICENSE 原檔；visualizer-motionlab 上游
+  無 LICENSE 檔，以 README 的 MIT 聲明為據（已登記）。
+- 宿主補強：接受 folium:2 manifest（baixiao 三件：
+  visualizer-prompt/motionlab/kinetic），新增
+  `ctx.getColors()`、`folium.runtime.getPlaybackSnapshot()`、
+  `folium.visualizer.getMode()/listModes()` shim；其餘限制
+  同波1（無 main、合成音訊、settingsPanel 不渲染等）。
+- 刪原創：已由模組本體渲染的 91 種舊樣式，刪除舞台 CSS
+  （2065 條規則、3397 個選擇器、108 個孤兒 keyframes；
+  styles.css 23096→16739 行）與 script.js 對應渲染邏輯
+  （拆字清單、粒子綻放觸發、MiSide 墜落、煙花升空彈、
+  雙語 ruby、淨屏特例、Canvas/常駐粒子清單改只剩 Folia
+  內建 fireworks/mirror-stage/light-painting；畫布函數內
+  舊分支因此不可達，未逐行刪除）。保留面板、嵌入列表與
+  music-card 換裝；面板預覽改通用名片（模組名稱＋
+  「模組本體」徽章）。模組載入失敗時退回通用原生舞台
+  （不再有逐樣式原創舞台）。
+- 未搬清單與原因：流動字幕 3 種（Folia-only 授權禁止）、
+  多巴胺（查不到來源）、巨幕/跳一跳（來源無模組本體）、
+  空白（與淨屏同源 blank，保留區隔）、阿虞（folium:2＋
+  main 入口＋原生 exe，宿主不相容，維持既有渲染）；
+  市場新增候選中 antialias-ssaa-msaa（非歌詞樣式、無
+  LICENSE）、bpm-style-director/lyric-style-switcher/
+  random-pool-plus（樣式切換器非樣式本體）、stellar-stub
+  （folium:2 契約、contexts main/export）不搬。
+- 驗證：每模組 LICENSE 存在（motionlab 例外如上）、
+  mod.json 可解析且 id 相符、全部 .mjs/.js `node --check`
+  語法通過（不執行模組邏輯）、映射表完整、SW static-v60、
+  模組按需載入不 precache、npm test 全過（268 測試；
+  歷史移植層測試 36 檔改寫為模組本體覆蓋測試）。
+- 限制：未經真實瀏覽器逐模組實測；folium:2 模組與吃
+  音訊/設定面板的模組行為可能與 Folia 不同（見相容性
+  限制）；repo 體積增加約 69.6 MB（signal-channel 引擎
+  單檔約 13.9 MB 為最大宗）。
