@@ -2,6 +2,11 @@
 
 ## 已添加的 API 路由
 
+### 封面圖片代理
+- **路徑**: `GET /api/img?url=<encoded-https-image-url>`
+- **功能**: 代理 Spotify、Apple Music、Amazon Music、Tidal、Deezer 與 SoundCloud 的封面圖片；僅接受列入允許清單的 HTTPS 圖片主機。
+- **響應**: 原始圖片串流，支援 AVIF、WebP、JPEG、PNG、GIF；最多 10 MiB，快取一天。
+
 以下 API 路由已添加到 `api/index.js` 以解決 404 錯誤：
 
 ### 1. 顏色提取端點

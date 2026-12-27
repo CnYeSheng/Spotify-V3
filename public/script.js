@@ -1,3 +1,22 @@
+window.coverProxyUrl = function (imageUrl) {
+    if (typeof imageUrl !== 'string' || !imageUrl) return '';
+    try {
+        const url = new URL(imageUrl, window.location.origin);
+        const host = url.hostname.toLowerCase();
+        const allowed = new Set([
+            'i.scdn.co', 'mosaic.scdn.co', 'image-cdn-ak.spotifycdn.com',
+            'image-cdn-fa.spotifycdn.com', 'm.media-amazon.com', 'resources.tidal.com',
+            'e-cdns-images.dzcdn.net', 'i1.sndcdn.com'
+        ]);
+        if (url.protocol !== 'https:' || (!allowed.has(host) && !/^is[1-5]-ssl\.mzstatic\.com$/.test(host))) {
+            return imageUrl;
+        }
+        return `/api/img?url=${encodeURIComponent(url.toString())}`;
+    } catch {
+        return imageUrl;
+    }
+};
+
 // ==========================================
 // 全域高級毛玻璃對話框系統 (GEMINI.md Compliant)
 // ==========================================
@@ -2677,7 +2696,7 @@ class SpotifyLyricsPlayer {
         if (this.nextSongCover) {
             const coverUrl = image || (album && album.images && album.images.length > 0 ? album.images[0].url : null);
             if (coverUrl) {
-                this.nextSongCover.src = coverUrl;
+                this.nextSongCover.src = window.coverProxyUrl(coverUrl);
             } else {
                 this.nextSongCover.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMjAgMGMxMSAwIDIwIDkgMjAgMjBzLTkgMjAtMjAgMjBTMCAzMSAwIDIwIDkgMCAyMCAweiIgZmlsbD0iIzMzMzMzMyIvPjx0ZXh0IHg9IjIwIiB5PSIyNSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjE0IiBmaWxsPSIjNjY2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7wn465PC90ZXh0Pjwvc3ZnPg==';
             }
@@ -4766,7 +4785,7 @@ class SpotifyLyricsPlayer {
             return;
         }
 
-        this.albumImage.src = this.currentTrack.image || '';
+        this.albumImage.src = window.coverProxyUrl(this.currentTrack.image || '');
         // 全螢幕舞台封面背景跟著換歌（未初始化時 _syncStageCover 自行略過）
         if (this._lyricStyleInitialized) this._syncStageCover();
 
@@ -5897,7 +5916,7 @@ class SpotifyLyricsPlayer {
                 name: this.currentTrack.name || '',
                 artist: this.currentTrack.artist || '',
                 album: this.currentTrack.album || null,
-                image: this.currentTrack.image || null
+                image: window.coverProxyUrl(this.currentTrack.image || '') || null
             } : null,
             lyricTimeMs: this.getCurrentProgress() + (this.lyricsTimeOffset || 0),
             playbackMs: this.getCurrentProgress(),
@@ -5925,7 +5944,10 @@ class SpotifyLyricsPlayer {
         this._foliumModActive = false;
         this._stageEl?.classList.remove('folium-mod-active');
         const modStage = document.getElementById('folium-mod-stage');
-        if (modStage) modStage.hidden = true;
+        if (modStage) {
+            modStage.hidden = true;
+            modStage.style.visibility = '';
+        }
         if (kind === 'not-vendored' || kind === 'load-failed' ||
             kind === 'invalid-manifest' || kind === 'invalid-entry' || kind === 'no-mod') {
             // 模組檔尚未就緒：本次工作階段不再重試，退回既有原生舞台
@@ -5959,7 +5981,10 @@ class SpotifyLyricsPlayer {
             this._foliumPendingStyleId = '';
             this._foliumMountedStyleId = '';
             this._stageEl?.classList.remove('folium-mod-active');
-            if (modStage) modStage.hidden = true;
+            if (modStage) {
+                modStage.hidden = true;
+                modStage.style.visibility = '';
+            }
             return false;
         }
         const host = this._ensureFoliumHost();
@@ -5970,7 +5995,10 @@ class SpotifyLyricsPlayer {
         this._foliumMountedStyleId = '';
         this._foliumPendingStyleId = mod.styleId;
         this._stageEl?.classList.remove('folium-mod-active');
-        modStage.hidden = true;
+        // Keep layout dimensions available while loading so mobile/WebGL mods
+        // do not mount against a zero-sized display:none container.
+        modStage.hidden = false;
+        modStage.style.visibility = 'hidden';
         host.mountStyle({
             styleId: mod.styleId,
             container: modStage,
@@ -5984,9 +6012,14 @@ class SpotifyLyricsPlayer {
             this._foliumMountedStyleId = mod.styleId;
             this._foliumModActive = true;
             modStage.hidden = false;
+            modStage.style.visibility = '';
             this._stageEl?.classList.add('folium-mod-active');
         }).catch(() => {
-            if (this._foliumPendingStyleId === mod.styleId) this._foliumPendingStyleId = '';
+            if (this._foliumPendingStyleId === mod.styleId) {
+                this._foliumPendingStyleId = '';
+                modStage.hidden = true;
+                modStage.style.visibility = '';
+            }
         });
         return false;
     }
@@ -5997,7 +6030,7 @@ class SpotifyLyricsPlayer {
         if (!this._stageEl || !window.LyricStyles) return;
         const layers = this._stageEl.querySelectorAll('.lyric-stage-cover-layer');
         if (!layers.length) return;
-        let src = (this.currentTrack && this.currentTrack.image) || '';
+        let src = window.coverProxyUrl((this.currentTrack && this.currentTrack.image) || '');
         if (!src) {
             const img = document.getElementById('album-image');
             src = img ? (img.currentSrc || img.src || '') : '';
@@ -6220,6 +6253,46 @@ class SpotifyLyricsPlayer {
         if (opening) this._syncLyricStylePanel();
     }
 
+    _initStageFabAutoHide() {
+        const group = document.getElementById('stage-fab-group');
+        if (!group || this._stageFabAutoHideInitialized) return;
+        this._stageFabAutoHideInitialized = true;
+        const show = () => {
+            if (!this._isFullscreenStageActive()) return;
+            clearTimeout(this._stageFabHideTimeout);
+            group.classList.add('show');
+        };
+        const scheduleHide = () => {
+            clearTimeout(this._stageFabHideTimeout);
+            this._stageFabHideTimeout = setTimeout(() => {
+                if (!group.matches(':hover') && !group.querySelector(':focus')) {
+                    group.classList.remove('show');
+                }
+            }, 2000);
+        };
+        this._showStageFabGroup = show;
+        this._scheduleStageFabHide = scheduleHide;
+        document.addEventListener('pointermove', (event) => {
+            if (this.isMobile || !this._isFullscreenStageActive()) return;
+            if (window.innerWidth - event.clientX <= 50 &&
+                window.innerHeight - event.clientY <= 220) {
+                show();
+                scheduleHide();
+            }
+        }, { passive: true });
+        document.addEventListener('pointerdown', () => {
+            if (this.isMobile && this._isFullscreenStageActive()) {
+                show();
+                scheduleHide();
+            }
+        }, { passive: true });
+        group.addEventListener('pointerenter', show);
+        group.addEventListener('pointerleave', scheduleHide);
+        group.addEventListener('focusin', show);
+        group.addEventListener('focusout', scheduleHide);
+        group.addEventListener('click', scheduleHide);
+    }
+
     _initLyricStyles() {
         if (this._lyricStyleInitialized || !window.LyricStyles) return;
         this._stageContainer = document.querySelector('.lyrics-container');
@@ -6233,6 +6306,7 @@ class SpotifyLyricsPlayer {
         this._lyricStyleSettings = window.LyricStyles.loadSettings(window.localStorage);
         this._stageFx.canvas = this._stageEl.querySelector('.lyric-stage-canvas');
         this._stageFx.ctx = this._stageFx.canvas ? this._stageFx.canvas.getContext('2d') : null;
+        this._initStageFabAutoHide();
         // 舞台粒子：頁面隱藏立即停 rAF 並清畫布（回到可見後由舞台
         // 自驅時鐘的 _updateLyricStage 重新啟動常駐型粒子）；
         // 舞台尺寸變化只重設畫布不重播粒子
@@ -6489,6 +6563,14 @@ class SpotifyLyricsPlayer {
         const embeddedList = presentation === 'embedded-list';
         const previousPresentation = this._lyricPresentation;
         this._lyricPresentation = presentation;
+        const stageFabGroup = document.getElementById('stage-fab-group');
+        if (fullscreenActive && previousPresentation !== 'fullscreen-stage') {
+            this._showStageFabGroup?.();
+            this._scheduleStageFabHide?.();
+        } else if (!fullscreenActive && stageFabGroup) {
+            clearTimeout(this._stageFabHideTimeout);
+            stageFabGroup.classList.remove('show');
+        }
 
         // lyric-stage-active = 舞台盒取代列表（只在全螢幕）；
         // lyric-embedded-list = 全列表＋樣式換裝（CSS 見 styles.css 檔尾）
@@ -6562,15 +6644,32 @@ class SpotifyLyricsPlayer {
                 this._renderStagePlaceholder('等待播放音樂...');
             }
         } else if (this.lyrics && this.lyrics.length > 0) {
+            const restoreAfterFullscreen = previousPresentation === 'fullscreen-stage';
             if (previousPresentation === 'fullscreen-stage' || previousPresentation === undefined) {
                 this._highlightedIndex = -999;
                 this._appliedStyleRange = null;
             }
-            this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+            if (restoreAfterFullscreen) this._deferLyricScroll = true;
+            try {
+                this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
+            } finally {
+                if (restoreAfterFullscreen) this._deferLyricScroll = false;
+            }
+            if (restoreAfterFullscreen) this._restoreLyricsScrollAfterFullscreenExit();
         }
     }
 
-    // 舞台自驅時鐘：舞台樣式啟用期間以 120ms 間隔自行餵入播放進度，
+    _restoreLyricsScrollAfterFullscreenExit() {
+        requestAnimationFrame(() => {
+            if (!this.lyricsContent || this._isFullscreenStageActive() || this.currentLyricIndex < 0) return;
+            const params = { ...this._getLyricAnimParams(), stiffness: 48, dampingRatio: 1 };
+            params.damping = 2 * params.dampingRatio * Math.sqrt(params.stiffness);
+            this._cancelSpringScroll();
+            this._springScrollToLine(this.currentLyricIndex, params);
+        });
+    }
+
+    // 舞台自驅時鐘：舞台樣式啟用期間以 33ms 間隔自行餵入播放進度，
     // 不依賴 updateProgress 的 rAF 迴圈。rAF 迴圈只在 isPlaying 時續跑、
     // 且任一幀例外就會停擺；若只等它餵入，畫面就會凍結在切換當下。
     // 全螢幕餵舞台盒（索引由時間推導）；嵌入模式餵全列表高亮
@@ -6598,7 +6697,7 @@ class SpotifyLyricsPlayer {
             } catch (error) {
                 console.warn('[LyricStage] 舞台更新失敗（已隔離，不影響播放時鐘）:', error);
             }
-        }, 120);
+        }, 33);
     }
 
     _stopStageClock() {
@@ -7098,7 +7197,7 @@ class SpotifyLyricsPlayer {
                     : (now >= word.time ? 1 : 0);
                 const state = word.duration > 0 && now >= word.time + word.duration ? 'passed'
                     : now >= word.time ? 'active' : 'waiting';
-                const bucket = Math.round(window.LyricStyles.quantizeProgress(progress, 20) * 20);
+                const bucket = Math.round(window.LyricStyles.quantizeProgress(progress, 100) * 100);
                 if (state === 'active') { activeWordIndex = wordIndex; activeWordEl = word.el; }
                 if (word.state === state && word.bucket === bucket) return;
                 const becameActive = state === 'active' && word.state !== 'active';
@@ -7106,7 +7205,7 @@ class SpotifyLyricsPlayer {
                 word.bucket = bucket;
                 word.el.classList.remove('waiting', 'active', 'passed');
                 word.el.classList.add(state);
-                word.el.style.setProperty('--word-fill', `${bucket * 5}%`);
+                word.el.style.setProperty('--word-fill', `${bucket}%`);
                 // 花火/粒子歌詞/IronTime/電蝕刻痕/重工電鋸火花：目前字切換時在該字位置小綻放
                 if (becameActive && this._lyricStyleSettings.styleId === 'fireworks') {
                     this._burstStageFireworks(word.el, 0.55);
@@ -8114,6 +8213,7 @@ class SpotifyLyricsPlayer {
     }
 
     _springScrollToLine(index, params) {
+        if (this._deferLyricScroll) return;
         const cache = this._lyricLineCache;
         const line = cache && cache[index];
         if (!line || !this.lyricsContent) return;
@@ -9093,7 +9193,7 @@ fallbackCopyTextToClipboard(text) {
 displayUserPlaylists(playlists) {
     const html = playlists.map(playlist => `
             <div class="playlist-item ${playlist.isInPlaylist ? 'current' : ''}" data-playlist-id="${playlist.id}">
-                <img src="${playlist.image || 'https://via.placeholder.com/50'}" class="playlist-item-img">
+                <img src="${window.coverProxyUrl(playlist.image || 'https://via.placeholder.com/50')}" class="playlist-item-img">
                 <div class="playlist-item-info">
                     <div class="playlist-item-title">${this.escapeHtml(playlist.name)}</div>
                     <div class="playlist-item-tracks">${playlist.tracks} 首歌曲</div>
@@ -9623,8 +9723,8 @@ updateMediaSessionMetadata() {
 
     const track = this.currentTrack;
     const artwork = track.image ? [
-        { src: track.image, sizes: '512x512', type: 'image/jpeg' },
-        { src: track.image, sizes: '256x256', type: 'image/jpeg' }
+        { src: window.coverProxyUrl(track.image), sizes: '512x512', type: 'image/jpeg' },
+        { src: window.coverProxyUrl(track.image), sizes: '256x256', type: 'image/jpeg' }
     ] : [];
 
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -10682,7 +10782,7 @@ updateDynamicBackground(colors) {
             document.body.appendChild(bgContainer);
         }
 
-        bgContainer.style.backgroundImage = `url(${this.currentTrack.image})`;
+        bgContainer.style.backgroundImage = `url(${window.coverProxyUrl(this.currentTrack.image)})`;
         // 確保背景容器在設置背景後保持可見
         bgContainer.style.display = 'block';
         bgContainer.style.visibility = 'visible';
@@ -11194,7 +11294,7 @@ displayPlaylist(tracks) {
         return `
         <div class="playlist-item ${track.id === this.currentTrack?.id ? 'current' : ''}" data-track-id="${track.id}" data-index="${index}">
             ${imageUrl ?
-                `<img src="${imageUrl}" alt="${track.name}" 
+                `<img src="${window.coverProxyUrl(imageUrl)}" alt="${track.name}"
                       style="width: 48px; height: 48px; object-fit: cover; border-radius: 4px; margin-right: 12px;"
                       onerror="this.style.display='none'; this.nextElementSibling.style.marginLeft='0';">`
                 :

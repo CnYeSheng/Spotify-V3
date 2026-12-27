@@ -1217,6 +1217,13 @@
         seed: m.seed,
         isPreview: false,
         lyricTime: { get: function () { return m.lyricTimeSec; } },
+        // 相容 Folium 1.3 sample clients：舊版時鐘名稱與變更訂閱入口。
+        currentTime: {
+          get: function () { return m.lyricTimeSec; },
+          on: function (event, fn) {
+            return event === 'change' ? addListener('lyricTime', fn) : function () {};
+          }
+        },
         playbackTime: { get: function () { return m.playbackSec; } },
         getDuration: function () { return m.durationSec; },
         getLineIndex: function () { return m.lineIndex; },
@@ -1246,6 +1253,7 @@
           getSpectrum: function () { return null; }
         },
         onChange: function (fn) { return addListener('change', fn); },
+        subscribe: function (fn) { return addListener('change', fn); },
         onFrame: function (fn) { return addListener('frame', fn); },
         onLyricTime: function (fn) { return addListener('lyricTime', fn); },
         onPlaybackTime: function (fn) { return addListener('lyricTime', fn); },

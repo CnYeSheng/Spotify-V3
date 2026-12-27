@@ -6367,13 +6367,18 @@ html[data-lyric-animation] .lyrics-content[data-lyric-fx="on"] .lyrics-line {
     opacity: 0.9;
 }
 .lyric-stage-translation[hidden] { display: none; }
+@property --word-fill {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+}
 /* 詞間間距預留：英文詞間空白由文字節點提供，這裡再留 0.045em
    邊距，讓目前字放大（上限約 1.08）不壓到鄰字；長詞不溢出。 */
 .lyric-stage .stage-word {
     margin-inline: 0.045em;
     max-width: 100%;
     overflow-wrap: anywhere;
-    transition: color 180ms ease, opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+    transition: --word-fill 55ms linear, color 120ms ease, opacity 120ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 120ms ease;
 }
 .lyric-stage .stage-word.waiting { color: var(--stage-dim); opacity: 0.55; }
 .lyric-stage .stage-word.active { color: var(--stage-ink); opacity: 1; }
@@ -16746,3 +16751,61 @@ html[data-lyric-style="room"] .lyrics-container.lyric-embedded-list #lyrics-cont
 .lyric-style-preview.preview-kotonoha { background: linear-gradient(120deg,#1a2a3a,#7ec8ff); }
 .lyric-style-preview.preview-molten-iron-fireworks { background: radial-gradient(circle at 50% 40%,#ffd76e,#ff9d2e 45%,#160a02); }
 .lyric-style-preview.preview-room { background: linear-gradient(180deg,#14524a,#5eead4); }
+
+/* 手機全螢幕控制列保持單列可滑動，避免多列按鈕壓住歌詞。 */
+@media (max-width: 767px) {
+    html[data-lyric-fullscreen="on"] .stage-fab-group {
+        left: calc(12px + env(safe-area-inset-left));
+        right: calc(12px + env(safe-area-inset-right));
+        bottom: calc(126px + env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: center;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 2px 2px 6px;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+    html[data-lyric-fullscreen="on"] .stage-fab-group::-webkit-scrollbar { display: none; }
+    html[data-lyric-fullscreen="on"] .stage-fab { flex: 0 0 44px; }
+    html[data-lyric-fullscreen="on"] .stage-fab-pill { flex: 0 0 auto; }
+
+    .lyric-style-panel,
+    .background-mode-panel,
+    .theme-system-panel {
+        top: auto;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        transform: none;
+        max-height: min(84dvh, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    html[data-lyric-fullscreen="on"] .lyric-style-panel,
+    html[data-lyric-fullscreen="on"] .background-mode-panel,
+    html[data-lyric-fullscreen="on"] .theme-system-panel {
+        top: auto;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        max-height: min(84dvh, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    }
+}
+
+/* 全螢幕控制列靠近右下角時喚出，操作後短暫顯示再收合。 */
+html[data-lyric-fullscreen="on"] .stage-fab-group {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+html[data-lyric-fullscreen="on"] .stage-fab-group.show,
+html[data-lyric-fullscreen="on"] .stage-fab-group:hover,
+html[data-lyric-fullscreen="on"] .stage-fab-group:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}

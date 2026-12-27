@@ -4314,6 +4314,77 @@ app.get('/api/test-lyrics', (req, res) => {
 });
 
 // Extract colors from image
+const COVER_IMAGE_HOSTS = new Set([
+    'i.scdn.co',
+    'mosaic.scdn.co',
+    'image-cdn-ak.spotifycdn.com',
+    'image-cdn-fa.spotifycdn.com',
+    'm.media-amazon.com',
+    'resources.tidal.com',
+    'e-cdns-images.dzcdn.net',
+    'i1.sndcdn.com'
+]);
+
+function isAllowedCoverImageHost(hostname) {
+    const host = hostname.toLowerCase();
+    return COVER_IMAGE_HOSTS.has(host) || /^is[1-5]-ssl\.mzstatic\.com$/.test(host);
+}
+
+app.get('/api/img', async (req, res) => {
+    let imageUrl;
+    try {
+        imageUrl = new URL(String(req.query.url || ''));
+    } catch {
+        return res.status(400).json({ error: 'A valid image URL is required' });
+    }
+    if (imageUrl.protocol !== 'https:' || imageUrl.username || imageUrl.password ||
+        !isAllowedCoverImageHost(imageUrl.hostname)) {
+        return res.status(403).json({ error: 'Image host is not allowed' });
+    }
+
+    try {
+        const upstream = await axios.get(imageUrl.toString(), {
+            responseType: 'stream',
+            timeout: 10000,
+            maxRedirects: 0,
+            maxContentLength: 10 * 1024 * 1024,
+            headers: { Accept: 'image/avif,image/webp,image/jpeg,image/png,image/gif' }
+        });
+        const contentType = String(upstream.headers['content-type'] || '')
+            .split(';', 1)[0].trim().toLowerCase();
+        if (!['image/avif', 'image/webp', 'image/jpeg', 'image/png', 'image/gif'].includes(contentType)) {
+            upstream.data.destroy();
+            return res.status(415).json({ error: 'Upstream response is not a supported image' });
+        }
+        const contentLength = Number(upstream.headers['content-length']);
+        if (Number.isFinite(contentLength) && contentLength > 10 * 1024 * 1024) {
+            upstream.data.destroy();
+            return res.status(413).json({ error: 'Image is too large' });
+        }
+        res.setHeader('Content-Type', contentType);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+        if (Number.isFinite(contentLength) && contentLength > 0) {
+            res.setHeader('Content-Length', String(contentLength));
+        }
+        let receivedBytes = 0;
+        upstream.data.on('data', (chunk) => {
+            receivedBytes += chunk.length;
+            if (receivedBytes > 10 * 1024 * 1024) {
+                upstream.data.destroy(new Error('Cover image exceeds size limit'));
+            }
+        });
+        upstream.data.on('error', () => {
+            if (!res.headersSent) res.status(502).end();
+            else res.destroy();
+        });
+        upstream.data.pipe(res);
+    } catch (error) {
+        const status = error.response?.status === 404 ? 404 : 502;
+        res.status(status).json({ error: 'Unable to load cover image' });
+    }
+});
+
 app.post('/api/extract-colors', async (req, res) => {
     const { imageUrl } = req.body;
     

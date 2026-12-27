@@ -386,6 +386,7 @@ export class ExpressionRuntime {
 
         const helpers = {
             // 数学
+            pi: Math.PI,
             abs: Math.abs,
             floor: Math.floor,
             ceil: Math.ceil,

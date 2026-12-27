@@ -108,6 +108,7 @@ vendor 步驟待使用者了解風險後明確同意再進行（見「待辦」�
 | `ctx.staticMode/staticLineIndex/isPreview` | false/null/false（無預覽/靜態模式） |
 | `ctx.lyricTime.get()` 秒 | (getCurrentProgress()+lyricsTimeOffset)/1000，含使用者偏移 |
 | `ctx.onLyricTime(cb)` | 宿主 rAF/更新時時間變化即呼叫 |
+| 舊版 `ctx.currentTime.get/on('change')` | 對應 `lyricTime`，供 Folium 1.3 sample client 相容 |
 | `ctx.getLineIndex()` | 宿主二分搜尋，間隙 -1（renderEndTime 後） |
 | `ctx.isPaused()` | !currentTrack.isPlaying 或頁面隱藏 |
 | `ctx.getDuration()` 秒 | currentTrack.duration/1000 |
@@ -120,6 +121,7 @@ vendor 步驟待使用者了解風險後明確同意再進行（見「待辦」�
 | `ctx.getLayout()`（實驗） | null（未選用 player.layout） |
 | `ctx.audio.getPower/getBands/getSpectrum` | 合成：逐字/逐行 onset 脈衝衰減＋播放律動；getSpectrum null（Spotify SDK 無 PCM） |
 | `ctx.onChange/onFrame/onResize/every/onDispose` | 宿主實作，掛載結束自動停；onResize 用 ResizeObserver（無則 update 輪詢） |
+| 舊版 `ctx.subscribe(cb)` | 對應 `ctx.onChange(cb)`，相容 Folium sample client |
 | `folium.registries.visualizers` | 完整實作（取第一個註冊的 visualizer 掛載） |
 | 其他 registries | 接受 register 回 handle，不渲染（backgrounds/stageLayers/commands/homeTabs 等） |
 | `folium.events.on` | songChanged/stateChanged/lyrics.loaded/theme.changed/visualizer.modeChanged 會發；其餘接受訂閱不發 |

@@ -73,10 +73,10 @@
   var GROUPS = ['列表系', '舞台大字系', '粒子光效系', '紙感拼貼系', '3D透視系', '場景系'];
   var INTENSITIES = ['calm', 'normal', 'chaotic'];
   var STORAGE_KEY = 'lyric-style-settings-v1';
-  var DEFAULT_STYLE_ID = 'backdrop';
+  var DEFAULT_STYLE_ID = 'classic';
   var DEFAULT_INTENSITY = 'normal';
   var DEFAULT_FULLSCREEN_STAGE = true;
-  // 預設樣式必須有可載入的 Folium 模組本體。
+  // 預設保留本專案原始列表；進入舞台時另用最近使用的模組樣式。
   var DEFAULT_STAGE_STYLE_ID = 'backdrop';
 
   // 本專案既有樣式（不在 Folia 44 種盤點內）
@@ -277,7 +277,7 @@
   var MODULE_STYLE_IDS = foliumHost && Array.isArray(foliumHost.MOD_CATALOG)
     ? foliumHost.MOD_CATALOG.map(function (entry) { return entry.styleId; }) : [];
   STYLES = STYLES.filter(function (style) { return MODULE_STYLE_IDS.indexOf(style.id) !== -1; });
-  var ALL_STYLES = STYLES.slice();
+  var ALL_STYLES = [CLASSIC_STYLE].concat(STYLES);
 
   function getStyle(id) {
     for (var i = 0; i < ALL_STYLES.length; i++) {
@@ -813,7 +813,7 @@
 
   /** 是否為已接通模組本體的舞台樣式。 */
   function isStageStyleId(id) {
-    return isImplemented(id);
+    return id !== 'classic' && isImplemented(id);
   }
 
   /**
