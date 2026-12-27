@@ -39,5 +39,5 @@ test('第二批移植層：全螢幕/光敏/降載，sw v43', () => {
   assert.ok(layer.includes('prefers-reduced-motion'));
   assert.ok(layer.includes('max-width: 640px'));
   assert.ok(layer.includes('--line-progress'));
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v46';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v47';"));
 });

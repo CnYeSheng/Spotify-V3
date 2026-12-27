@@ -6,9 +6,10 @@
  * 經使用者核准移植（2026-12-27）；GPL-3.0 第 13 條併入本專案
  * AGPL-3.0。幾何/配色公式在 visual-presets.js（各段註明 Mineradio
  * 來源檔案）；本檔負責 DOM/Canvas 渲染與面板，圖示為原創幾何圖形，
- * 不收 Mineradio logo/名稱/介面資產，預設名稱為中性名稱。
- * 音域回響兩版（Ajin/CmzYa）與安魂骷髏模型（YUI7W）為第三方作品，
- * 只做原創近似（見 visual-presets.js 檔頭）。
+ * 不收 Mineradio logo/品牌/介面資產；預設名稱/描述/色盤/參數
+ * 照原碼還原（2026-12-27 使用者要求，儲存 id 不變）。
+ * 音域回响兩版（Ajin/CmzYa）與安魂骷髏模型（YUI7W）為第三方
+ * 作品，名稱標示作者、只做原創近似（見 visual-presets.js 檔頭）。
  *
  * 疊加關係：#visual-preset-layer 固定整頁、插在背景模式層
  * （#folia-background-layer）之後（同 z-index 後者覆蓋）→ 疊在
@@ -52,6 +53,14 @@
       Math.round(a[1] + (b[1] - a[1]) * t),
       Math.round(a[2] + (b[2] - a[2]) * t)
     ];
+  }
+  // shader 多段色盤內插（palette hex 陣列，t 0..1 均分區段）
+  function paletteColor(stops, t) {
+    if (!stops || !stops.length) return [160, 180, 200];
+    if (stops.length === 1) return stops[0];
+    var pos = VP.clamp01(t) * (stops.length - 1);
+    var i = Math.min(stops.length - 2, Math.floor(pos));
+    return mixChannels(stops[i], stops[i + 1], pos - i);
   }
 
   function create(options) {
@@ -188,8 +197,8 @@
 
       var w = state.width, h = state.height;
       ctx.clearRect(0, 0, w, h);
-      var accent = hexChannels(preset.accent);
-      var accent2 = hexChannels(preset.accent2);
+      var stops = (preset.palette || [preset.accent, preset.accent2])
+        .map(hexChannels);
       var themeAccent = context.theme && context.theme.accentColor
         ? hexChannels(context.theme.accentColor) : null;
       var baseSize = Math.max(1.1, Math.min(w, h) / 340) * settings.point;
@@ -201,10 +210,11 @@
         if (pt.alpha <= 0.01) continue;
         var x = pt.x * w, y = pt.y * h;
         if (x < -8 || x > w + 8 || y < -8 || y > h + 8) continue;
-        var color = mixChannels(accent, accent2, VP.clamp01(pt.colorMix));
-        if (preset.coverMix > 0) {
+        var color = paletteColor(stops, pt.colorMix);
+        var coverMix = pt.coverMix == null ? preset.coverMix : pt.coverMix;
+        if (coverMix > 0) {
           var cover = coverColorAt(pt.coverUv);
-          if (cover) color = mixChannels(color, cover, preset.coverMix);
+          if (cover) color = mixChannels(color, cover, coverMix);
           else if (themeAccent) color = mixChannels(color, themeAccent, 0.25);
         }
         var alpha = VP.clamp01(pt.alpha) * settings.opacity;

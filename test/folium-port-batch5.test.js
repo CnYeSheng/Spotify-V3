@@ -1,6 +1,6 @@
 'use strict';
 /** Folium 移植第五批＋收尾（2026-12-27）：IronTime/已發送/甜甜/
- * 阿虞移植層標頭參數；巨幕/跳一跳/空白維持原創；sw v46。 */
+ * 阿虞移植層標頭參數；巨幕/跳一跳/空白維持原創；sw v47。 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -39,9 +39,9 @@ test('收尾：巨幕/跳一跳/空白維持原創，盤點表載明跳過理由
   assert.ok(audit.includes('72aba91'), 'cnb HEAD 證據');
   assert.ok(audit.includes('已移植 28 種'), '收尾數字');
 });
-test('第五批移植層：全螢幕/光敏/降載，sw v46', () => {
+test('第五批移植層：全螢幕/光敏/降載，sw v47', () => {
   assert.ok(layer.includes('data-lyric-fullscreen="on"'));
   assert.ok(layer.includes('prefers-reduced-motion'));
   assert.ok(layer.includes('max-width: 640px'));
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v46';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v47';"));
 });

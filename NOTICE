@@ -162,15 +162,23 @@ Mineradio (XxHuberrr/Mineradio)
 
   Reserved rights: the Mineradio name, MR Logo, interface visual
   design and original visual expression remain the author's
-  (Mineradio README/NOTICE). No logo, name, interface or visual-
-  identity assets are included; distinctive preset names were
-  replaced with neutral names (mapping in docs/mineradio-port.md)
-  and panel icons are original geometric drawings.
+  (Mineradio README/NOTICE). No logo, brand name, interface or
+  visual-identity assets are included and panel icons are original
+  geometric drawings. At the project owner's request (2026-12-27)
+  the 13 preset display names/descriptions, shader color palettes
+  and tuning parameters were restored to the original presetMeta /
+  fxDefaults / shader values (original simplified-Chinese spelling
+  plus English subtitles, e.g. the ECLIPSE HALO preset; mapping
+  from the former neutral names in docs/mineradio-port.md).
+  Storage ids are unchanged. Original particle count (183x183 =
+  33489 at coverResolution 1.55) is recorded but not adopted;
+  this project's performance caps remain.
   Third-party presets are NOT covered by Mineradio's license and
   are NOT copied: the two Sonic-Topography/Wallpaper-Engine
   presets by Ajin and CmzYa, and the skull model credited to
-  YUI7W (assets/skull-*.bin), are re-created as original
-  approximations only. Mineradio's account-backed sources (Qishui,
+  YUI7W (assets/skull-*.bin), keep their original names with
+  author attribution but are re-created as original
+  approximations only (no third-party code, parameters or assets). Mineradio's account-backed sources (Qishui,
   Spotify lyrics), Electron desktop shell, Three.js/GSAP and other
   dependencies and assets are NOT included.
 
