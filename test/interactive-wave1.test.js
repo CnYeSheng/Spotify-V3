@@ -19,7 +19,7 @@ const cssRaw = fs.readFileSync(path.join(publicDir, 'styles.css'), 'utf8');
 const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
 const wave1Css = cssRaw.slice(Math.max(0, cssRaw.indexOf('/* 互動推廣第一波減少動態')) || cssRaw.indexOf('移植層共用補齊'));
 // 第一波主節（不含減少動態/手機節）供「無新 keyframes」審計
-const wave1Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊')); // 原創波次節已刪，改審計共用補齊層
+const wave1Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'), cssRaw.indexOf('LIZI 空檔補移植層')); // 原創波次節已刪，改審計共用補齊層
 
 const WAVE1 = ['backdrop', 'mindscape', 'cloud-steps', 'metaphor',
   'tuning', 'sonnet', 'condensed-color', 'light-painting', 'townscape',

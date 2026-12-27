@@ -37,5 +37,5 @@ test('第三批移植層：全螢幕/光敏/降載，sw v44', () => {
   assert.ok(layer.includes('data-lyric-fullscreen="on"'));
   assert.ok(layer.includes('prefers-reduced-motion'));
   assert.ok(layer.includes('max-width: 640px'));
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v54';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v55';"));
 });

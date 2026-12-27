@@ -641,3 +641,51 @@ Port cleanup (2026-12-27)
   camera moves, drag/zoom and optional left song info are
   Folia host features approximated in CSS (see port layer
   comment). No third-party code was added by this cleanup.
+
+LIZI empty-stage backfill batch 1 of 4 (2026-12-27)
+  Source check: the folium-compound index
+  (https://github.com/chthollyphile/folium-compound,
+  community.json) records newer furry-maimai-fork/lizi-mods
+  commits containing module bodies for all 32 previously
+  empty-stage LIZI styles (mostly commit 80d2dd5; 680/701 at
+  5f3db87), while the local lizi-mods main still sits at
+  6d6768c (highest module lizi-631). The module copies under
+  mods/community/ in the index repository were read as text
+  only; no third-party code was executed. Each module carries
+  an AGPL-3.0 LICENSE (full text), an SPDX AGPL-3.0-or-later
+  client.mjs header, Copyright (C) 2026 furry-maimai-fork;
+  its README source table credits the LIZI form to woshi32s
+  (author-authorized public use with attribution) and the
+  module as a whole under AGPL-3.0. Upstream stage files
+  remain 0 bytes at woshi32s/liziair 66f66c0; stage.mjs
+  embeds the original stage HTML.
+  - spring-verse: LIZI 663 弹簧诗行, lizi-663-spring-verse
+    (663-spring-verse.html).
+  - sent-ios26: LIZI 669 已发送 · iOS 26,
+    lizi-669-sent-ios26 (669-imessage-glass.html); the
+    photographed rain-glass wallpaper and GLSL liquid-glass
+    refraction are NOT included.
+  - last-metro: LIZI 618 末班地铁, lizi-618-last-metro
+    (618-midnight-subway-window-blur.html).
+  - hanabi-lizi: LIZI 620 烟花, lizi-620-fireworks
+    (620-ferris-wheel-fireworks-night.html); spark flicker
+    is capped for photosensitivity, not reproduced as
+    flashing.
+  - mirror-tide: LIZI 660 镜潮, lizi-660-mirror-tide
+    (660-mirage.html).
+  - abyss-specimen: LIZI 664 深渊标本,
+    lizi-664-deep-specimen (664-deep-specimen.html); the
+    credited specimen imagery (assets/664-credits.json) is
+    NOT included.
+  - color-newspaper: LIZI 665 彩色刊报,
+    lizi-665-color-gazette (665-color-gazette.html).
+  - perler-workshop: LIZI 666 拼豆工坊,
+    lizi-666-perler-beads (666-perler-beads.html).
+  The embedded Three.js library in the 618/620/660/664/665/
+  666 stage files is NOT included; rendering logic, layout,
+  palettes, animation and defaults are reproduced with
+  native CSS equivalents, 3D differences noted per style.
+  Previous original stage blocks, previews and dedicated
+  keyframes for these 8 styles were deleted, not overlaid
+  (142 rules / 200 selectors / 18 keyframes); embedded-list,
+  music-card and interactive progress mechanisms are kept.

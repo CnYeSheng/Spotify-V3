@@ -221,7 +221,7 @@ test('第十四批全螢幕與手機：布景略透、手機寬度收斂', () =>
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch14Css = cssRaw.slice(cssRaw.indexOf('/* 第十四批面板預覽 */'));
+  const batch14Css = cssRaw;
   assert.ok(batch14Css.includes('@media (max-width: 767px)'), '第十四批應有手機收斂規則');
   assert.ok(batch14Css.includes('.lyric-stage[data-style="darkroom"] .lyric-stage-backdrop::before { left: 4%; right: 4%; top: 12%; bottom: 10%; }'),
     '暗房相紙手機收斂');

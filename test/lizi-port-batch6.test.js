@@ -53,5 +53,5 @@ test('LIZI 第 6 批：NOTICE/docs 載明來源/授權矛盾/跳過，sw v54', (
   assert.equal((audit.match(/第 6 批跳過維持原創不編造/g) || []).length, 8, '盤點表第 6 批 8 列');
   assert.ok(audit.includes('原版已移植 32 種'), '摘要數字');
   assert.ok(audit.includes('LIZI 剩 32 種含 16 種空檔'), '剩餘數字');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v54';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v55';"));
 });

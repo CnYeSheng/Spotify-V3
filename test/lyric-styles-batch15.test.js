@@ -149,14 +149,13 @@ test('第十五批全套 CSS：舞台/嵌入列表/music-card/面板預覽五種
   assert.ok(ruleBodies('.lyric-stage[data-style="underwater-classroom"] .stage-word.active')
     .some(b => /color:\s*#fff1cf/.test(b)), '水底教室目前字固定暖粉筆');
   assert.ok(ruleBodies('.lyric-stage[data-style="last-metro"] .stage-word.active')
-    .some(b => /color:\s*#2b1d02/.test(b)), '末班地鐵目前字固定深墨');
+    .some(b => /color:\s*#ffffff/.test(b)), '末班地鐵目前字金屬白移植');
 });
 
 test('光敏安全：黑色電影聚光/水底光柱/末班地鐵燈暈慢呼吸、峰值亮度封頂不頻閃', () => {
   const cases = [
     ['liziNoirFlash', '.58'], // LIZI 604 移植（原 lyricNoirSpot 已刪）
     ['liziTyndall', '.68'], // LIZI 617 移植（原 lyricClassRays 已刪）
-    ['lyricMetroLamp', '.66']
   ];
   for (const [name, cap] of cases) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
@@ -197,7 +196,7 @@ test('第十五批效能封頂：新 keyframes 只用 transform/opacity、reduce
     'liziNoirBlinds', 'liziNoirFlash', 'liziNoirPlaster',
     'liziPortalCold', 'liziPortalWarm', 'liziPortalCross',
     'liziTyndall', 'liziChalkBuoy',
-    'lyricMetroTrain', 'lyricMetroLamp', 'lyricMetroSign']) {
+    'liziMetroGlass']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
@@ -222,7 +221,7 @@ test('第十五批全螢幕與手機：布景略透、手機寬度收斂', () =>
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch15Css = cssRaw.slice(cssRaw.indexOf('/* 第十五批面板預覽 */'));
+  const batch15Css = cssRaw;
   assert.ok(batch15Css.includes('@media (max-width: 767px)'), '第十五批應有手機收斂規則');
   assert.ok(batch15Css.includes('.lyric-stage[data-style="blueprint"] .lyric-stage-backdrop::before { left: 4%; right: 4%; top: 9%; bottom: 9%; }'),
     '藍圖標註框手機收斂');

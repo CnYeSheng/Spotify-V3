@@ -155,12 +155,12 @@ test('第十七批每種都有歌詞×場景互動：進度/目前字驅動場�
   assert.ok(ruleBodies('.lyric-stage[data-style="color-newspaper"] .lyric-stage-backdrop::before')
     .some(b => b.includes('translateX(calc(var(--line-progress, 0) * -14%))')), '彩色刊報色帶隨進度橫移');
   assert.ok(ruleBodies('.lyric-stage[data-style="color-newspaper"] .stage-word.active')
-    .some(b => b.includes('hue-rotate(calc(var(--wi, 0) * 47deg))')), '彩色刊報目前字色相隨字序');
+    .some(b => b.includes('#E6392F')), '彩色刊報目前字紅標記移植');
   // 拼豆工坊：豆盤隨進度填滿、目前豆色相隨字序
   assert.ok(ruleBodies('.lyric-stage[data-style="perler-workshop"] .lyric-stage-backdrop::before')
     .some(b => b.includes('scaleX(var(--line-progress, 0))')), '拼豆豆盤隨進度填滿');
   assert.ok(ruleBodies('.lyric-stage[data-style="perler-workshop"] .stage-word.active')
-    .some(b => b.includes('hue-rotate(calc(var(--wi, 0) * 53deg))')), '拼豆目前豆色相隨字序');
+    .some(b => b.includes('#FDE047')), '拼豆目前豆黃光移植');
   // 極性排版：極性邊界隨進度掃過、字詞差值混色反轉
   assert.ok(ruleBodies('.lyric-stage[data-style="polarity-typesetting"] .lyric-stage-backdrop::before')
     .some(b => b.includes('translateX(calc((0.5 - var(--line-progress, 0)) * 100%))')), '極性邊界隨進度掃過');
@@ -218,7 +218,7 @@ test('脈衝光敏安全：單次擴散、峰值封頂、reduced-motion 隱藏�
     '脈衝奇偶交替觸發');
   assert.ok(cssRaw.includes('.lyric-stage.stage-reduced-motion .lyric-stage-pulse { display: none; }'),
     'reduced-motion 脈衝層隱藏');
-  const batch17Css = cssRaw.slice(cssRaw.indexOf('/* 第十七批面板預覽 */'));
+  const batch17Css = cssRaw;
   assert.ok(batch17Css.includes('.lyric-stage-pulse { width: 24vmin; height: 24vmin; margin: -12vmin 0 0 -12vmin; }'),
     '手機脈衝縮小降載');
 });
@@ -273,12 +273,12 @@ test('第十七批全套 CSS：舞台/嵌入列表/music-card/面板預覽五種
   assert.ok(ruleBodies('html[data-lyric-style="perler-workshop"] .music-card')
     .some(b => /color:#3a2b4a/.test(b)), '拼豆工坊 music-card 固定深紫字');
   assert.ok(ruleBodies('.lyric-stage[data-style="abyss-specimen"] .stage-word.active')
-    .some(b => /color:\s*#04302a/.test(b)), '深淵標本目前字標籤深墨');
+    .some(b => /color:\s*#ffffff/.test(b)), '深淵標本目前字取反白移植');
 });
 
 test('第十七批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricWordPulseA', 'lyricWordPulseB', 'lyricAbyssLabel',
-    'lyricNewsColumns', 'lyricNewsHeadline', 'lyricPerlerScatter', 'lyricPerlerBead',
+  for (const name of ['lyricWordPulseA', 'lyricWordPulseB', 'liziSpecimenScan',
+    'liziGazetteMark', 'liziPerlerPop',
     'lyricPolarityTicks', 'lyricPolarityFlip', 'lyricSeasonFall', 'lyricSeasonLeaf']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
@@ -306,7 +306,7 @@ test('第十七批全螢幕與手機：布景略透、手機寬度收斂', () =>
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch17Css = cssRaw.slice(cssRaw.indexOf('/* 第十七批面板預覽 */'));
+  const batch17Css = cssRaw;
   assert.ok(batch17Css.includes('@media (max-width: 767px)'), '第十七批應有手機收斂規則');
   assert.ok(batch17Css.includes('.lyric-stage[data-style="abyss-specimen"] .lyric-stage-backdrop::before { height: 22%; }'),
     '標本罐列手機收斂');

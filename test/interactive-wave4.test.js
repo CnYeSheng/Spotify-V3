@@ -24,7 +24,7 @@ const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
 const wave4Start = cssRaw.indexOf('互動推廣第四波（最後）：暗房顯影');
 const wave4Css = cssRaw.slice(Math.max(0, cssRaw.indexOf('/* 互動推廣第四波減少動態')) || cssRaw.indexOf('移植層共用補齊'));
 // 第四波主節（不含減少動態/手機節）供「無新 keyframes」審計
-const wave4Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊')); // 原創波次節已刪，改審計共用補齊層
+const wave4Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'), cssRaw.indexOf('LIZI 空檔補移植層')); // 原創波次節已刪，改審計共用補齊層
 // 第四波之前的 CSS（含既有 93 種脈衝色）供不重複審計
 const preWave4Css = cssRaw.slice(0, wave4Start);
 

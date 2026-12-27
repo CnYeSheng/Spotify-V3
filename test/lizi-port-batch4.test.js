@@ -41,16 +41,16 @@ test('LIZI 第 4 批：6 種概念標明移植來源且仍 implemented/互動', 
     assert.ok(LyricStyles.isInteractiveStyleId(id), id + ' 互動保留');
   }
 });
-test('LIZI 第 4 批：618/620 空檔無社區本體維持原創', () => {
+test('LIZI 第 4 批：618/620 空檔後經社區本體補移植', () => {
   for (const id of KEPT) {
     const style = LyricStyles.getStyle(id);
     assert.equal(style.status, 'implemented', id);
-    assert.ok(style.concept.includes('維持原創'), id + ' 維持原創註明');
-    assert.ok(!layer.includes('data-style="' + id + '"'), id + ' 不在移植層');
+    assert.ok(style.concept.includes('移植（furry-maimai-fork/lizi-mods'), id + ' 空檔補移植');
+    assert.ok(css.includes('LIZI 空檔補移植層 第 1 批'), id + ' 補移植層');
     assert.ok(LyricStyles.isInteractiveStyleId(id), id + ' 互動保留');
   }
-  assert.ok(css.includes('@keyframes lyricMetroTrain'), '末班地鐵原創保留');
-  assert.ok(css.includes('@keyframes lyricHanabiSpark'), '煙花原創保留');
+  assert.ok(!css.includes('@keyframes lyricMetroTrain'), '末班地鐵原創已刪');
+  assert.ok(!css.includes('@keyframes lyricHanabiSpark'), '煙花原創已刪');
 });
 test('LIZI 第 4 批移植層：標頭來源/授權與原碼參數', () => {
   for (const m of ['furry-maimai-fork/lizi-mods', '6d6768c', 'woshi32s/liziair', '66f66c0',
@@ -100,5 +100,5 @@ test('LIZI 第 4 批移植層：全螢幕/光敏/降載，sw v51', () => {
   assert.ok(layer.includes('opacity: calc(.66 * var(--stage-glow,.75))'), '隧道眩光封頂');
   assert.ok(layer.includes('opacity: calc(.58 * var(--stage-glow,.75))'), '黑色電影 flash 封頂');
   assert.ok(layer.includes('opacity: calc(.68 * var(--stage-glow,.75))'), '水底光柱封頂');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v54';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v55';"));
 });

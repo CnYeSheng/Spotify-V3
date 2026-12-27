@@ -1877,3 +1877,25 @@ reduced-motion）。sent 對照 woshi32s/folia-mod-lizi-
 imessage-504（MIT，14e03a2）：藍氣泡 #0b84ff、灰歷史、
 靈動島、底部語音條、黑舞台齊全；八機位運鏡/拖拽縮放/
 左側歌曲資訊為 Folia 宿主功能，CSS 層近似。
+
+LIZI 空檔補移植第 1 批（2026-12-27）：folium-compound 索引
+（chthollyphile/folium-compound community.json）查證 lizi-mods
+較新提交（80d2dd5）含 32 種空檔模組本體，本機 lizi-mods
+main 仍 6d6768c（最高 lizi-631），以索引 repo
+mods/community/ 副本為準、只讀未執行；逐模組 LICENSE
+AGPL-3.0 全文、client.mjs SPDX AGPL-3.0-or-later、README
+來源表 LIZI 形態 woshi32s「作者授權公開使用並标注来源」。
+618/620/660/664/665/666 內嵌 Three.js 不搬，3D 以 CSS
+等效註明；舊原創主舞台/預覽/keyframes 刪除（142 規則／
+200 選擇器／18 keyframes），sw static-v55。
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 彈簧詩行 spring-verse | 663 弹簧诗行 `lizi-663-spring-verse` | 彈簧 210/14.5/42ms、底 #06070b、accent [150,170,255] |
+| 已發送·iOS 26 sent-ios26 | 669 已发送 `lizi-669-sent-ios26` | 鈦框/靈動島/藍氣泡 rgba(34,144,255,.91) |
+| 末班地鐵 last-metro | 618 末班地铁 `lizi-618-last-metro` | 車窗流光/金屬字重影、底 #04070b、#ffb066 |
+| 煙花 hanabi-lizi | 620 烟花 `lizi-620-fireworks` | 摩天輪/火星凝字、底 #03050c、#ffbe78、ghost 35 |
+| 鏡潮 mirror-tide | 660 镜潮 `lizi-660-mirror-tide` | 巨環倒影/宋體骨白、ember rgb(230,158,96) |
+| 深淵標本 abyss-specimen | 664 深渊标本 `lizi-664-deep-specimen` | 五切片黑白成像/取反字/證物框 |
+| 彩色刊報 color-newspaper | 665 彩色刊报 `lizi-665-color-gazette` | 象牙紙 #F4F0E7/紅藍黃標記/黑膠 |
+| 拼豆工坊 perler-workshop | 666 拼豆工坊 `lizi-666-perler-beads` | 釘板 104/144 色豆/發光彈起 |

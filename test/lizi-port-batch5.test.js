@@ -30,15 +30,15 @@ test('LIZI 第 5 批：4 種概念標明移植來源且仍 implemented/互動', 
     assert.ok(LyricStyles.isInteractiveStyleId(id), id + ' 互動保留');
   }
 });
-test('LIZI 第 5 批：660/664/665/666 空檔無社區本體維持原創', () => {
+test('LIZI 第 5 批：660/664/665/666 空檔後經社區本體補移植', () => {
   for (const id of KEPT) {
     const style = LyricStyles.getStyle(id);
     assert.equal(style.status, 'implemented', id);
-    assert.ok(style.concept.includes('維持原創'), id + ' 維持原創註明');
-    assert.ok(!layer.includes('data-style="' + id + '"'), id + ' 不在移植層');
+    assert.ok(style.concept.includes('移植（furry-maimai-fork/lizi-mods'), id + ' 空檔補移植');
+    assert.ok(css.includes('LIZI 空檔補移植層 第 1 批'), id + ' 補移植層');
     assert.ok(LyricStyles.isInteractiveStyleId(id), id + ' 互動保留');
   }
-  assert.ok(css.includes('@keyframes lyricMirrorTide'), '鏡潮原創保留');
+  assert.ok(!css.includes('@keyframes lyricMirrorTide'), '鏡潮原創已刪');
 });
 test('LIZI 第 5 批移植層：標頭來源/授權與原碼參數', () => {
   for (const m of ['furry-maimai-fork/lizi-mods', '6d6768c', 'woshi32s/liziair', '66f66c0',
@@ -83,5 +83,5 @@ test('LIZI 第 5 批移植層：全螢幕/光敏/降載，sw v52', () => {
   assert.ok(layer.includes('rgba(255,179,77,.62)'), '落日眩光封頂');
   assert.ok(layer.includes('rgba(255,252,240,.4)'), '紙頁 flash 封頂');
   assert.ok(layer.includes('animation-duration: 120ms'), '紙頁換句硬切單次');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v54';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v55';"));
 });

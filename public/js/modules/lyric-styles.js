@@ -137,7 +137,7 @@
     { id: 'embers', name: '餘燼', concept: '餘燼移植（woshi32s/liziair 010 余烬，AGPL-3.0 README 聲明、無 LICENSE 檔）：火星駐波逐團點火、四檔火焰色（255,112,48→255,232,186）、未唱暗紅餘燼。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'interstellar', name: '星際歌詞', concept: '星際歌詞移植（woshi32s/liziair 002 星际歌词，AGPL-3.0 README 聲明、無 LICENSE 檔）：星海穿行、目前句由遠逼近落定、星點光跡與 accent [150,170,255] 星光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'particle-lyrics', name: '粒子歌詞', concept: '粒子歌詞移植（woshi32s/liziair 001 粒子歌词，AGPL-3.0 README 聲明、無 LICENSE 檔）：流場粒子逐字聚攏成形（charLead .35s、formT .5s）、未唱未聚微糊、唱過點陣光痕。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'spring-verse', name: '彈簧詩行', concept: '詩行如彈簧：字詞沿螺旋相位錯落，目前字彈跳過衝再回彈落定，兩側有彈簧軌線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' }
+    { id: 'spring-verse', name: '彈簧詩行', concept: '彈簧詩行移植（furry-maimai-fork/lizi-mods lizi-663-spring-verse，AGPL-3.0；LIZI 663 弹簧诗行）：每字獨立彈簧 stiffness 210／damping 14.5／stagger 42ms，逐字自下方破土回彈、流色壁紙 #06070b、accent [150,170,255]、宋體 hero。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' }
   ];
   STYLES = STYLES.concat(MARKET_STYLES);
 
@@ -172,7 +172,7 @@
     { id: 'jizura-pv', name: 'JIZURA 文字 PV', concept: 'JIZURA 文字 PV 移植（baixiao0919/folia-visualizer-mods visualizer-kinetic，MIT，內嵌 JIZURA © hakoniwa MIT）：黑底襯線逐字亮起、十二套風格色（#FF2BD6/#22E6FF/#E8C21A），唱中色塊硬陰影。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'ayu', name: '阿虞', concept: '阿虞移植（ayu045512/Folia---immersive-playback-page，MIT）：封面色模糊沉浸場景＋左側封面卡（圓角 clamp(13px,2cqi,24px)）、逐詞填色、鄰行 blur 1.4px 淡化。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'sent', name: '已發送', concept: '已發送移植（woshi32s/folia-mod-lizi-imessage-504，MIT，LIZI 本人）：iMessage 黑底對話、藍氣泡 #0b84ff 逐字點亮、灰氣泡歷史、靈動島膠囊隨進度发光。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
-    { id: 'sent-ios26', name: '已發送 · iOS 26', concept: '玻璃擬態訊息氣泡：通透磨砂與虹彩邊光，逐字光澤掃過（訊息氣泡概念原創詮釋，不用任何系統介面資產）。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'sent-ios26', name: '已發送 · iOS 26', concept: '已發送 · iOS 26 移植（furry-maimai-fork/lizi-mods lizi-669-sent-ios26，AGPL-3.0；LIZI 669）：鈦框手機＋雨滴壁紙漸層、靈動島 184×34、藍氣泡 rgba(34,144,255,.91)→rgba(15,118,246,.91)、灰氣泡 rgba(30,34,40,.74)。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'css-cube', name: 'CSS 立方體', concept: 'CSS 立方體移植（woshi32s/liziair 031 CSS 立方体，AGPL-3.0 README 聲明、無 LICENSE 檔）：字貼自轉立方體面、六面色相偏移、118deg 面板高光、逐字翻面揭示 .55s。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'electro-etch', name: '電蝕刻痕', concept: '電蝕刻痕移植（woshi32s/liziair 067 电蚀刻痕，AGPL-3.0 README 聲明、無 LICENSE 檔）：電弧刀路燒灼筆畫、溫度四檔白熱→橙→暗紅→冷槽、鋼板拉絲工件框。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'frost-crystal', name: '霜花結晶', concept: '霜花結晶移植（woshi32s/liziair 083 霜花结晶，AGPL-3.0 README 聲明、無 LICENSE 檔）：六角枝晶自字心生長、三檔霜色舊灰藍→新青白→剛長出白。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
@@ -196,16 +196,16 @@
     { id: 'film-noir', name: '黑色電影', concept: '黑色電影移植（furry-maimai-fork/lizi-mods lizi-604-noir，AGPL-3.0；LIZI 604 黑色电影）：95% 黑白灰百葉窗斜紋光切石膏字、冷光慢呼吸不頻閃、accent 紅 #ce2a20 點綴。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'non-euclidean-portal', name: '非歐傳送門', concept: '非歐傳送門移植（furry-maimai-fork/lizi-mods lizi-614-portal，AGPL-3.0；LIZI 614 非欧传送门）：冷藍↔暖金雙世界門框反向緩旋、字塊前冷後暖雙層錯位。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
     { id: 'underwater-classroom', name: '水底教室', concept: '水底教室移植（furry-maimai-fork/lizi-mods lizi-617-underwater，AGPL-3.0；LIZI 617 水底教室）：沉水黑板粉筆浮雕字、丁達爾光柱焦散、Canvas 氣泡 #dcfaff 緩升。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
-    { id: 'last-metro', name: '末班地鐵', concept: '末班地鐵舞台（LIZI 618 末班地铁上游舞台檔為空檔且無社區模組本體，維持原創）：深夜月台站牌帶與路線點、列車剪影亮窗緩移，字詞如站牌逐字亮起，目前字是琥珀站名牌。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
-    { id: 'hanabi-lizi', name: '煙花', concept: '煙花舞台（LIZI 620 烟花上游舞台檔為空檔且無社區模組本體，維持原創）：升空彈自舞台底部拖著軌跡升至高空，綻成大輪菊與垂柳光絲緩緩垂落，字詞在光點間逐字閃耀（與花火的換句/目前字小綻放區隔）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'last-metro', name: '末班地鐵', concept: '末班地鐵移植（furry-maimai-fork/lizi-mods lizi-618-last-metro，AGPL-3.0；LIZI 618 末班地铁）：深夜車廂寬車窗、隧道流光、立體金屬字壓玻璃＋30% 幽靈重影、底 #04070b、accent #ffb066。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'hanabi-lizi', name: '煙花', concept: '煙花移植（furry-maimai-fork/lizi-mods lizi-620-fireworks，AGPL-3.0；LIZI 620 烟花）：摩天輪霓虹環、火星凝字緩墜、唱到白金爆閃封頂不頻閃、底 #03050c、accent #ffbe78、ghost 35。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'doomsday-viaduct', name: '末日高架', concept: '末日高架移植（furry-maimai-fork/lizi-mods lizi-621-overpass，AGPL-3.0；LIZI 621 末日高架）：血橙殘陽沉海、斷裂跨海高架、鏽蝕金屬巨字逆光 rim、accent [255,90,40]。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'paper-flash', name: '紙頁快閃', concept: '紙頁快閃移植（furry-maimai-fork/lizi-mods lizi-628-paperflash，AGPL-3.0；LIZI 628 纸页快闪）：中心詞嵌報紙正文、螢光筆已劃好、紙面 #f5eeda、正文墨 #18140f、不頻閃。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'motion-path', name: '運動路徑', concept: '運動路徑移植（furry-maimai-fork/lizi-mods lizi-629-motionpath，AGPL-3.0；LIZI 629 运动路径）：無限白空間黃絲帶路徑、藍進度刻度環、墨 #0b0b0b、accent [16,16,224]。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'star-trail-tracking', name: '星軌跟拍', concept: '星軌跟拍移植（furry-maimai-fork/lizi-mods lizi-631-startrack，AGPL-3.0；LIZI 631 星轨跟拍）：分層視差星空銀河帶、鎖定環跟拍、底 #02030a、accent [150,168,255]。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'mirror-tide', name: '鏡潮', concept: '鏡潮舞台（LIZI 660 镜潮上游舞台檔為空檔且無社區模組本體，維持原創）：鏡面水線橫貫舞台，字詞倒影如潮水漲落緩慢漫過，目前字泛起潮汐青光。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'abyss-specimen', name: '深淵標本', concept: '深淵標本舞台（LIZI 664 深渊标本上游舞台檔為空檔且無社區模組本體，維持原創）：幽光標本罐列在深海實驗架上，字詞如手寫標籤逐字浮現，目前字觸發聲納波紋、整行進度讓罐中幽光緩緩上浮。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
-    { id: 'color-newspaper', name: '彩色刊報', concept: '彩色刊報舞台（LIZI 665 彩色刊报上游舞台檔為空檔且無社區模組本體，維持原創）：紅黃藍刊頭色帶與欄線拼貼，字詞如頭條標題逐字壓印，目前字落下油墨印章波紋、整行進度推動印刷色帶橫移。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
-    { id: 'perler-workshop', name: '拼豆工坊', concept: '拼豆工坊舞台（LIZI 666 拼豆工坊上游舞台檔為空檔且無社區模組本體，維持原創）：洞洞板上字詞如彩色小豆逐顆拼成，目前豆彈跳落定並泛起同心豆圈，整行進度把底部豆盤逐格填滿。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'mirror-tide', name: '鏡潮', concept: '鏡潮移植（furry-maimai-fork/lizi-mods lizi-660-mirror-tide，AGPL-3.0；LIZI 660 镜潮）：鹽原巨環＋倒影水面、宋體骨白字立潮線、ember rgb(230,158,96)、底 #040607。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'abyss-specimen', name: '深淵標本', concept: '深淵標本移植（furry-maimai-fork/lizi-mods lizi-664-deep-specimen，AGPL-3.0；LIZI 664 深渊标本）：封面五切片黑白成像（X光/負片/網點/線稿）、證物框套準標記、逐字取反 difference、全片黑白灰。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'color-newspaper', name: '彩色刊報', concept: '彩色刊報移植（furry-maimai-fork/lizi-mods lizi-665-color-gazette，AGPL-3.0；LIZI 665 彩色刊报）：象牙紙跨頁 #F4F0E7、紅 #E6392F／藍 #1D4ED8／黃 #FFE14D 標記、黑膠副刊、四套不對稱版式。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
+    { id: 'perler-workshop', name: '拼豆工坊', concept: '拼豆工坊移植（furry-maimai-fork/lizi-mods lizi-666-perler-beads，AGPL-3.0；LIZI 666 拼豆工坊）：釘板 104 格、中空豆 144 色庫落位拼封面歌詞、唱詞豆發光彈起、底 #12141a。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'polarity-typesetting', name: '極性排版', concept: '極性排版舞台（LIZI 668 极性排版上游舞台檔為空檔且無社區模組本體，維持原創）：黑白兩極版面對峙，極性邊界隨整行進度掃過舞台，字詞以差值混色在邊界兩側即時反轉，目前字觸發極性脈衝環。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'four-seasons-path', name: '四季林徑', concept: '四季林徑舞台（LIZI 671 四季林径上游舞台檔為空檔且無社區模組本體，維持原創）：林間小徑通向遠方，整行進度四等分依序換季（春櫻/夏綠/秋楓/冬雪），目前字觸發落英波紋、樹冠與飄落物隨季節換色。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'bopo-white-paper', name: '啵啵白紙', concept: '啵啵白紙舞台（LIZI 672 啵啵白纸上游舞台檔為空檔且無社區模組本體，維持原創）：圓點紙面上圓潤字詞逐字啵地彈出成泡泡字，整行進度讓底部泡泡列緩緩上浮、目前字觸發泡泡波紋。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },

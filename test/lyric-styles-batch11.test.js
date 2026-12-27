@@ -144,7 +144,7 @@ test('第十一批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
   assert.ok(ruleBodies('.lyric-stage[data-style="sent"] .lyric-stage-current')
     .some(b => /color:\s*#fff;/.test(b)), '已發送氣泡固定白字');
   assert.ok(ruleBodies('.lyric-stage[data-style="sent-ios26"] .lyric-stage-current')
-    .some(b => /backdrop-filter:\s*blur\(18px\)/.test(b)), '玻璃氣泡應有磨砂模糊');
+    .some(b => /rgba\(34,144,255,\.91\)/.test(b)), '液態玻璃藍氣泡移植');
 });
 
 test('第十一批渲染接線：六種拆字揭示、JIZURA 構圖、電蝕刻痕四路綻放', () => {
@@ -190,7 +190,7 @@ test('Canvas 生命週期封頂（電蝕刻痕共用引擎）：切走/嵌入/�
 });
 
 test('第十一批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['foliumJizuraCut', 'foliumSentIn', 'lyricGlassDrift', 'lyricGlassShine',
+  for (const name of ['foliumJizuraCut', 'foliumSentIn', 'liziGlassBubble',
     'liziCubeTurn', 'liziCubeTurnB', 'liziCubeFlip', 'liziEtchBurn'] /* 原創 keyframes 已刪除，改驗移植 keyframes */) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]|\\{[^{}]*\\})*)\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);

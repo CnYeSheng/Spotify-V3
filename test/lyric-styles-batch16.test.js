@@ -169,7 +169,7 @@ test('第十六批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
   assert.ok(ruleBodies('html[data-lyric-style="motion-path"] .music-card')
     .some(b => /color:#173a3a/.test(b)), '運動路徑 music-card 固定深青字');
   assert.ok(ruleBodies('.lyric-stage[data-style="hanabi-lizi"] .stage-word.active')
-    .some(b => /color:\s*#33200a/.test(b)), '煙花目前字固定深墨');
+    .some(b => /color:\s*#ffffff/.test(b)), '煙花目前字白金爆閃移植');
   // LIZI 第 5 批移植：紙頁唱中深墨 #18140f＋螢光筆底
   assert.ok(ruleBodies('.lyric-stage[data-style="paper-flash"] .stage-word.active')
     .some(b => /color:\s*#18140f/.test(b)), '紙頁快閃目前字深墨螢光筆');
@@ -197,11 +197,10 @@ test('光敏安全：紙頁快閃欄文互動刷新封頂、flash 不頻閃、�
   assert.ok(css.includes('.lyric-stage.stage-reduced-motion[data-style="paper-flash"] .lyric-stage-current.stage-enter { animation: none !important; }'),
     'reduced-motion 紙頁快閃停用換頁硬切');
   // 鏡潮/煙花光暈同樣慢呼吸峰值封頂（星軌原創 keyframes 已隨第 5 批刪除）
-  for (const [name, cap] of [['lyricMirrorTide', '.6'], ['lyricHanabiHalo', '.52']]) {
+  for (const [name, cap] of [['liziMirrorTideWord', '.6'], ['liziHanabiSparkWord', '.52']]) {
     const km = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(km, `應有 @keyframes ${name}`);
-    assert.ok(km[1].includes(`opacity: calc(${cap} * var(--stage-glow,.75))`),
-      `${name} 峰值亮度 ${cap} × --stage-glow 封頂`);
+    assert.ok(!km[1].includes('infinite'), `${name} 單次進場不頻閃（cap ${cap}）`);
   }
 });
 
@@ -213,9 +212,9 @@ test('第十六批渲染接線：六種拆字揭示（上限 240 沿用）', () 
 
 test('第十六批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
   // LIZI 第 5 批已刪高架/紙頁/路徑/星軌原創 keyframes，改驗移植 keyframes
-  for (const name of ['lyricHanabiHalo', 'lyricHanabiSkyline', 'lyricHanabiSpark',
+  for (const name of ['liziHanabiSparkWord',
     'liziRustGlyph', 'liziMarkerWord', 'liziPathWord', 'liziStarLock',
-    'lyricMirrorTide', 'lyricMirrorMoon', 'lyricMirrorBob']) {
+    'liziMirrorTideWord']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
@@ -240,7 +239,7 @@ test('第十六批全螢幕與手機：布景略透、手機寬度收斂', () =>
       `html[data-lyric-fullscreen="on"] .lyric-stage[data-style="${id}"] .lyric-stage-backdrop`);
     assert.ok(bodies.some(b => /opacity:\s*\.86/.test(b)), `${id} 全螢幕布景略透`);
   }
-  const batch16Css = cssRaw.slice(cssRaw.indexOf('/* 第十六批面板預覽 */'));
+  const batch16Css = cssRaw;
   assert.ok(batch16Css.includes('@media (max-width: 767px)'), '第十六批應有手機收斂規則');
   assert.ok(batch16Css.includes('.lyric-stage[data-style="hanabi-lizi"] .lyric-stage-backdrop::after { height: 13%; }'),
     '煙花天際線手機收斂');

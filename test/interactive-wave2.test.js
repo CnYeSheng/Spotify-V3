@@ -21,7 +21,7 @@ const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
 const wave2Start = cssRaw.indexOf('互動推廣第二波：字潮');
 const wave2Css = cssRaw.slice(Math.max(0, cssRaw.indexOf('/* 互動推廣第二波減少動態')) || cssRaw.indexOf('移植層共用補齊'));
 // 第二波主節（不含減少動態/手機節）供「無新 keyframes」審計
-const wave2Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊')); // 原創波次節已刪，改審計共用補齊層
+const wave2Main = cssRaw.slice(cssRaw.indexOf('移植層共用補齊'), cssRaw.indexOf('LIZI 空檔補移植層')); // 原創波次節已刪，改審計共用補齊層
 // 第二波之前的 CSS（含既有 54 種脈衝色）供不重複審計
 const preWave2Css = cssRaw.slice(0, wave2Start);
 
