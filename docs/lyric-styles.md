@@ -1737,3 +1737,16 @@ tumuyan 明確授權或來源出現後再評估。不可移植 67 種與
 sent-ios26（669）的原版舞台檔（`663-spring-verse.html`／
 `669-imessage-glass.html`）在 commit 66f66c0 為 0 byte 空檔，
 app.js 僅有目錄條目，無原碼可對照，不編造、維持原創。
+
+第 2 批移植 8 種（SW `static-v49`，無空檔跳過）：
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 電蝕刻痕 electro-etch | 067 电蚀刻痕 `public/stages/067-arc-etch.html` | 溫度四檔白熱/橙/暗紅/冷槽、鋼板拉絲工件框、Canvas 火花原色盤 |
+| 霜花結晶 frost-crystal | 083 霜花结晶 `public/stages/083-frost.html` | 六角枝晶生長、三檔霜色、霧面散霜 |
+| 生物螢光 bioluminescence | 099 生物荧光 `public/stages/099-bioluma.html` | 前沿擴散 r=26√age/1.6s、核心脈動、Canvas 光點原色盤 |
+| 鈷藍網格 cobalt-grid | 305 钴蓝网格 `public/stages/305-cobalt-grid.html` | 12 欄瑞士網格、#3f6bff、雙色調版、逐字底線 .048em |
+| 積木字牆 block-wall | 510 积木字墙 `public/stages/510-block-wall.html` | 字磚 #fff6e7/rgb(48,54,79)、飛入 .52s；WebGL 本體不搬 |
+| 重字 heavy-word | 514 重字 `public/stages/514-weight-of-words.html` | 淺底 #ececea 深字、墜落彈跳、推土機黃 #f0b41c；Three.js 不搬 |
+| 琉璃幻境 glaze-realm | 519 琉璃幻境 `public/stages/519-prism-euphoria.html` | 極光色盤、宋體 blur 進場 .95s；Three.js 不搬 |
+| 雷暴雲砧 thunder-anvil | 542 雷暴云砧 `public/stages/542-thunderhead-cumulonimbus.html` | 雲砧/雨絲、閃電 11s 單次亮起封頂 ≤.18；Three.js 不搬 |

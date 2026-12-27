@@ -1,7 +1,7 @@
 'use strict';
 /** LIZI 原版移植第 1 批（共 8 批，2026-12-27）：woshi32s/liziair
  * README AGPL-3.0 聲明（無 LICENSE 檔、package.json MIT 矛盾）；
- * 6 種移植、663/669 空檔維持原創；sw v48。 */
+ * 6 種移植、663/669 空檔維持原創；sw v49。 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -55,9 +55,9 @@ test('LIZI 第 1 批：663/669 空檔維持原創，NOTICE/docs 載明', () => {
   assert.ok(audit.includes('維持原創（原碼空檔）'), '盤點表空檔');
   assert.ok(audit.includes('LIZI 原版\n已移植 6 種') || audit.includes('已移植 6 種'), '摘要數字');
 });
-test('LIZI 第 1 批移植層：全螢幕/光敏/降載，sw v48', () => {
+test('LIZI 第 1 批移植層：全螢幕/光敏/降載，sw v49', () => {
   assert.ok(layer.includes('data-lyric-fullscreen="on"'));
   assert.ok(layer.includes('prefers-reduced-motion'));
   assert.ok(layer.includes('max-width: 640px'));
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v48';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v49';"));
 });

@@ -340,3 +340,35 @@ LIZI original stage forms (woshi32s/liziair), port batch 1 of 8
   public/stages/669-imessage-glass.html are 0-byte empty files
   at commit 66f66c0 (only catalog entries exist in
   public/app.js), so there is no original source to port from.
+
+LIZI original stage forms (woshi32s/liziair), port batch 2 of 8
+  Same source and license basis as batch 1 above (README
+  AGPL-3.0 declaration; NO LICENSE file, package.json declares
+  "MIT", non-commercial disclaimer noted; commit 66f66c0, read
+  as text only, not executed). All 8 stage files in this batch
+  are non-empty; none skipped. Ported in batch 2 (layout, color
+  palettes, animation logic and tuning parameters adapted to
+  this project's native stage; each section in public/styles.css
+  "LIZI port layer batch 2" carries its source header; Canvas
+  palettes in public/script.js likewise):
+  - electro-etch (電蝕刻痕): LIZI 067 电蚀刻痕,
+    public/stages/067-arc-etch.html.
+  - frost-crystal (霜花結晶): LIZI 083 霜花结晶,
+    public/stages/083-frost.html.
+  - bioluminescence (生物螢光): LIZI 099 生物荧光,
+    public/stages/099-bioluma.html.
+  - cobalt-grid (鈷藍網格): LIZI 305 钴蓝网格,
+    public/stages/305-cobalt-grid.html.
+  - block-wall (積木字牆): LIZI 510 积木字墙,
+    public/stages/510-block-wall.html. Its WebGL instanced
+    cube wall is approximated in CSS, not copied as an engine.
+  - heavy-word (重字): LIZI 514 重字,
+    public/stages/514-weight-of-words.html. The embedded
+    Three.js r160 library is NOT included.
+  - glaze-realm (琉璃幻境): LIZI 519 琉璃幻境,
+    public/stages/519-prism-euphoria.html. The embedded
+    Three.js library is NOT included.
+  - thunder-anvil (雷暴雲砧): LIZI 542 雷暴云砧,
+    public/stages/542-thunderhead-cumulonimbus.html. The
+    embedded Three.js library is NOT included; lightning is
+    capped to a single brief brightening on an 11s cycle.

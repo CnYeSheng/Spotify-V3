@@ -52,6 +52,14 @@ CSS 立方體），彈簧詩行與已發送·iOS 26 因原版舞台檔為 0 byte
 已移植 6 種／不可移植或未移植 **61** 種（LIZI 剩 58 種含 2 種空檔
 ＋流動字幕 3 種）／查不到 1 種（共 99）。
 
+更新（2026-12-27，LIZI 原版移植第 2 批）：電蝕刻痕 067／霜花結晶
+083／生物螢光 099／鈷藍網格 305／積木字牆 510／重字 514／
+琉璃幻境 519／雷暴雲砧 542 共 **8** 種全數移植（舞台檔皆非空；
+514/519/542 內嵌 Three.js 不搬）。現況數字：可直接移植 31 種
+（已移植 28 種）＋LIZI 原版已移植 14 種／不可移植或未移植
+**53** 種（LIZI 剩 50 種含 2 種空檔＋流動字幕 3 種）／查不到
+1 種（共 99）。
+
 ## 對照表
 
 | 本專案樣式 | 市場模組 | 作者 | 分類 | 授權與來源 | 授權證據 |
@@ -92,14 +100,14 @@ CSS 立方體），彈簧詩行與已發送·iOS 26 因原版舞台檔為 0 byte
 | 已發送（`sent`） | 已发送 · iMessage 歌词（`lizi-imessage-504`） | LIZI | 可直接移植 | MIT；https://github.com/woshi32s/folia-mod-lizi-imessage-504 | repo 根 LICENSE：MIT © 2026 LIZI（作者本人 repo，與 lizi-mods 搬運版不同） |
 | 已發送 · iOS 26（`sent-ios26`） | LIZI 669 已发送 · iOS 26（原版 `public/stages/669-imessage-glass.html`；市場搬運版 `lizi-669-sent-ios26`） | woshi32s | 維持原創（原碼空檔） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版舞台檔在 commit 66f66c0 為 0 byte 空檔（app.js 僅目錄條目），無原碼可對照，2026-12-27 第 1 批跳過維持原創不編造；授權依據同上（README AGPL 聲明、無 LICENSE、package.json MIT 矛盾） |
 | CSS 立方體（`css-cube`） | LIZI 031 CSS 立方体（原版 `public/stages/031-css-cube-lyrics.html`；市場搬運版 `lizi-031-cube`） | woshi32s | 已移植（LIZI 第 1 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
-| 電蝕刻痕（`electro-etch`） | LIZI 067 电蚀刻痕（`lizi-067-etch`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 霜花結晶（`frost-crystal`） | LIZI 083 霜花结晶（`lizi-083-frost`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 生物螢光（`bioluminescence`） | LIZI 099 生物荧光（`lizi-099-bioluma`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 鈷藍網格（`cobalt-grid`） | LIZI 305 钴蓝网格（`lizi-305-cobalt-grid`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 積木字牆（`block-wall`） | LIZI 510 积木字墙（`lizi-510-blockwall`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 重字（`heavy-word`） | LIZI 514 重字（`lizi-514-heavy-type`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 琉璃幻境（`glaze-realm`） | LIZI 519 琉璃幻境（`lizi-519-prism-euphoria`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
-| 雷暴雲砧（`thunder-anvil`） | LIZI 542 雷暴云砧（`lizi-542-thunderhead`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
+| 電蝕刻痕（`electro-etch`） | LIZI 067 电蚀刻痕（原版 `public/stages/067-arc-etch.html`；市場搬運版 `lizi-067-etch`） | woshi32s | 已移植（LIZI 第 2 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
+| 霜花結晶（`frost-crystal`） | LIZI 083 霜花结晶（原版 `public/stages/083-frost.html`；市場搬運版 `lizi-083-frost`） | woshi32s | 已移植（LIZI 第 2 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
+| 生物螢光（`bioluminescence`） | LIZI 099 生物荧光（原版 `public/stages/099-bioluma.html`；市場搬運版 `lizi-099-bioluma`） | woshi32s | 已移植（LIZI 第 2 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
+| 鈷藍網格（`cobalt-grid`） | LIZI 305 钴蓝网格（原版 `public/stages/305-cobalt-grid.html`；市場搬運版 `lizi-305-cobalt-grid`） | woshi32s | 已移植（LIZI 第 2 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」 |
+| 積木字牆（`block-wall`） | LIZI 510 积木字墙（原版 `public/stages/510-block-wall.html`；市場搬運版 `lizi-510-blockwall`） | woshi32s | 已移植（LIZI 第 2 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」；WebGL 積木牆本體不搬，CSS 近似 |
+| 重字（`heavy-word`） | LIZI 514 重字（原版 `public/stages/514-weight-of-words.html`；市場搬運版 `lizi-514-heavy-type`） | woshi32s | 已移植（LIZI 第 2 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」；內嵌 Three.js r160 不搬 |
+| 琉璃幻境（`glaze-realm`） | LIZI 519 琉璃幻境（原版 `public/stages/519-prism-euphoria.html`；市場搬運版 `lizi-519-prism-euphoria`） | woshi32s | 已移植（LIZI 第 2 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」；內嵌 Three.js 不搬 |
+| 雷暴雲砧（`thunder-anvil`） | LIZI 542 雷暴云砧（原版 `public/stages/542-thunderhead-cumulonimbus.html`；市場搬運版 `lizi-542-thunderhead`） | woshi32s | 已移植（LIZI 第 2 批） | AGPL-3.0（README 明確聲明為授權依據）；https://github.com/woshi32s/liziair | 原版 repo README badge＋「开源协议」章節明載 AGPL-3.0（可自由使用/修改/分發，衍生與網路服務須同以 AGPL 公開源碼保留版權聲明）；矛盾處：無 LICENSE 檔、package.json 寫 MIT、免責聲明寫僅供個人學習/非營利。2026-12-27 依 README 聲明自原版舞台碼移植（commit 66f66c0，只讀未執行），見 NOTICE「LIZI original stage forms」；內嵌 Three.js 不搬，閃電亮度封頂 |
 | 煙雨江南（`misty-jiangnan`） | LIZI 552 烟雨江南（`lizi-552-rainpavilion`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
 | 98 磁帶記憶（`cassette-98`） | LIZI 558 98磁带记忆（`lizi-558-tape-memory`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
 | 落日公路（`sunset-highway`） | LIZI 559 落日公路（`lizi-559-highway`） | furry-maimai-fork | 不可移植 | 橋接層 AGPL-3.0；原版形態授權範圍限 Folia 模組；https://github.com/furry-maimai-fork/lizi-mods | lizi-mods README「許可」：橋接代碼 AGPL-3.0；上游授權僅同意「把 LIZI 形態做成 Folia 的插件/模組並在 GitHub 公開，標註來源即可」並上架官方市場；LIZI 倉庫本身無 LICENSE（package.json 寫 MIT、README 寫僅限個人學習/非營利，互相矛盾）。原版舞台碼未以 AGPL 授權給其他專案，維持原創；取得 woshi32s 明確同意後可再搬 |
@@ -187,3 +195,9 @@ CSS 立方體），彈簧詩行與已發送·iOS 26 因原版舞台檔為 0 byte
   粒子歌詞 001／CSS 立方體 031 共 6 種取代原創版；
   彈簧詩行 663 與已發送·iOS 26 669 的舞台檔為 0 byte
   空檔，無原碼可對照，維持原創。SW `static-v48`。
+- LIZI 原版第 2 批（共 8 批，2026-12-27）：依同一 README
+  AGPL-3.0 聲明自原版舞台碼（commit 66f66c0）移植電蝕刻痕
+  067／霜花結晶 083／生物螢光 099／鈷藍網格 305／積木字牆
+  510／重字 514／琉璃幻境 519／雷暴雲砧 542 共 8 種取代
+  原創版（無空檔跳過；514/519/542 內嵌 Three.js 不搬，
+  雷暴閃電長週期單次亮起、亮度封頂）。SW `static-v49`。

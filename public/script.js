@@ -7243,7 +7243,8 @@ class SpotifyLyricsPlayer {
         const etch = styleId === 'electro-etch';
         const saw = styleId === 'chainsaw-sparks';
         const palette = forge || saw ? ['#ffd166', '#ff9e3d', '#ff6b1a', '#fff3d6']
-            : etch ? ['#bffbff', '#54e0ff', '#8f7bff', '#ffffff']
+            // 電蝕刻痕 LIZI 067 移植：火花 255,244,214／橙 255,142,48／暗紅 198,56,22／衝擊 196,240,255
+            : etch ? ['#fff4d6', '#ff8e30', '#c63816', '#c4f0ff']
             // 花火 Folia hanabi 移植：night 角色火花色（hanabi/color.ts ROLES.night.sparks）
             : styleId === 'fireworks' ? ['#ffd166', '#ff6fa5', '#7bdff2', '#ffffff', '#b79cff']
             // 粒子歌詞 LIZI 001 移植：亮檔近白、中檔 rgb(220,228,255)、accent [140,150,255]
@@ -7371,7 +7372,8 @@ class SpotifyLyricsPlayer {
         }
         if (styleId === 'bioluminescence') {
             // 生物螢光：浮游光點緩升漂移、呼吸明滅（出界由繪製端回收到底部）
-            var bioColors = ['#5ff2c8', '#4fd8ff', '#9dffb0', '#7ef0ff'];
+            // LIZI 099 移植：光暈核 150,255,220／60,220,170／前沿 90,220,190／核心 126,246,245
+            var bioColors = ['#96ffdc', '#3cdcaa', '#5adcbe', '#7ef6f5'];
             return {
                 x: Math.random() * width,
                 y: initial ? Math.random() * height : height + 8 + Math.random() * 40,
