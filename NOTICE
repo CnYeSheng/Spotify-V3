@@ -179,10 +179,13 @@ Other references (concepts/methods only, no code copied):
   (e.g. Ajin, CmzYa) are NOT included and remain under their own terms.
 
 Bundled third-party assets:
-  - soloist/ contains a prebuilt third-party web bundle that predates
-    this relicensing; it is not covered by this project's AGPL-3.0
-    license grant and its redistribution terms should be confirmed
-    with its original authors before public release.
+  - soloist/ is a saved mirror of Spotify's "Spotify Soloist"
+    documentation page (developer.spotify.com), kept by the repository
+    owner's decision (2026-12-27). It is Spotify website content, is
+    not covered by this project's AGPL-3.0 license grant, and is not
+    served by the player. No Spotify Soloist binary or API key is
+    included or redistributed; users install Soloist and generate
+    their own key from Spotify for Developers.
   - npm dependencies remain under their respective licenses
     (see package.json / package-lock.json).
 
