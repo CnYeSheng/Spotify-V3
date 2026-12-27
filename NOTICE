@@ -236,6 +236,23 @@ Folium market module styles (license audit + port batches 1-5)
   - huajian (花箋): wittyfunn/folia-huajian, MIT,
     Copyright (c) 2026 wittyfunn. The optional external AI
     director integration is NOT included.
+  Ported in batch 4:
+  - teleprompter (提示詞) and jizura-pv (JIZURA 文字 PV):
+    baixiao0919/folia-visualizer-mods, MIT,
+    Copyright (c) 2026 baixiao0919. JIZURA engine
+    (visualizer-kinetic/jizura) Copyright (c) 2026 hakoniwa,
+    MIT; PixiJS v8 (MIT) is NOT included. The kinetic
+    editor/export tooling is NOT included.
+  - kinetic-lab (動字實驗台): baixiao0919/folia-motionlab,
+    MIT (README license statement; bundled yura.js and
+    three.js r160, both MIT, are NOT included). Strobe/
+    flash effects are not ported (photosensitivity).
+  - vinyl (黑膠唱片): Zhangyx0824/folia-mod-vinyl-disc,
+    MIT, author pomepii.
+  - wave-glow (波光) and dynamic-wave-glow (動感波光):
+    Zhangyx0824/folia-mod-wave-light, MIT, author pomepii
+    (both styles map to the same module; wave-glow uses
+    calmer brightness/speed settings).
   NOT ported (original implementations only, no code/CSS/artwork
   copied): the 64 LIZI ported-form styles from
   furry-maimai-fork/lizi-mods (bridge code AGPL-3.0, but the

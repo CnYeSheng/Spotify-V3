@@ -1680,3 +1680,14 @@ reduced-motion、光敏安全。SW `static-v36`。
 | 糖果飛行 candy-flight | furry-maimai-fork/candy-flight（上游 Zilux2） | AGPL-3.0 | 粉彩分層、糖衣擠出、果凍搖晃、Three.js 不搬 |
 | 雙語·注音 bilingual-ruby | Rizumu85/folia-bilingual-ruby-lyrics | AGPL-3.0-or-later | clamp(25px,4.4vw,62px)、未唱 34%、雙層光暈、上一句 .52 blur1.1px |
 | 花箋 huajian | wittyfunn/folia-huajian | MIT | 暖宣紙柔霧三態、膠片光暈托底；AI 導演接口不接 |
+
+第四批移植 6 種：
+
+| 樣式 | 來源 | 授權 | 移植重點 |
+|---|---|---|---|
+| 提示詞 teleprompter | baixiao0919/folia-visualizer-mods `visualizer-prompt` | MIT | 一句一小窗、逐詞打字下劃線、殘影拖尾、鏡頭推近橫移；PixiJS 不搬 |
+| JIZURA 文字 PV jizura-pv | baixiao0919/folia-visualizer-mods `visualizer-kinetic` | MIT（JIZURA © hakoniwa MIT） | 黑底襯線、十二風格色 #FF2BD6/#22E6FF、逐字硬切；編輯台/導出不搬 |
+| 動字實驗台 kinetic-lab | baixiao0919/folia-motionlab | MIT | 24 方案台面、四角框刻度、變形封頂；頻閃類不移植、yura/three 不搬 |
+| 黑膠唱片 vinyl | Zhangyx0824/folia-mod-vinyl-disc | MIT | 碟心 72%、直徑 62%、20s/圈、溝槽唱臂、已唱封面主色 |
+| 波光 wave-glow | Zhangyx0824/folia-mod-wave-light | MIT | 左右同心圓、居中大字、翻譯成塊；靜版 .7 |
+| 動感波光 dynamic-wave-glow | Zhangyx0824/folia-mod-wave-light（同源） | MIT | 行波＋水印光暈、字高約 8.5%、亮度/速度 1 |

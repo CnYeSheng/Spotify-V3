@@ -97,8 +97,8 @@
     { id: 'fireworks', name: '花火', concept: 'Folia hanabi 移植：夜空色塊版面與煙花粒子，唱過字翻煙花色，換句與目前字綻放。', status: 'implemented', group: '粒子光效系', origin: 'folia-builtin' },
     { id: 'townscape', name: '町景', concept: 'Folia machi 移植：微縮街景便利店招牌與廣告屏，歌詞在屏上逐字亮燈。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
     { id: 'mist-note', name: '霧箋', concept: 'Folia nebbia 移植：起霧公車窗上寫歌詞，窗外雨夜霓虹，字如抹開霧面浮現再重新起霧。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-builtin' },
-    { id: 'teleprompter', name: '提示詞', concept: '終端機提詞：等寬字逐字打字出現，提示符前綴與閃爍游標，前後句如指令紀錄。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'kinetic-lab', name: '動字實驗台', concept: '動態字體實驗台：字詞隨進度拉伸、傾斜、彈跳與錯位，強度決定變形幅度。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'teleprompter', name: '提示詞', concept: '提示詞移植（baixiao0919/folia-visualizer-mods visualizer-prompt，MIT）：一句一小窗、逐詞打字劃下劃線、唱中詞殘影拖尾、鏡頭隨進度推近橫移、透明舞台。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'kinetic-lab', name: '動字實驗台', concept: '動字實驗台移植（baixiao0919/folia-motionlab，MIT）：24 套方案實驗台面（四角框刻度底紋），字詞隨進度拉伸傾斜彈跳，唱中硬陰影色塊（頻閃類特效依光敏安全不移植）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'floating-name', name: '浮名', concept: 'Folia fume 移植：滿屏歌詞文章層層堆疊，鏡頭追著目前句推移，鄰句虛實浮沉。', status: 'implemented', group: '舞台大字系', origin: 'folia-builtin' },
     { id: 'monet', name: '莫奈', concept: 'Folia monet 移植：海報版面，左側歌詞軌、右側肖像虛線框、底部頻譜線。', status: 'implemented', group: '場景系', origin: 'folia-builtin' },
     { id: 'chorus', name: '群唱', concept: 'Folia cappella 移植：歌詞化成聊天氣泡左右往返，目前句是 accent 氣泡逐字點亮。', status: 'implemented', group: '列表系', origin: 'folia-builtin' },
@@ -117,10 +117,10 @@
   // 44 列全數 implemented，面板無「即將推出」。
   var MARKET_STYLES = [
     { id: 'huayu', name: '話語', concept: '話語移植（furry-maimai-fork/zilux2-folia mods/huayu，AGPL-3.0-only，上游 Zilux2）：聊天記錄氣泡（auto 隨封面色、widthRatio .56），未唱字 opacity .4，唱中辉光，700ms 彈性過衝入場，前後句為上下訊息。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
-    { id: 'vinyl', name: '黑膠唱片', concept: '封面作碟心的黑膠舞台：唱片紋路環繞、唱臂斜落，歌詞沿碟面弧線逐字亮起。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'vinyl', name: '黑膠唱片', concept: '黑膠唱片移植（Zhangyx0824/folia-mod-vinyl-disc，MIT）：封面碟心 72%、唱片 62% 高緩轉 20s/圈、溝槽高光唱臂，逐字已唱取封面主色。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'mega-screen', name: '巨幕', concept: 'LED 大屏舞台：點陣底紋與跑馬燈帶，巨字逐字點亮如戶外廣告屏。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'stargazing', name: '摘星', concept: '摘星移植（furry-maimai-fork/zilux2-folia mods/zhaixing，AGPL-3.0-only，上游 Zilux2）：orion 星河配色 #598fff/#a286ff/#ffc894、銀盤傾角 17°，逐字 gather 1250ms 星塵聚攏，唱中 heart 色辉光放大。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'wave-glow', name: '波光', concept: '左右同心圓波紋隨封面主色呼吸擴散，歌詞與超大水印詞置中逐字泛光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'wave-glow', name: '波光', concept: '波光移植（Zhangyx0824/folia-mod-wave-light，MIT）：封面主色暗色水面、左右同心圓波紋、居中大歌詞逐字模糊收斂、翻譯獨立成塊（靜版亮度/速度約 .7）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'letterpress', name: '活字', concept: '活字移植（furry-maimai-fork/letterpress，AGPL-3.0，上游 Aria）：深底 #0e0e10 反字字盤＋米白紙頁 #f2ead8，w900 逐字壓印（未唱不顯示、唱中章紅 #c2452d scale 1.1 鋼印墨暈、唱過壓痕）。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'word-tide', name: '字潮', concept: '字潮移植（furry-maimai-fork/zichao，AGPL-3.0，上游 Muci）：16 種構圖文字海報、透明底透出封面，字詞波浪涌入，唱中 hero 放大辉光＋衝擊波環，鏡頭隨進度傾斜。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'text-flash', name: '文閃', concept: '文閃移植（furry-maimai-fork/wenflash，AGPL-3.0，上游 Zilux2 MIT）：#09090b 底、#f6f2ea 實心/鏤空鏈式交替、目前字 accent 色塊硬陰影，鏡頭隨進度跟唱（入場閃爍封頂單次淡入）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
@@ -169,7 +169,7 @@
     { id: 'dopamine', name: '多巴胺', concept: '高飽和糖果色塊與彈跳大字，逐字蹦出多巴胺式快感。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'miside-drop', name: 'MiSide 掉落', concept: 'MiSide 掉落移植（baiyangmuzz/miside-drop，MIT）：打字機逐字浮現，白字灰階七層立體擠出，整句唱完墜落地面線（82%）彈跳停留後淡出。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'iron-time', name: 'IronTime', concept: '鍛打舞台：字詞被錘擊落定，火花與衝擊波隨逐字濺開。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'jizura-pv', name: 'JIZURA 文字 PV', concept: '文字 PV 動態排版：四種構圖逐句切換，字詞跟拍彈跳點亮、鏡頭緩推（只取文字 PV 概念原創詮釋）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
+    { id: 'jizura-pv', name: 'JIZURA 文字 PV', concept: 'JIZURA 文字 PV 移植（baixiao0919/folia-visualizer-mods visualizer-kinetic，MIT，內嵌 JIZURA © hakoniwa MIT）：黑底襯線逐字亮起、十二套風格色（#FF2BD6/#22E6FF/#E8C21A），唱中色塊硬陰影。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'ayu', name: '阿虞', concept: '封面氛圍與同步歌詞並排的沉浸版面：左側封面光暈、右側歌詞欄逐詞高亮。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'sent', name: '已發送', concept: '深色訊息介面：目前句是已發出的氣泡逐字點亮上浮，頂部狀態藥丸與語音條隨節奏起伏。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'sent-ios26', name: '已發送 · iOS 26', concept: '玻璃擬態訊息氣泡：通透磨砂與虹彩邊光，逐字光澤掃過（訊息氣泡概念原創詮釋，不用任何系統介面資產）。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
@@ -241,7 +241,7 @@
   // 空白與淨屏區隔（顯示歌詞、場景全空），動感波光與波光區隔
   // （更動感的波紋/光帶律動）。
   var SCREENSHOT_STYLES = [
-    { id: 'dynamic-wave-glow', name: '動感波光', concept: '動感波光舞台：雙側同心波紋與斜射光帶隨整行進度擴散、隨目前字律動掃過（與波光的靜態呼吸水印區隔）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'dynamic-wave-glow', name: '動感波光', concept: '動感波光移植（Zhangyx0824/folia-mod-wave-light，MIT，與波光同源）：左右同心圓行波＋關鍵字水印光暈、居中大歌詞（約頁高 8.5%）、翻譯獨立成塊，亮度/速度預設 1 全版。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'jump-jump', name: '跳一跳', concept: '跳一跳舞台：字詞逐字跳躍前進、落點平台隨整行進度逐格延伸（原創幾何平台，不用任何遊戲資產/角色）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'sweet-lyrics', name: '甜甜歌詞', concept: '甜甜歌詞舞台：粉彩甜點風、愛心與糖霜滴邊元素，目前字裹糖衣彈跳、整行進度讓糖霜帶漫開。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'bilingual-ruby', name: '雙語·注音歌詞', concept: '雙語·注音移植（Rizumu85/folia-bilingual-ruby-lyrics，AGPL-3.0-or-later）：原文/譯文配對、字級 clamp(25px,4.4vw,62px)，未唱 primary 34%、唱中 accent 雙層光暈，上一句 .52 模糊、下一句不虛化提前看。', status: 'implemented', group: '列表系', origin: 'folia-mod' },

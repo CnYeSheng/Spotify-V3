@@ -226,6 +226,6 @@ test('接線：playback-logic 在 script.js 前載入且進 SW 快取清單', ()
   assert.ok(scriptIdx > logicIdx, 'playback-logic.js 須在 script.js 之前載入');
   assert.ok(swSource.includes("'/js/modules/playback-logic.js'"),
     'sw.js STATIC_ASSETS 應含 playback-logic.js');
-  assert.ok(swSource.includes("const STATIC_CACHE = 'static-v44';"),
-    'sw.js 版號應遞增至 static-v44');
+  assert.ok(swSource.includes("const STATIC_CACHE = 'static-v45';"),
+    'sw.js 版號應遞增至 static-v45');
 });
