@@ -100,5 +100,5 @@ test('LIZI 第 4 批移植層：全螢幕/光敏/降載，sw v51', () => {
   assert.ok(layer.includes('opacity: calc(.66 * var(--stage-glow,.75))'), '隧道眩光封頂');
   assert.ok(layer.includes('opacity: calc(.58 * var(--stage-glow,.75))'), '黑色電影 flash 封頂');
   assert.ok(layer.includes('opacity: calc(.68 * var(--stage-glow,.75))'), '水底光柱封頂');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v58';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v59';"));
 });

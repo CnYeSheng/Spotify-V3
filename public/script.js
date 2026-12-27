@@ -195,6 +195,12 @@ class SpotifyLyricsPlayer {
         // 共用同一張畫布與同一條 rAF，mode 記錄目前是哪種樣式在跑；
         // 其餘樣式完全不跑 rAF）
         this._stageFx = { canvas: null, ctx: null, rafId: 0, particles: [], lastTs: 0, width: 0, height: 0, dpr: 1, mode: '' };
+        // Folium 模組宿主（folium-host.js）：已接通模組在全螢幕舞台
+        // 由模組本體 client.mjs 渲染；嵌入列表維持既有列表行為。
+        this._foliumHost = null;
+        this._foliumModActive = false; // 模組已掛載或載入中（原生舞台讓位）
+        this._foliumModUnavailable = {}; // modId -> true（尚未 vendor/載入失敗，本次工作階段退回原生舞台）
+        this._foliumLyricsKey = '';
         this.fontSize = 'medium';
         this.updateInterval = null;
         this.lyricsUpdateTimeout = null;
@@ -5576,7 +5582,8 @@ class SpotifyLyricsPlayer {
             if (this._isFullscreenStageActive() && Number.isFinite(Number(currentTime))) {
                 try {
                     this.currentLyricIndex = this._stageIndexForTime(Number(currentTime));
-                    this._updateLyricStage(Number(currentTime));
+                    if (this._foliumModActive) this._foliumHost?.update();
+                    else this._updateLyricStage(Number(currentTime));
                 } catch (error) {
                     console.warn('[LyricStage] 舞台更新失敗（已隔離）:', error);
                 }
@@ -5662,7 +5669,8 @@ class SpotifyLyricsPlayer {
         // 差別只在 CSS 依樣式換裝（.lyric-embedded-list）。
         if (this._isFullscreenStageActive()) {
             try {
-                this._updateLyricStage(Number.isFinite(Number(currentTime)) ? Number(currentTime) : this._stageLastTime);
+                if (this._foliumModActive) this._foliumHost?.update();
+                else this._updateLyricStage(Number.isFinite(Number(currentTime)) ? Number(currentTime) : this._stageLastTime);
             } catch (error) {
                 // 例外隔離：舞台渲染出錯不能往上拋，否則 updateProgress 的
                 // rAF 迴圈在排下一幀前就中斷，進度與歌詞會一起凍結。
@@ -5828,6 +5836,143 @@ class SpotifyLyricsPlayer {
         this._lyricStyleSettings.fullscreenStage = false;
         this._closeLyricStylePanel();
         this._applyLyricStyleSettings(true);
+    }
+
+    // ---- Folium 模組宿主整合（模組本體渲染，見 js/modules/folium-host.js）----
+    // 已接通模組（已發送/已發送·iOS 26/黑膠）在全螢幕舞台由模組自己
+    // 的 client.mjs 渲染；嵌入列表維持列表。模組崩潰退回經典列表並
+    // 提示；模組檔尚未 vendor/載入失敗則退回既有原生舞台並提示一次。
+
+    _foliumModForCurrentStyle() {
+        if (!window.FoliumHost || !this._lyricStyleSettings) return null;
+        return window.FoliumHost.modForStyle(this._lyricStyleSettings.styleId);
+    }
+
+    _ensureFoliumHost() {
+        if (this._foliumHost) return this._foliumHost;
+        if (!window.FoliumHost) return null;
+        this._foliumHost = window.FoliumHost.createHost({
+            importModule: (url) => import(new URL(url, document.baseURI).href),
+            fetchJson: async (url) => {
+                const res = await fetch(new URL(url, document.baseURI).href);
+                if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + url);
+                return res.json();
+            },
+            fetch: (url, init) => fetch(url, init),
+            storage: window.localStorage,
+            toast: (message) => this.showToast(message),
+            onLog: (level, modId, message) => {
+                if (level === 'error') console.warn(`[Folium:${modId}]`, message);
+            },
+            playbackControl: async (action, arg) => {
+                if (action === 'seek') return this.seekTo(arg * 1000);
+                if (action === 'seekToLyricTime') {
+                    return this.seekTo(arg * 1000 - (this.lyricsTimeOffset || 0));
+                }
+                if (action === 'toggle' || action === 'play' || action === 'pause') {
+                    const playing = Boolean(this.currentTrack?.isPlaying);
+                    if (action === 'toggle' || (action === 'play') !== playing) {
+                        this.playPauseBtn?.click();
+                    }
+                    return undefined;
+                }
+                if (action === 'next') return window.spotifyWebPlayer?.nextTrack?.();
+                if (action === 'previous') return window.spotifyWebPlayer?.previousTrack?.();
+                return undefined;
+            }
+        });
+        return this._foliumHost;
+    }
+
+    // 餵給宿主的播放狀態快照（宿主映射成 FoliumStageContext）
+    _foliumState() {
+        const bg = this._backgroundContext();
+        const settings = this._lyricStyleSettings || {};
+        return {
+            lyrics: this.lyrics || [],
+            lyricsKey: this._foliumLyricsKey,
+            durationMs: this.currentTrack ? Number(this.currentTrack.duration) || 0 : 0,
+            track: this.currentTrack ? {
+                id: this.currentTrack.id,
+                name: this.currentTrack.name || '',
+                artist: this.currentTrack.artist || '',
+                album: this.currentTrack.album || null,
+                image: this.currentTrack.image || null
+            } : null,
+            lyricTimeMs: this.getCurrentProgress() + (this.lyricsTimeOffset || 0),
+            playbackMs: this.getCurrentProgress(),
+            isPlaying: Boolean(this.currentTrack?.isPlaying),
+            coverUrl: bg.coverUrl,
+            theme: {
+                name: document.documentElement.dataset.theme || 'spotify-v3',
+                backgroundColor: bg.theme.backgroundColor,
+                primaryColor: bg.theme.primaryColor,
+                accentColor: bg.theme.accentColor,
+                secondaryColor: bg.theme.secondaryColor,
+                animationIntensity: settings.intensity || 'normal',
+                isDaylight: bg.isDaylight
+            },
+            transparentBackdrop: settings.transparentBackdrop === true,
+            display: { showText: true, lyricsFontScale: 1 },
+            convertText: typeof convertToTraditional === 'function'
+                ? (s) => convertToTraditional(s) : null
+        };
+    }
+
+    _onFoliumModError(info) {
+        const kind = info && info.kind;
+        const modId = info && info.modId;
+        this._foliumModActive = false;
+        this._stageEl?.classList.remove('folium-mod-active');
+        const modStage = document.getElementById('folium-mod-stage');
+        if (modStage) modStage.hidden = true;
+        if (kind === 'not-vendored' || kind === 'load-failed' ||
+            kind === 'invalid-manifest' || kind === 'invalid-entry' || kind === 'no-mod') {
+            // 模組檔尚未就緒：本次工作階段不再重試，退回既有原生舞台
+            if (modId && !this._foliumModUnavailable[modId]) {
+                this._foliumModUnavailable[modId] = true;
+                this.showToast('模組本體尚未就緒，先以現有樣式顯示');
+            }
+            if (this._isFullscreenStageActive() && this.lyrics?.length) {
+                this._stageState.key = '';
+                this._updateLyricStage(this.getCurrentProgress() + (this.lyricsTimeOffset || 0));
+            }
+            return;
+        }
+        // 模組已載入但 activate/mount/執行崩潰：退回經典列表並提示
+        this.showToast('模組樣式出錯，已退回經典列表');
+        if (this._lyricStyleSettings && this._lyricStyleSettings.styleId !== 'classic') {
+            this._lyricStyleSettings.styleId = 'classic';
+            this._applyLyricStyleSettings(true);
+        }
+    }
+
+    // 全螢幕＋已接通模組樣式 → 掛載模組本體；其餘情況卸載。
+    // 回傳 true 表示模組接管舞台（原生舞台渲染跳過）。
+    _syncFoliumModStage(fullscreenActive) {
+        const mod = fullscreenActive ? this._foliumModForCurrentStyle() : null;
+        const modStage = document.getElementById('folium-mod-stage');
+        if (!mod || this._foliumModUnavailable[mod.modId] || !modStage) {
+            if (this._foliumModActive) {
+                this._foliumHost?.unmount();
+                this._foliumModActive = false;
+                this._stageEl?.classList.remove('folium-mod-active');
+                if (modStage) modStage.hidden = true;
+            }
+            return false;
+        }
+        const host = this._ensureFoliumHost();
+        if (!host) return false;
+        this._foliumModActive = true;
+        modStage.hidden = false;
+        this._stageEl?.classList.add('folium-mod-active');
+        host.mountStyle({
+            styleId: mod.styleId,
+            container: modStage,
+            getState: () => this._foliumState(),
+            onError: (info) => this._onFoliumModError(info)
+        }).catch(() => { /* 錯誤已由 onError 處理（退回原生/經典） */ });
+        return true;
     }
 
     // 全螢幕封面背景同步：目前歌曲封面模糊鋪滿＋暗化（CSS），
@@ -6266,7 +6411,20 @@ class SpotifyLyricsPlayer {
             name.textContent = style.name;
             const meta = document.createElement('span');
             meta.className = 'lyric-style-card-meta';
-            meta.textContent = planned ? '即將推出' : (style.group || '');
+            // 已接通 Folium 宿主的樣式：全螢幕由社區模組本體渲染
+            const foliumMod = !planned && window.FoliumHost
+                ? window.FoliumHost.modForStyle(style.id) : null;
+            if (foliumMod) {
+                meta.textContent = (style.group || '') + ' · ';
+                const badge = document.createElement('span');
+                badge.className = 'folium-mod-badge';
+                badge.textContent = '模組本體';
+                meta.appendChild(badge);
+                card.title = style.concept +
+                    `（全螢幕舞台由 Folium 模組 ${foliumMod.modId} 本體渲染，${foliumMod.license}）`;
+            } else {
+                meta.textContent = planned ? '即將推出' : (style.group || '');
+            }
             card.append(preview, name, meta);
             if (!planned) {
                 card.addEventListener('click', () => {
@@ -6373,7 +6531,12 @@ class SpotifyLyricsPlayer {
         // 是新的，只補一次餵入讓逐字狀態對齊，不重置捲動。
         this._stageState.key = '';
         if (stageActive) this._startStageClock(); else this._stopStageClock();
-        if (fullscreenActive) {
+        // Folium 模組本體接管全螢幕舞台時，原生舞台渲染跳過；
+        // 嵌入列表/classic 時卸載模組，維持既有列表行為。
+        const foliumActive = this._syncFoliumModStage(fullscreenActive);
+        if (fullscreenActive && foliumActive) {
+            this._foliumHost?.update();
+        } else if (fullscreenActive) {
             if (this.lyrics && this.lyrics.length > 0) {
                 this._updateLyricStage(this._stageLastTime || (this.getCurrentProgress() + this.lyricsTimeOffset));
             } else {
@@ -6404,7 +6567,11 @@ class SpotifyLyricsPlayer {
             if (document.hidden) return;
             try {
                 const now = this.getCurrentProgress() + (this.lyricsTimeOffset || 0);
-                if (this._isFullscreenStageActive()) {
+                if (this._isFullscreenStageActive() && this._foliumModActive) {
+                    // 模組本體：餵播放時鐘（換歌/換歌詞宿主自行重掛載，
+                    // 逐字時間由宿主 rAF 以 lyricTime 餵入模組）
+                    this._foliumHost?.update();
+                } else if (this._isFullscreenStageActive()) {
                     this._updateLyricStage(now);
                 } else {
                     this.updateLyricsHighlight(now);
@@ -6424,9 +6591,18 @@ class SpotifyLyricsPlayer {
 
     _onLyricsChangedForStage() {
         if (!window.LyricStyles) return;
+        // Folium 宿主以此 key 判斷歌詞/歌曲變化並重掛載模組
+        this._foliumLyricsKey = [
+            this.currentTrack?.id || '',
+            this.lyricsType || '',
+            (this.lyrics || []).length,
+            this.lyrics?.[0]?.time || 0,
+            Date.now()
+        ].join('|');
+        if (this._foliumModActive) this._foliumHost?.update();
         this._stageSections = window.LyricStyles.splitSections(this.lyrics || []);
         this._stageState = { key: '', index: -999, sectionIndex: -999, words: [], chars: [], charRevealed: -1, lineBucket: -1, hanabiBucket: -1, interlude: null, clockKey: '', interactBucket: -1, interactWord: -999, lastPulseAt: 0, pulseParity: 0 };
-        if (this._isFullscreenStageActive()) {
+        if (this._isFullscreenStageActive() && !this._foliumModActive) {
             this._updateLyricStage(this.getCurrentProgress() + this.lyricsTimeOffset);
         } else if (this._isLyricStageActive() && this.lyrics && this.lyrics.length > 0) {
             // 嵌入列表：新歌詞立即高亮目前句（列表 DOM 已由 displayLyrics 重建）

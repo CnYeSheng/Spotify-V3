@@ -23050,3 +23050,34 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="signal-tear"] .lyric-s
 .lyric-stage[data-style="signal-tear"][data-line-phase="3"] .lyric-stage-backdrop::after { opacity: .95; }
 .lyric-stage[data-style="spatial-wandering-line"][data-line-phase="1"] .lyric-stage-backdrop::after { transform: translateY(-46%); }
 .lyric-stage[data-style="spatial-wandering-line"][data-line-phase="2"] .lyric-stage-backdrop::after { transform: translateY(38%); }
+
+/* Folium 模組本體舞台（folium-host.js）：模組吃滿全螢幕舞台，
+   原生舞台子元素（封面/大字/粒子等）在此模式全部讓位。
+   嵌入列表模式不掛模組，維持既有列表。 */
+.lyric-stage .folium-mod-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    text-align: initial;
+}
+/* 封面/布景保留在模組之下（透明背景模組透出宿主背景，hostLayers.background）；
+   原生大字/粒子/時計/間奏讓位給模組本體 */
+.lyric-stage.folium-mod-active > .lyric-stage-pulse,
+.lyric-stage.folium-mod-active > .lyric-stage-canvas,
+.lyric-stage.folium-mod-active > .lyric-stage-clock,
+.lyric-stage.folium-mod-active > .lyric-stage-prev2,
+.lyric-stage.folium-mod-active > .lyric-stage-prev,
+.lyric-stage.folium-mod-active > .lyric-stage-current,
+.lyric-stage.folium-mod-active > .lyric-stage-translation,
+.lyric-stage.folium-mod-active > .lyric-stage-next,
+.lyric-stage.folium-mod-active > .lyric-stage-next2,
+.lyric-stage.folium-mod-active > .lyric-stage-interlude {
+    display: none !important;
+}
+.lyric-stage.folium-mod-active {
+    padding: 0;
+}
+.lyric-style-card-meta .folium-mod-badge {
+    color: var(--accent, #1ed760);
+    font-weight: 600;
+}

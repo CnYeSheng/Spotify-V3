@@ -66,5 +66,5 @@ test('LIZI 第 2 批移植層：全螢幕/光敏/降載，sw v49', () => {
   // 雷暴光敏安全：11s 長週期、峰值 opacity 封頂 .18
   assert.ok(layer.includes('liziAnvilFlash calc(11s'), '閃電長週期');
   assert.ok(layer.includes('92% { opacity: .18; }'), '閃電亮度封頂');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v58';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v59';"));
 });

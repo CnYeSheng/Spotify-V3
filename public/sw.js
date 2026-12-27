@@ -1,5 +1,5 @@
 const CACHE_NAME = 'spotify-lyrics-player-v2';
-const STATIC_CACHE = 'static-v58';
+const STATIC_CACHE = 'static-v59';
 const DYNAMIC_CACHE = 'dynamic-v2';
 
 // 需要快取的靜態資源（每個路徑都必須在 public/ 實際存在，
@@ -29,6 +29,9 @@ const STATIC_ASSETS = [
   '/js/modules/visual-presets.js',
   '/js/modules/visual-layer.js',
   '/js/modules/playback-logic.js',
+  '/js/modules/folium-host.js',
+  // Folium 模組檔（/folium-mods/<id>/client.mjs 等）按需動態載入，
+  // 不全 precache；首次載入後由下方 stale-while-revalidate 快取。
   '/spotify-web-player.js',
   '/spotify-player-manager.js',
   '/lyrics-manager.js',

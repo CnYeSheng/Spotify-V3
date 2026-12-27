@@ -70,5 +70,5 @@ test('LIZI 第 7+8 批：NOTICE/docs 載明來源/空檔/cnb 查證，sw v54', (
   assert.equal((audit.match(/已移植（LIZI 空檔補移植第 4 批）/g) || []).length, 8, '盤點表補移植第 4 批 8 列');
   assert.ok(audit.includes('LIZI 原版已移植 32 種'), '最終移植數字');
   assert.ok(audit.includes('LIZI 剩 32 種全為空檔'), '最終空檔數字');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v58';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v59';"));
 });

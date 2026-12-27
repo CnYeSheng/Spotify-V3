@@ -420,6 +420,9 @@
                     <div class="lyric-stage-next" aria-hidden="true"></div>
                     <div class="lyric-stage-next2" aria-hidden="true"></div>
                     <div class="lyric-stage-interlude" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+                    <!-- Folium 模組本體舞台：已接通的社區模組（已發送/已發送·iOS 26/黑膠）
+                         在全螢幕時由模組自己的 client.mjs 在此容器渲染（宿主 js/modules/folium-host.js） -->
+                    <div id="folium-mod-stage" class="folium-mod-stage" hidden></div>
                 </div>
 
                 <!-- 歌詞樣式選擇面板（格狀：名稱＋CSS 小預覽；119 implemented、planned 0（第二十二批截圖新增 7 種）） -->
@@ -1042,6 +1045,8 @@
     <script src="js/modules/visual-layer.js"></script>
     <!-- 播放控制純邏輯（seek clamp/路徑/續播保底），script.js 會用到，須先載入 -->
     <script src="js/modules/playback-logic.js"></script>
+    <!-- Folium 模組宿主：直接執行社區模組 client.mjs（模組檔在 folium-mods/ 按需載入） -->
+    <script src="js/modules/folium-host.js"></script>
     <script src="script.js"></script>
     <script src="lyrics-search.js"></script>
     <script src="lyrics-manager.js"></script>

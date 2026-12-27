@@ -52,5 +52,5 @@ test('LIZI 補移植第 4 批：最終數字/NOTICE/sw', () => {
   assert.ok(audit.includes('剩 0 種無源'), '剩 0 無源');
   assert.ok(notice.includes('LIZI empty-stage backfill batch 4 of 4'), 'NOTICE 批次');
   assert.ok(notice.includes('0 remain without source'), 'NOTICE 最終');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v58';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v59';"));
 });

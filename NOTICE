@@ -799,3 +799,45 @@ LIZI empty-stage backfill batch 4 of 4 (2026-12-27, final)
   (155 rules / 189 selectors / 8 keyframes).
   All 32 empty-stage LIZI styles had community module
   bodies and are now ported; 0 remain without source.
+
+----------------------------------------------------------------------
+Folium module host runtime (wave 1, 2026-12-27)
+----------------------------------------------------------------------
+
+This project now includes a Folium module host
+(public/js/modules/folium-host.js, original code written for this
+project) that loads and executes community module bodies directly
+instead of reimplementing their styles. Module files are vendored
+unmodified under public/folium-mods/<mod-id>/ (mod.json, client.mjs
+and its relative imports, LICENSE); compatibility shims live only
+in the host layer. Modules are trusted code, not sandboxed (same
+model as Folia); only license-verified modules are vendored.
+
+Connected representative modules (vendoring pending owner go-ahead
+after an execution-risk notice on the fetched sources; until the
+files land, the host reports not-vendored and the player falls back
+to the existing native stage):
+
+  - sent: lizi-imessage-504 by LIZI (woshi32s), MIT.
+    https://github.com/woshi32s/folia-mod-lizi-imessage-504
+    path lizi-imessage-504, commit
+    14e03a2d414b8f93e71ae84650298e3ebef9c547
+    (folium-compound mods/community/lizi-imessage-504).
+  - sent-ios26: lizi-669-sent-ios26 by furry-maimai-fork,
+    AGPL-3.0. https://github.com/furry-maimai-fork/lizi-mods
+    path lizi-669-sent-ios26, commit
+    80d2dd5bdd47ddc17e34f97917b9a7512c1039e6
+    (folium-compound mods/community/lizi-669-sent-ios26).
+    Original LIZI form by woshi32s, publicly used with attribution
+    per the module README.
+  - vinyl: vinyl-disc by Zhangyx0824, MIT.
+    https://github.com/Zhangyx0824/folia-mod-vinyl-disc
+    path vinyl-disc, commit
+    8c8a3acc4ee5d21b84bc646e60ec48f59c40922c
+    (folium-compound mods/community/vinyl-disc).
+
+Module format reference: Folia (chthollyphile/folia-major)
+mods/README.md Folium 1 specification and the generated Folium API
+reference (contract Folium 1.7), read as documentation only.
+Host design, API mapping and compatibility limits:
+docs/folium-host.md.
