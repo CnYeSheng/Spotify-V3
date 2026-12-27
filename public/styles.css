@@ -24570,3 +24570,333 @@ html[data-lyric-fullscreen="on"] .lyric-stage[data-style="miside-drop"] .lyric-s
     .lyric-stage[data-style="miside-drop"].stage-line-complete .lyric-stage-current { animation: none; }
     .lyric-stage[data-style="text-flash"] .lyric-stage-current { transform: none; }
 }
+
+/* ============================================================
+   Folium 模組移植層 第二批（2026-12-27）
+   ------------------------------------------------------------
+   zilux2-folia 六模組（furry-maimai-fork/zilux2-folia，
+   AGPL-3.0-only；上游 Zilux2 KaFuuChino2006 AGPL-3.0，
+   摘星/失真頻道內嵌 Three.js MIT 不搬）。照原碼排版/配色/
+   動畫邏輯/預設參數移植取代原創版，疊在既有規則之後。
+   保留：全螢幕目前句置中、互動（--line-progress/脈衝）、
+   效能封頂、光敏安全（頻閃/故障封頂）、英文不重疊、
+   嵌入列表/music-card/預覽。
+   ============================================================ */
+
+/* ---- 話語 huayu（mods/huayu，AGPL-3.0-only）：整首歌聊天記錄，
+   每句一則訊息氣泡（30 種形狀，預設 shapePool=underline/rail/
+   elbow/orbit/route/brackets/wave 隨機、shape=bubble）、
+   bubbleStyle=auto 隨封面主色（jelly 海藍/cream 奶霜/ink 黑莓
+   為固定質感）、baseRatio .755、widthRatio .56、visibleCount 6、
+   unlitOpacity .4、glow 開、enterMs 700、overshoot 2.2、
+   elasticity .88、enterElastic .74、swayAngle 12、bgMode=off
+   透明底透出宿主背景、譯文畫在氣泡內。本專案：目前句為
+   accent 氣泡（auto 隨封面）置中、未唱字 opacity .4、唱中
+   辉光、入場 700ms 彈性過衝（封頂 scale 1.04 英文不重疊）、
+   前後句為上下訊息列。 ---- */
+.lyric-stage[data-style="huayu"] { --stage-ink: #2b2530; --stage-dim: rgba(43,37,48,.55); --pulse-color: var(--accent, #95ec69); }
+.lyric-stage[data-style="huayu"] .lyric-stage-backdrop {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, #f5f1ea), #ece5d8);
+    animation: none;
+}
+.lyric-stage[data-style="huayu"] .lyric-stage-backdrop::before,
+.lyric-stage[data-style="huayu"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="huayu"] .lyric-stage-current {
+    font-size: calc(clamp(1.5rem, 4.2vw, 2.9rem) * var(--stage-font-scale, 1));
+    font-weight: 600; line-height: 1.42; text-align: left; color: #2b2530;
+    max-width: 56%; width: fit-content; margin-inline: auto;
+    background: color-mix(in srgb, var(--accent) 34%, #fdfaf6);
+    border-radius: 1.1em; padding: .52em .78em;
+    box-shadow: 0 .35em 1.1em rgba(43,37,48,.16), inset 0 1px 0 rgba(255,255,255,.65);
+    animation: foliumHuayuIn calc(.7s / var(--stage-motion, 1)) cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes foliumHuayuIn {
+    0% { opacity: 0; transform: translateY(.55em) scale(.94); }
+    62% { opacity: 1; transform: translateY(-.06em) scale(1.04); }
+    100% { opacity: 1; transform: none; }
+}
+.lyric-stage[data-style="huayu"] .stage-word { display: inline-block; margin-inline: .05em; background: none; -webkit-text-fill-color: currentColor; transition: opacity .22s ease, text-shadow .22s ease; }
+.lyric-stage[data-style="huayu"] .stage-word.waiting { opacity: .4; color: #2b2530; transform: none; filter: none; text-shadow: none; }
+.lyric-stage[data-style="huayu"] .stage-word.active { opacity: 1; color: #2b2530; transform: translateY(-1px); text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 75%, transparent); }
+.lyric-stage[data-style="huayu"] .stage-word.passed { opacity: 1; color: #2b2530; transform: none; }
+.lyric-stage[data-style="huayu"] .stage-whole-line { opacity: 1; color: #2b2530; }
+.lyric-stage[data-style="huayu"] .lyric-stage-prev,
+.lyric-stage[data-style="huayu"] .lyric-stage-next {
+    color: rgba(43,37,48,.62); background: rgba(253,250,246,.88); border-radius: 1em;
+    padding: .42em .72em; width: fit-content; max-width: 56%; margin-inline: auto;
+    box-shadow: 0 .2em .7em rgba(43,37,48,.10);
+}
+.lyric-stage[data-style="huayu"] .lyric-stage-translation { color: rgba(43,37,48,.66); }
+.lyric-style-preview.preview-huayu { background: linear-gradient(180deg, #f5f1ea, #ece5d8); }
+.lyric-style-preview.preview-huayu i:nth-child(2) { background: color-mix(in srgb, var(--accent) 45%, #fdfaf6); }
+
+/* ---- 摘星 stargazing（mods/zhaixing，AGPL-3.0-only；Three.js
+   MIT 不搬）：銀河星塵聚字、銀盤傾角 inclination 17°、orbit
+   100%、luminance 100%、gather 1250ms 飛行聚字、reveal 760ms
+   成字、scale 100%、emphasis 重點詞放大、followCover 開、
+   固定四套配色 orion 星河 gas #598fff/rim #a286ff/heart
+   #ffc894（ice #52cfec/#517dff/#b2faff、rose #ae7af7/#ff7baf/
+   #ffe2c7、amber #cf936a/#ed7e73/#ffdf9e）。本專案：傾斜
+   17° 銀盤橢圓星雲（CSS 漸層封頂）、逐字 1.25s 聚攏淡入、
+   唱中 heart 色辉光放大（封頂 1.1）、唱過 rim 色留星軌。 ---- */
+.lyric-stage[data-style="stargazing"] { --stage-ink: #ffc894; --stage-dim: rgba(162,134,255,.5); --pulse-color: #598fff; }
+.lyric-stage[data-style="stargazing"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(rgba(255,255,255,.85) 1px, transparent 1.6px),
+        radial-gradient(ellipse 92% 34% at 50% 52%, rgba(89,143,255,.30), rgba(162,134,255,.16) 46%, transparent 72%),
+        radial-gradient(ellipse 34% 20% at 50% 50%, rgba(255,200,148,.34), transparent 70%),
+        linear-gradient(168deg, #04061a, #0a0f33 56%, #03040f);
+    background-size: 191px 173px, auto, auto, auto;
+    transform: rotate(-4deg) scale(1.06);
+    opacity: calc(.82 + var(--line-progress, 0) * .18);
+    animation: foliumZhaixingOrbit calc(46s / var(--stage-motion, 1)) linear infinite;
+}
+@keyframes foliumZhaixingOrbit { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: 191px 0, 0 0, 0 0, 0 0; } }
+.lyric-stage[data-style="stargazing"] .lyric-stage-backdrop::before,
+.lyric-stage[data-style="stargazing"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="stargazing"] .lyric-stage-current {
+    font-size: calc(clamp(2rem, 5.6vw, 4rem) * var(--stage-font-scale, 1));
+    font-weight: 700; line-height: 1.35; text-align: center; color: #ffc894;
+    text-shadow: 0 0 26px rgba(89,143,255,.55);
+}
+.lyric-stage[data-style="stargazing"] .stage-word {
+    display: inline-block; margin-inline: .08em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity 1.25s ease, transform .76s cubic-bezier(.22,1,.36,1), color .4s ease, text-shadow .4s ease;
+}
+.lyric-stage[data-style="stargazing"] .stage-word.waiting { opacity: .18; transform: translateY(.28em) scale(.8); color: #598fff; filter: blur(1.5px); text-shadow: none; }
+.lyric-stage[data-style="stargazing"] .stage-word.active {
+    opacity: 1; transform: scale(1.1); color: #fff3e2; filter: none;
+    text-shadow: 0 0 18px #ffc894, 0 0 42px rgba(89,143,255,.8);
+}
+.lyric-stage[data-style="stargazing"] .stage-word.passed { opacity: .92; transform: none; color: #cdbcf5; filter: none; text-shadow: 0 0 12px rgba(162,134,255,.65); }
+.lyric-stage[data-style="stargazing"] .stage-whole-line { opacity: 1; color: #ffc894; text-shadow: 0 0 calc(10px + var(--line-progress, 0) * 20px) rgba(89,143,255,.8); }
+.lyric-stage[data-style="stargazing"] .lyric-stage-prev,
+.lyric-stage[data-style="stargazing"] .lyric-stage-next { color: rgba(162,134,255,.55); }
+.lyric-stage[data-style="stargazing"] .lyric-stage-translation { color: rgba(255,227,196,.82); }
+.lyric-style-preview.preview-stargazing { background: radial-gradient(ellipse 90% 36% at 50% 54%, rgba(89,143,255,.5), transparent 72%), linear-gradient(168deg, #04061a, #0a0f33); }
+.lyric-style-preview.preview-stargazing i:nth-child(1) { background: #ffc894; }
+
+/* ---- 月落星階 moon-steps（mods/moonfall，AGPL-3.0-only）：
+   螺旋金階、月相、星海、極光、弧形歌詞；68 參數預設
+   descent 60、spin 4°/s、rise 65、fontSize 100、letterGap
+   100、arc 100、highlight 80、bloom 80、sparks 75、ocean 開、
+   followCover 開、palette 月金 gold 255,211,108 / pale
+   255,243,190 / sky #01041b / nebula 24,61,150（冰藍/蔷薇/
+   翡翠三套略）。本專案：月金配色、字詞沿弧錯落（--wi 相位
+   近似弧排）、唱中金輝＋星火光暈、階梯金線扶手（backdrop
+   雙線）、月相圓盤右上。 ---- */
+.lyric-stage[data-style="moon-steps"] { --stage-ink: rgb(255,243,190); --stage-dim: rgba(255,211,108,.42); --pulse-color: rgb(255,211,108); }
+.lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(circle at 82% 16%, rgb(255,243,190) 0 34px, rgba(255,211,108,.35) 36px 52px, transparent 78px),
+        radial-gradient(rgba(255,255,255,.8) 1px, transparent 1.6px),
+        radial-gradient(ellipse 86% 48% at 50% 88%, rgba(24,61,150,.5), transparent 72%),
+        linear-gradient(172deg, #01041b, #071033 58%, #01030f);
+    background-size: auto, 173px 157px, auto, auto;
+    animation: none;
+}
+.lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::before {
+    content: ''; position: absolute; left: 6%; right: 6%; bottom: 15%; height: 26%; pointer-events: none;
+    background:
+        repeating-linear-gradient(180deg, transparent 0 26px, rgba(255,211,108,.34) 27px 28px, transparent 29px 54px);
+    transform: perspective(520px) rotateX(58deg); transform-origin: bottom;
+    opacity: calc(.45 + var(--line-progress, 0) * .4);
+}
+.lyric-stage[data-style="moon-steps"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="moon-steps"] .lyric-stage-current {
+    font-size: calc(clamp(2rem, 5.6vw, 4rem) * var(--stage-font-scale, 1));
+    font-weight: 700; line-height: 1.4; letter-spacing: .06em; text-align: center; color: rgb(255,243,190);
+}
+.lyric-stage[data-style="moon-steps"] .stage-word {
+    display: inline-block; margin-inline: .09em; background: none; -webkit-text-fill-color: currentColor;
+    transform: translateY(calc(sin(var(--wi, 0) * .9) * .14em * var(--stage-motion, 1)));
+    transition: opacity .4s ease, color .35s ease, text-shadow .35s ease;
+}
+.lyric-stage[data-style="moon-steps"] .stage-word.waiting { opacity: .34; color: rgb(255,211,108); text-shadow: none; filter: none; }
+.lyric-stage[data-style="moon-steps"] .stage-word.active {
+    opacity: 1; color: #fffbe8;
+    transform: translateY(calc(sin(var(--wi, 0) * .9) * .14em * var(--stage-motion, 1) - .08em)) scale(1.09);
+    text-shadow: 0 0 16px rgb(255,211,108), 0 0 40px rgba(255,211,108,.75);
+}
+.lyric-stage[data-style="moon-steps"] .stage-word.passed { opacity: .95; color: rgb(255,243,190); text-shadow: 0 0 10px rgba(255,211,108,.55); }
+.lyric-stage[data-style="moon-steps"] .stage-whole-line { opacity: 1; color: rgb(255,243,190); text-shadow: 0 0 calc(8px + var(--line-progress, 0) * 18px) rgba(255,211,108,.8); }
+.lyric-stage[data-style="moon-steps"] .lyric-stage-prev,
+.lyric-stage[data-style="moon-steps"] .lyric-stage-next { color: rgba(255,211,108,.48); }
+.lyric-stage[data-style="moon-steps"] .lyric-stage-translation { color: rgba(255,243,190,.84); }
+.lyric-style-preview.preview-moon-steps { background: radial-gradient(circle at 82% 18%, rgb(255,243,190) 0 12px, transparent 20px), linear-gradient(172deg, #01041b, #071033); }
+.lyric-style-preview.preview-moon-steps i:nth-child(1) { background: rgb(255,211,108); }
+
+/* ---- 流麻閃粉 glitter-flow（mods/sandglint，AGPL-3.0-only）：
+   WebGL2 流體顏料＋閃粉微片＋3D 跟隨運鏡；60 參數預設
+   motion 100、fade 500ms、stretch 150、elastic 150、
+   elasticSoft 80、sentenceTime 2200、hold 1550、dissolve
+   1600、size 94、weight 700、shadow 18、bevel 30、bloom 90、
+   flakes 85、sparkle 35、palette 原彩 #ff7511/#1c40ff/
+   #ff2113/#0eff8e/#7513ff、flow 循環變化。本專案：原彩五色
+   流體色團（大面積模糊漸層緩流，效能封頂單層）＋閃粉點陣、
+   逐字 500ms 漸顯＋彈性落定（封頂 scale 1.08）、唱中白芯
+   彩邊辉光、唱過融化淡出至 .6。 ---- */
+.lyric-stage[data-style="glitter-flow"] { --stage-ink: #fff; --stage-dim: rgba(255,255,255,.45); --pulse-color: #ff7511; }
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop {
+    background:
+        radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.7px),
+        radial-gradient(ellipse 56% 44% at 24% 30%, rgba(255,117,17,.5), transparent 70%),
+        radial-gradient(ellipse 52% 46% at 78% 24%, rgba(28,64,255,.52), transparent 70%),
+        radial-gradient(ellipse 58% 48% at 66% 82%, rgba(117,19,255,.48), transparent 72%),
+        radial-gradient(ellipse 44% 38% at 18% 84%, rgba(14,255,142,.34), transparent 70%),
+        linear-gradient(160deg, #0b0620, #140a2e 55%, #07040f);
+    background-size: 97px 89px, auto, auto, auto, auto, auto;
+    animation: foliumSandglintFlow calc(26s / var(--stage-motion, 1)) ease-in-out infinite alternate;
+}
+@keyframes foliumSandglintFlow { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: 97px 44px, 3% 2%, -3% 3%, -2% -3%, 3% -2%, 0 0; } }
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop::before,
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-current {
+    font-size: calc(clamp(1.9rem, 5.3vw, 3.8rem) * var(--stage-font-scale, 1));
+    font-weight: 700; line-height: 1.38; text-align: center; color: #fff;
+    text-shadow: 0 2px 0 rgba(117,19,255,.55), 0 0 24px rgba(255,117,17,.45);
+}
+.lyric-stage[data-style="glitter-flow"] .stage-word {
+    display: inline-block; margin-inline: .08em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.4,.64,1), text-shadow .35s ease;
+}
+.lyric-stage[data-style="glitter-flow"] .stage-word.waiting { opacity: .22; transform: translateY(.22em) scale(.86); filter: blur(1px); text-shadow: none; }
+.lyric-stage[data-style="glitter-flow"] .stage-word.active {
+    opacity: 1; transform: scale(1.08); filter: none; color: #fff;
+    text-shadow: 0 0 14px #ff7511, 0 0 34px rgba(255,33,19,.65), 0 2px 0 rgba(28,64,255,.6);
+}
+.lyric-stage[data-style="glitter-flow"] .stage-word.passed { opacity: .62; transform: none; filter: none; text-shadow: 0 0 10px rgba(117,19,255,.6); }
+.lyric-stage[data-style="glitter-flow"] .stage-whole-line { opacity: 1; color: #fff; text-shadow: 0 0 calc(8px + var(--line-progress, 0) * 18px) rgba(255,117,17,.75); }
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-prev,
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-next { color: rgba(255,255,255,.5); }
+.lyric-stage[data-style="glitter-flow"] .lyric-stage-translation { color: rgba(255,255,255,.86); }
+.lyric-style-preview.preview-glitter-flow { background: radial-gradient(ellipse 60% 50% at 24% 30%, rgba(255,117,17,.65), transparent 70%), radial-gradient(ellipse 56% 50% at 78% 76%, rgba(117,19,255,.6), transparent 72%), #0b0620; }
+
+/* ---- 失真頻道 glitch-channel（mods/signal-channel，
+   AGPL-3.0-only；Three.js MIT 不搬）：CRT 電視塔四分屏＋
+   「01 ON AIR」牌、鏡頭隨機繞塔、故障樣式切換；41 參數預設
+   glitch 80、flicker 30、transition 80、wordSwitch 45、
+   sweepGap 65ms、randomPalette 開、spotlights 100、glow 75、
+   shakeChance 40、shakeElastic 3.4、shakeX 51、shakeY 73、
+   shakeRollDeg 6.5、shakeAttack .32s。光敏安全：flicker
+   頻閃不移植、glitch 封頂為靜態紅青色偏＋換句單次小錯位
+   （≤3px、.32s 彈性回正）。本專案：四分屏框線＋掃描線、
+   ON AIR 紅牌（backdrop 頂部色帶近似）、逐字色偏鎖定。 ---- */
+.lyric-stage[data-style="glitch-channel"] { --stage-ink: #f2f5ff; --stage-dim: rgba(242,245,255,.42); --pulse-color: #ff2e5b; }
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-backdrop {
+    background:
+        linear-gradient(180deg, rgba(227,53,43,.92) 0 30px, transparent 30px),
+        repeating-linear-gradient(180deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px),
+        linear-gradient(90deg, transparent calc(50% - 1px), rgba(46,230,255,.28) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(180deg, transparent calc(50% - 1px), rgba(255,46,91,.24) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+        radial-gradient(ellipse 78% 58% at 50% 46%, rgba(46,230,255,.13), transparent 76%),
+        linear-gradient(165deg, #070a18, #0d1026 58%, #05060f);
+    animation: none;
+}
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-backdrop::before {
+    content: '01 ON AIR'; position: absolute; top: 4px; left: 50%; translate: -50% 0;
+    font: 700 15px/22px ui-monospace, monospace; letter-spacing: .34em; color: #fff;
+    pointer-events: none;
+}
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-current {
+    font-size: calc(clamp(1.9rem, 5.3vw, 3.8rem) * var(--stage-font-scale, 1));
+    font-weight: 800; line-height: 1.36; text-align: center; color: #f2f5ff;
+    animation: foliumSignalShake calc(.32s / var(--stage-motion, 1)) cubic-bezier(.34,1.4,.64,1);
+}
+@keyframes foliumSignalShake {
+    0% { transform: translate(3px, -2px) rotate(.4deg); }
+    55% { transform: translate(-2px, 1px) rotate(-.25deg); }
+    100% { transform: none; }
+}
+.lyric-stage[data-style="glitch-channel"] .stage-word {
+    display: inline-block; margin-inline: .08em; background: none; -webkit-text-fill-color: currentColor;
+    text-shadow: 2px 0 rgba(255,46,91,.75), -2px 0 rgba(46,230,255,.75);
+    transition: opacity .2s ease, text-shadow .2s ease;
+}
+.lyric-stage[data-style="glitch-channel"] .stage-word.waiting { opacity: .38; filter: none; }
+.lyric-stage[data-style="glitch-channel"] .stage-word.active {
+    opacity: 1; color: #fff; transform: scale(1.07);
+    text-shadow: 3px 0 #ff2e5b, -3px 0 #2ee6ff, 0 0 22px rgba(255,233,77,.65);
+}
+.lyric-stage[data-style="glitch-channel"] .stage-word.passed { opacity: .94; text-shadow: 1.5px 0 rgba(255,46,91,.55), -1.5px 0 rgba(46,230,255,.55); }
+.lyric-stage[data-style="glitch-channel"] .stage-whole-line { opacity: 1; color: #f2f5ff; text-shadow: 2px 0 rgba(255,46,91,.8), -2px 0 rgba(46,230,255,.8); }
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-prev,
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-next { color: rgba(242,245,255,.46); }
+.lyric-stage[data-style="glitch-channel"] .lyric-stage-translation { color: rgba(242,245,255,.84); }
+.lyric-style-preview.preview-glitch-channel { background: linear-gradient(180deg, rgba(227,53,43,.92) 0 14px, transparent 14px), repeating-linear-gradient(180deg, rgba(255,255,255,.07) 0 1px, transparent 1px 4px), #0d1026; }
+.lyric-style-preview.preview-glitch-channel i:nth-child(1) { background: #f2f5ff; box-shadow: 3px 0 #ff2e5b, -3px 0 #2ee6ff; }
+
+/* ---- 像素旅途 pixel-journey（mods/pixel-journey，
+   AGPL-3.0-only）：六處像素風景（落日海港/萤火森林/云上
+   风车/霓虹雨巷/深海遗迹/星河彼岸）輪換、圍巾小狐踩字、
+   三種演出（踩字冒險/像素爆破/世界漫游）；15 參數預設
+   speed 100、motion 100、fox 開、size 100、sparks 100、
+   scan 0、contrast 15、interval 24s、magic 開、detail 1
+   （288 像素密度）、depth 100。角色/風景資產不搬（CSS
+   像素山丘＋方塊太陽近似落日海港）；逐字四態像素漸變
+   字模以硬陰影擠出近似、目前字金色方塊底＋彈跳。 ---- */
+.lyric-stage[data-style="pixel-journey"] { --stage-ink: #fff7d6; --stage-dim: rgba(255,247,214,.45); --pulse-color: #f2c51d; }
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-backdrop {
+    background:
+        linear-gradient(180deg, transparent 0 68%, #2a1c4e 68% 76%, #1b1238 76% 86%, #120b28 86%),
+        linear-gradient(90deg, transparent 0 12%, rgba(242,197,29,.9) 12% 20%, transparent 20%),
+        linear-gradient(180deg, #2b1a5e 0%, #7a2d6e 42%, #e35d6a 66%, #f2a65a 76%, #2a1c4e 76%);
+    background-size: auto, auto 34%, auto;
+    background-position: 0 0, 0 30%, 0 0;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+    animation: none;
+}
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-backdrop::before,
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-backdrop::after { content: none; animation: none; }
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-current {
+    font-family: ui-monospace, 'Courier New', monospace;
+    font-size: calc(clamp(1.8rem, 5vw, 3.6rem) * var(--stage-font-scale, 1));
+    font-weight: 800; line-height: 1.45; letter-spacing: .05em; text-align: center; color: #fff7d6;
+    text-shadow: 3px 3px 0 #171439, 6px 6px 0 rgba(23,20,57,.55);
+}
+.lyric-stage[data-style="pixel-journey"] .stage-word {
+    display: inline-block; margin-inline: .1em; background: none; -webkit-text-fill-color: currentColor;
+    transition: opacity .18s steps(3), transform .18s steps(3), color .18s;
+}
+.lyric-stage[data-style="pixel-journey"] .stage-word.waiting { opacity: .42; transform: none; filter: none; }
+.lyric-stage[data-style="pixel-journey"] .stage-word.active {
+    opacity: 1; color: #171439; background: #f2c51d; padding-inline: .12em;
+    transform: translateY(-.14em); box-shadow: 0 .14em 0 #b98a0e, 4px 4px 0 rgba(23,20,57,.6);
+    text-shadow: none;
+}
+.lyric-stage[data-style="pixel-journey"] .stage-word.passed { opacity: 1; color: #ffe94d; transform: none; }
+.lyric-stage[data-style="pixel-journey"] .stage-whole-line { opacity: 1; color: #fff7d6; }
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-prev,
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-next { color: rgba(255,247,214,.55); font-family: ui-monospace, monospace; }
+.lyric-stage[data-style="pixel-journey"] .lyric-stage-translation { color: rgba(255,247,214,.88); }
+.lyric-style-preview.preview-pixel-journey { background: linear-gradient(180deg, #2b1a5e, #e35d6a 68%, #2a1c4e 68%); }
+.lyric-style-preview.preview-pixel-journey i:nth-child(1) { background: #f2c51d; border-radius: 0; }
+
+/* 全螢幕：第二批目前句維持正中 */
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="huayu"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="stargazing"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="moon-steps"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="glitter-flow"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="glitch-channel"] .lyric-stage-current,
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="pixel-journey"] .lyric-stage-current {
+    margin-inline: auto; text-align: center;
+}
+html[data-lyric-fullscreen="on"] .lyric-stage[data-style="huayu"] .lyric-stage-current { text-align: left; }
+@media (max-width: 640px) {
+    .lyric-stage[data-style="huayu"] .lyric-stage-current { max-width: 86%; font-size: calc(clamp(1.25rem, 6.4vw, 1.9rem) * var(--stage-font-scale, 1)); }
+    .lyric-stage[data-style="stargazing"] .lyric-stage-current,
+    .lyric-stage[data-style="moon-steps"] .lyric-stage-current,
+    .lyric-stage[data-style="glitter-flow"] .lyric-stage-current,
+    .lyric-stage[data-style="glitch-channel"] .lyric-stage-current,
+    .lyric-stage[data-style="pixel-journey"] .lyric-stage-current { font-size: calc(clamp(1.5rem, 8vw, 2.3rem) * var(--stage-font-scale, 1)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lyric-stage[data-style="huayu"] .lyric-stage-current,
+    .lyric-stage[data-style="stargazing"] .lyric-stage-backdrop,
+    .lyric-stage[data-style="glitter-flow"] .lyric-stage-backdrop,
+    .lyric-stage[data-style="glitch-channel"] .lyric-stage-current { animation: none; }
+    .lyric-stage[data-style="stargazing"] .stage-word,
+    .lyric-stage[data-style="glitter-flow"] .stage-word { transition-duration: .01s; }
+}

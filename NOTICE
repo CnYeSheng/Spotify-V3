@@ -189,7 +189,7 @@ Bundled third-party assets:
   - npm dependencies remain under their respective licenses
     (see package.json / package-lock.json).
 
-Folium market module styles (license audit + first port batch)
+Folium market module styles (license audit + port batches 1-5)
   Full audit of the 99 folia-mod styles: docs/folium-module-licenses.md
   (31 portable / 67 restricted / 1 not found, 2026-12-27).
   Ported in batch 1 (layout, color palettes, animation logic and
@@ -210,6 +210,16 @@ Folium market module styles (license audit + first port batch)
     (upstream Folia-CE community blank, AGPL-3.0).
   MIT-licensed parts remain under MIT; the combined work is
   distributed under AGPL-3.0 as above.
+  Ported in batch 2 (zilux2-folia six, AGPL-3.0-only; upstream
+  Zilux2 by KaFuuChino2006, AGPL-3.0; bundled Three.js MIT in
+  zhaixing/signal-channel is NOT included):
+  - huayu (話語), stargazing (摘星), moon-steps (月落星階),
+    glitter-flow (流麻閃粉), glitch-channel (失真頻道),
+    pixel-journey (像素旅途): furry-maimai-fork/zilux2-folia
+    mods/{huayu,zhaixing,moonfall,sandglint,signal-channel,
+    pixel-journey}. Character/scene assets (e.g. pixel-journey
+    fox, signal-channel GLTF stage) are NOT included; CRT
+    flicker is capped for photosensitivity.
   NOT ported (original implementations only, no code/CSS/artwork
   copied): the 64 LIZI ported-form styles from
   furry-maimai-fork/lizi-mods (bridge code AGPL-3.0, but the

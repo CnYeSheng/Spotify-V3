@@ -14,6 +14,10 @@
  * （虹光/52Hz/文閃/星潮·銀河/MiSide 掉落/淨屏，AGPL/MIT，
  * 見 styles.css Folium 模組移植層與 NOTICE）；LIZI 搬運版 64 種
  * 與流動字幕 3 種授權範圍限 Folia，維持原創不複製。
+ * 第二至第五批再移植 22 種（zilux2 六種/換景/活字/字潮/糖果飛行/
+ * 雙語注音/花箋/提示詞/JIZURA/動字實驗台/黑膠/波光/動感波光/
+ * IronTime/已發送/甜甜/阿虞）；巨幕/跳一跳授權證據弱且來源 repo
+ * 無模組本體，跳過維持原創；空白與淨屏同源維持區隔。
  *
  * 盤點口徑（2026-12-26 查公開 README/更新記錄/Folium 模組市場）：
  * Folia 內建樣式 19 種（v0.7.22 的 15 種 + 霧箋/町景/隱喻/調諧），
@@ -112,20 +116,20 @@
   // 第九批（最後）實作 5 種（月落星階/流麻閃粉/糖果飛行/失真頻道/像素旅途），
   // 44 列全數 implemented，面板無「即將推出」。
   var MARKET_STYLES = [
-    { id: 'huayu', name: '話語', concept: '整首歌如一段聊天記錄：目前句是發出的訊息氣泡逐字點亮，前後句是上下訊息，底部有輸入框感的節奏。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
+    { id: 'huayu', name: '話語', concept: '話語移植（furry-maimai-fork/zilux2-folia mods/huayu，AGPL-3.0-only，上游 Zilux2）：聊天記錄氣泡（auto 隨封面色、widthRatio .56），未唱字 opacity .4，唱中辉光，700ms 彈性過衝入場，前後句為上下訊息。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'vinyl', name: '黑膠唱片', concept: '封面作碟心的黑膠舞台：唱片紋路環繞、唱臂斜落，歌詞沿碟面弧線逐字亮起。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'mega-screen', name: '巨幕', concept: 'LED 大屏舞台：點陣底紋與跑馬燈帶，巨字逐字點亮如戶外廣告屏。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
-    { id: 'stargazing', name: '摘星', concept: '銀河星塵舞台：星點沿旋臂緩轉，目前字如星光聚攏發亮，唱過的字留下星軌。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'stargazing', name: '摘星', concept: '摘星移植（furry-maimai-fork/zilux2-folia mods/zhaixing，AGPL-3.0-only，上游 Zilux2）：orion 星河配色 #598fff/#a286ff/#ffc894、銀盤傾角 17°，逐字 gather 1250ms 星塵聚攏，唱中 heart 色辉光放大。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'wave-glow', name: '波光', concept: '左右同心圓波紋隨封面主色呼吸擴散，歌詞與超大水印詞置中逐字泛光。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'letterpress', name: '活字', concept: '鉛字字盤舞台：字詞如活字模逐個壓印上紙，帶墨色邊框與印刷錯位感。', status: 'implemented', group: '紙感拼貼系', origin: 'folia-mod' },
     { id: 'word-tide', name: '字潮', concept: '深海潮汐舞台：字詞沿波峰波谷起伏，目前字如浪尖泛起泡沫光，背景雙層潮帶緩慢橫移。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'text-flash', name: '文閃', concept: '文閃移植（furry-maimai-fork/wenflash，AGPL-3.0，上游 Zilux2 MIT）：#09090b 底、#f6f2ea 實心/鏤空鏈式交替、目前字 accent 色塊硬陰影，鏡頭隨進度跟唱（入場閃爍封頂單次淡入）。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'star-tide', name: '星潮·銀河', concept: '星潮·銀河移植（w0w1w2/stardrift，MIT）：星海流星、逐字由 scale .12 放大出現、唱中 accent 柔光罩與 18px 輝光，唱過縮小淡出（整行保留置中可讀）。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
-    { id: 'moon-steps', name: '月落星階', concept: '月相高懸的星海階梯舞台：字詞沿下行弧線錯落如踏階而下，目前字踏上月光亮階逐字點亮。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'glitter-flow', name: '流麻閃粉', concept: '流體顏料色團緩緩流動、Canvas 閃粉微片在其中漂浮閃爍，字詞以不同景深逐字浮現。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
+    { id: 'moon-steps', name: '月落星階', concept: '月落星階移植（furry-maimai-fork/zilux2-folia mods/moonfall，AGPL-3.0-only，上游 Zilux2）：月金配色 gold 255,211,108/sky #01041b，螺旋金階＋月相，字詞沿弧錯落，唱中金輝星火。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
+    { id: 'glitter-flow', name: '流麻閃粉', concept: '流麻閃粉移植（furry-maimai-fork/zilux2-folia mods/sandglint，AGPL-3.0-only，上游 Zilux2）：原彩五色 #ff7511/#1c40ff/#ff2113/#0eff8e/#7513ff 流體色團＋閃粉，逐字 fade 500ms 彈性落定，唱過融化淡出。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },
     { id: 'candy-flight', name: '糖果飛行', concept: '粉彩糖果丘陵與條紋糖柱之間，糖衣字詞失重漫遊浮沉，目前字裹上亮面糖衣逐字點亮。', status: 'implemented', group: '3D透視系', origin: 'folia-mod' },
-    { id: 'glitch-channel', name: '失真頻道', concept: '深夜電視頻道舞台：色條、掃描線與雜訊底紋，歌詞帶紅青色偏逐字鎖定，偶有短暫錯位（不頻閃）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
-    { id: 'pixel-journey', name: '像素旅途', concept: '像素山丘與方塊太陽的冒險舞台：等寬字詞如踏腳石排列，目前字跳上金色方塊逐字前進。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'glitch-channel', name: '失真頻道', concept: '失真頻道移植（furry-maimai-fork/zilux2-folia mods/signal-channel，AGPL-3.0-only，上游 Zilux2）：CRT 四分屏＋01 ON AIR 牌、掃描線，逐字紅青色偏鎖定，換句 .32s 彈性小錯位（flicker 頻閃依光敏安全不移植）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
+    { id: 'pixel-journey', name: '像素旅途', concept: '像素旅途移植（furry-maimai-fork/zilux2-folia mods/pixel-journey，AGPL-3.0-only，上游 Zilux2）：落日海港像素風景、等寬像素字硬陰影擠出，目前字金色 #f2c51d 方塊底彈跳踩字（角色/風景資產不搬）。', status: 'implemented', group: '場景系', origin: 'folia-mod' },
     { id: 'flowing-captions', name: '流動字幕', concept: '動態排版字幕：四種構圖逐句輪換（置中/靠左/靠右/錯落），逐字跟拍點亮並帶字幕底線。', status: 'implemented', group: '舞台大字系', origin: 'folia-mod' },
     { id: 'clean-screen', name: '淨屏', concept: '淨屏移植（furry-maimai-fork/blank，AGPL-3.0）：不渲染任何歌詞與字幕、布景全透明透出封面背景，只留一條細進度線，嵌入列表仍可讀全部歌詞。', status: 'implemented', group: '列表系', origin: 'folia-mod' },
     { id: 'code-rain', name: '代碼雨', concept: '等寬字元雨幕舞台：Canvas 字元柱緩落，歌詞在雨幕前逐字以終端綠光浮現。', status: 'implemented', group: '粒子光效系', origin: 'folia-mod' },

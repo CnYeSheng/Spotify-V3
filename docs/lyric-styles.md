@@ -1658,4 +1658,14 @@ reduced-motion、光敏安全。SW `static-v36`。
 機制（--line-progress/脈衝）保留，淨屏保留細進度線（原版全空）；
 文閃入場閃爍封頂為單次淡入（光敏安全）；空白 blank-stage 與
 淨屏同源（blank 模組），為保留區隔維持原創顯示歌詞版。
-其餘可直接移植 24 種待後續批次。
+
+第二批移植 6 種（zilux2-folia，AGPL-3.0-only，上游 Zilux2）：
+
+| 樣式 | 來源 | 授權 | 移植重點 |
+|---|---|---|---|
+| 話語 huayu | zilux2-folia `mods/huayu` | AGPL-3.0-only | 聊天氣泡 auto 隨封面、widthRatio .56、unlitOpacity .4、enterMs 700 彈性過衝 |
+| 摘星 stargazing | zilux2-folia `mods/zhaixing` | AGPL-3.0-only | orion #598fff/#a286ff/#ffc894、傾角 17°、gather 1250ms 聚字、reveal 760ms |
+| 月落星階 moon-steps | zilux2-folia `mods/moonfall` | AGPL-3.0-only | 月金 gold 255,211,108/sky #01041b、金階月相、弧排、highlight/bloom 80、sparks 75 |
+| 流麻閃粉 glitter-flow | zilux2-folia `mods/sandglint` | AGPL-3.0-only | 原彩五色流體＋閃粉、fade 500ms、elastic 150、size 94/weight 700、唱過融化 |
+| 失真頻道 glitch-channel | zilux2-folia `mods/signal-channel` | AGPL-3.0-only | CRT 四分屏＋01 ON AIR、glitch 80 色偏、shakeAttack .32s；flicker 頻閃不移植 |
+| 像素旅途 pixel-journey | zilux2-folia `mods/pixel-journey` | AGPL-3.0-only | 落日海港、像素字硬陰影、目前字 #f2c51d 方塊、detail 288、interval 24s；角色資產不搬 |

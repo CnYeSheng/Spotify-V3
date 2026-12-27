@@ -78,5 +78,5 @@ test('移植層：互動/全螢幕/光敏/降載保留，sw v42', () => {
   for (const id of PORTED.filter((i) => i !== 'clean-screen')) {
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 互動保留`);
   }
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v42';"), 'sw static-v42');
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v43';"), 'sw static-v43');
 });
