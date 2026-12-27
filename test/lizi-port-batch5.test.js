@@ -83,5 +83,5 @@ test('LIZI 第 5 批移植層：全螢幕/光敏/降載，sw v52', () => {
   assert.ok(layer.includes('rgba(255,179,77,.62)'), '落日眩光封頂');
   assert.ok(layer.includes('rgba(255,252,240,.4)'), '紙頁 flash 封頂');
   assert.ok(layer.includes('animation-duration: 120ms'), '紙頁換句硬切單次');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v52';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v53';"));
 });

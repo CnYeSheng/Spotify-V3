@@ -1819,3 +1819,15 @@ abyss-specimen（664）、彩色刊報 color-newspaper（665）、
 `665-color-gazette.html`／`666-perler-beads.html`）在
 commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹無模組
 本體，無原碼可對照，不編造、維持原創。
+
+LIZI 原版移植第 6 批（2026-12-27，來源優先社區模組
+furry-maimai-fork/lizi-mods 6d6768c 逐模組 AGPL-3.0；本批
+8 種社區樹皆無模組本體，上游 woshi32s/liziair 66f66c0
+舞台檔皆 0 byte 空檔，僅 public/app.js 目錄描述留存，
+授權矛盾處：README AGPL-3.0 聲明、無 LICENSE/package.json
+MIT。無原碼可對照，不編造）：
+
+第 6 批維持原創 8 種：極性排版 polarity-typesetting（668）、四季林徑 four-seasons-path（671）、啵啵白紙 bopo-white-paper（672）、霓虹雨巷 neon-rain-alley（674）、手翻書劇場 flipbook-theatre（675）、懸塑平衡術 suspended-balance（678）、微距終端影院 macro-terminal-cinema（679）、FL 音軌台 fl-track-deck（680）的上游舞台檔
+（`668-polarity-terminal.html`／`671-four-seasons-woods.html`／`672-bobo-pop.html`／`674-neon-alley-rain.html`／`675-flipbook-sketch.html`／`678-calder-kinetic-mobile.html`／`679-macro-cli-cinema.html`／`680-fl-mobile-playlist.html`）在
+commit 66f66c0 為 0 byte 空檔且社區 lizi-mods 樹無模組
+本體，維持原創；原創主舞台/預覽/keyframes 不刪。

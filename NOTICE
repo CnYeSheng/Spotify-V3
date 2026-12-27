@@ -509,3 +509,34 @@ LIZI stage forms, port batch 5 of 8 (community modules first)
   batch 5"). The previous original stage blocks, previews and
   dedicated keyframes for the 4 ported styles were deleted, not
   overlaid.
+
+LIZI stage forms, port batch 6 of 8 (community modules first)
+  Community source (preferred): https://github.com/furry-maimai-fork/lizi-mods
+  (checked at commit 6d6768c; read as text only, its code was not
+  executed). No community module exists for any style in this
+  batch, and all 8 upstream stage files are 0 bytes at
+  woshi32s/liziair commit 66f66c0 (license basis as batch 1:
+  README explicitly declares AGPL-3.0; contradictions noted: NO
+  LICENSE file, package.json declares "MIT", non-commercial
+  disclaimer). Only catalog descriptions in public/app.js remain;
+  with no stage source to port, nothing was fabricated.
+  Skipped, original implementation kept (empty stage file and no
+  community module): polarity-typesetting (極性排版, LIZI 668 极性排版,
+  public/stages/668-polarity-terminal.html),
+  four-seasons-path (四季林徑, LIZI 671 四季林径,
+  public/stages/671-four-seasons-woods.html),
+  bopo-white-paper (啵啵白紙, LIZI 672 啵啵白纸,
+  public/stages/672-bobo-pop.html),
+  neon-rain-alley (霓虹雨巷, LIZI 674 霓虹雨巷,
+  public/stages/674-neon-alley-rain.html),
+  flipbook-theatre (手翻書劇場, LIZI 675 手翻书剧场,
+  public/stages/675-flipbook-sketch.html),
+  suspended-balance (懸塑平衡術, LIZI 678 悬塑平衡术,
+  public/stages/678-calder-kinetic-mobile.html),
+  macro-terminal-cinema (微距終端影院, LIZI 679 微距终端影院,
+  public/stages/679-macro-cli-cinema.html),
+  fl-track-deck (FL 音軌台, LIZI 680 FL 音轨台,
+  public/stages/680-fl-mobile-playlist.html)
+  — all 0 bytes at 66f66c0, nothing to port, not fabricated.
+  No original stage blocks, previews or keyframes were deleted
+  in this batch because no style was ported.
