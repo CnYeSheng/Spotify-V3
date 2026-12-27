@@ -22,7 +22,7 @@ const portLayer = css.slice(css.indexOf('Folium 模組移植層 第一批'));
 
 const PORTED = ['aurora', 'hz52', 'text-flash', 'star-tide', 'miside-drop', 'clean-screen'];
 
-test('授權盤點：99 列齊全，分類 31 可搬 / 3 不可 / LIZI 已移植 56 / 空檔原創 8 / 1 查不到', () => {
+test('授權盤點：99 列齊全，分類 31 可搬 / 3 不可 / LIZI 已移植 64 / 空檔原創 0 / 1 查不到', () => {
   const mods = LyricStyles.ALL_STYLES.filter((s) => s.origin === 'folia-mod');
   assert.equal(mods.length, 99);
   for (const s of mods) {
@@ -37,10 +37,11 @@ test('授權盤點：99 列齊全，分類 31 可搬 / 3 不可 / LIZI 已移植
   assert.equal(count('已移植（LIZI 第 3 批）'), 8);
   assert.equal(count('已移植（LIZI 第 4 批）'), 6);
   assert.equal(count('已移植（LIZI 第 5 批）'), 4);
-  assert.equal(count('維持原創（原碼空檔）'), 8);
+  assert.equal(count('維持原創（原碼空檔）'), 0);
   assert.equal(count('已移植（LIZI 空檔補移植第 1 批）'), 8);
   assert.equal(count('已移植（LIZI 空檔補移植第 2 批）'), 8);
   assert.equal(count('已移植（LIZI 空檔補移植第 3 批）'), 8);
+  assert.equal(count('已移植（LIZI 空檔補移植第 4 批）'), 8);
   assert.equal(count('查不到'), 1);
   assert.ok(audit.includes('folium-compound'), '市場索引 repo');
   assert.ok(audit.includes('catalog.json'), '市場目錄 API');
@@ -55,7 +56,7 @@ test('第一批移植：6 種概念標明移植來源且仍 implemented', () => 
     assert.ok(portLayer.includes(`data-style="${id}"`), `${id} 移植層 CSS`);
   }
   // 不可移植者維持原創概念（未標移植）
-  for (const id of ['signal-tear', 'flowing-captions', 'flowing-captions-full', 'dopamine']) {
+  for (const id of ['flowing-captions', 'flowing-captions-full', 'dopamine']) {
     assert.ok(!LyricStyles.getStyle(id).concept.includes('移植（'), `${id} 維持原創`);
   }
 });
@@ -88,5 +89,5 @@ test('移植層：互動/全螢幕/光敏/降載保留，sw v42', () => {
   for (const id of PORTED.filter((i) => i !== 'clean-screen')) {
     assert.ok(LyricStyles.isInteractiveStyleId(id), `${id} 互動保留`);
   }
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v57';"), 'sw static-v57');
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v58';"), 'sw static-v58');
 });

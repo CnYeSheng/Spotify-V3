@@ -189,7 +189,7 @@ test('第二十批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
 
 test('第二十批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
   for (const name of ['liziWashiInk', 'liziGlitterPop', 'liziBladeRejoin',
-    'lyricWeightlessFloat', 'lyricLockMirror', 'lyricPixelQuest']) {
+    'liziZeroGravity', 'liziDawLock', 'liziPixelQuest']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);

@@ -267,7 +267,7 @@ test('渲染層/UI/接線齊全且附 AGPL 來源標頭', () => {
   assert.ok(script.includes('_initBackgroundModes'));
   assert.ok(script.includes('BackgroundModes.loadSettings'));
   assert.ok(script.includes('_backgroundLayer.onset'));
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v57';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v58';"));
   assert.ok(sw.includes('/js/modules/background-modes.js'));
   assert.ok(sw.includes('/js/modules/background-layer.js'));
   assert.ok(notice.includes('background-modes.js'));

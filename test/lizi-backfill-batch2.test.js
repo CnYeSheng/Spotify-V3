@@ -1,7 +1,7 @@
 'use strict';
 /** LIZI 空檔補移植第 2 批（共 4 批，2026-12-27）：668/671/672/
  * 674/675/678/679（80d2dd5）/680（5f3db87）社區模組本體
- * AGPL-3.0，舊原創刪除，sw static-v57。 */
+ * AGPL-3.0，舊原創刪除，sw static-v58。 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -63,5 +63,5 @@ test('補移植第 2 批：舊原創 keyframes 已刪、NOTICE/盤點/sw', () =>
   assert.ok(audit.includes('LIZI 原版已移植 48 種'));
   assert.ok(layer.includes('prefers-reduced-motion'));
   assert.ok(layer.includes('max-width: 640px'));
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v57';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v58';"));
 });

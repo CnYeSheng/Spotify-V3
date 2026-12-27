@@ -50,5 +50,5 @@ test('LIZI 補移植第 3 批：盤點表/NOTICE/sw', () => {
   assert.ok(audit.includes('LIZI 原版\n已移植 56 種'), '已移植 56');
   assert.ok(notice.includes('LIZI empty-stage backfill batch 3 of 4'), 'NOTICE 批次');
   assert.ok(notice.includes('sequence-frame emoji assets are NOT included'), '資產不搬');
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v57';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v58';"));
 });

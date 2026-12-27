@@ -757,3 +757,45 @@ LIZI empty-stage backfill batch 3 of 4 (2026-12-27)
   noted per style. Previous original stage blocks, previews
   and dedicated keyframes were deleted, not overlaid
   (134 rules / 171 selectors / 8 keyframes).
+
+LIZI empty-stage backfill batch 4 of 4 (2026-12-27, final)
+  Same source and license basis as backfill batch 1
+  (folium-compound index copies, read as text only;
+  per-module AGPL-3.0 LICENSE, SPDX AGPL-3.0-or-later,
+  Copyright (C) 2026 furry-maimai-fork; LIZI forms credited
+  to woshi32s, author-authorized public use with
+  attribution; upstream stage files 0 bytes).
+  - weightless-architecture: LIZI 700 失重建筑,
+    lizi-700-zero-gravity (700-zero-gravity-brutalist.html),
+    commit 80d2dd5; strobe capped, not flashing.
+  - soundtrack-lockmirror: LIZI 701 声轨锁镜,
+    lizi-701-daw-lens (701-daw-tracker-lens.html), commit
+    5f3db87; composition references the open-source
+    ff-unmute project as noted in the module hint, no
+    ff-unmute code is included.
+  - pixel-odyssey: LIZI 702 像素奇旅,
+    lizi-702-pixel-odyssey (702-mario-voxel-odyssey.html),
+    commit 80d2dd5; embedded Three.js and character/world
+    assets are NOT included.
+  - raster-word-realm: LIZI 714 光栅字境,
+    lizi-714-optical-diffraction
+    (714-optical-diffraction.html), commit 80d2dd5.
+  - handwriting: LIZI 715 手写, lizi-715-handwriting
+    (715-handwriting.html), commit 80d2dd5; calligraphy
+    font libraries and stroke-order data are NOT included.
+  - spatial-wandering-line: LIZI 716 空间游走之线,
+    lizi-716-walking-line (716-walking-line-xz.html),
+    commit 80d2dd5.
+  - dark-industrial-archive: LIZI 717 暗工业档案,
+    lizi-717-industrial-archive (717-klein1024-archive.html),
+    commit 80d2dd5.
+  - signal-tear: LIZI 720 信号撕裂, lizi-720-signal-tear
+    (720-cyber-glitch-crt.html), commit 80d2dd5; embedded
+    Three.js is NOT included and CRT flashing is capped.
+  Native CSS equivalents reproduce rendering, layout,
+  palettes, animation and defaults, 3D differences noted
+  per style. Previous original stage blocks, previews and
+  dedicated keyframes were deleted, not overlaid
+  (155 rules / 189 selectors / 8 keyframes).
+  All 32 empty-stage LIZI styles had community module
+  bodies and are now ported; 0 remain without source.

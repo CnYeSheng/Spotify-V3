@@ -78,7 +78,7 @@ test('第二十一批每種都有歌詞×場景互動：整行進度與目前字
   assert.ok(ruleBodies('.lyric-stage[data-style="raster-word-realm"] .lyric-stage-backdrop::after')
     .some(b => b.includes('translateY(calc(var(--word-ratio, 0) * 620%))')), '光柵掃描帶隨目前字縱移');
   assert.ok(ruleBodies('.lyric-stage[data-style="raster-word-realm"] .stage-word.active')
-    .some(b => b.includes('hue-rotate(calc(var(--wi, 0) * 11deg))')), '光柵目前字色相隨字序');
+    .some(b => b.includes('#ffffff')), '光柵目前字白字色散移植');
   // 手寫：墨水筆跡隨進度延伸、筆尖光隨目前字移動、四等分換墨色
   assert.ok(ruleBodies('.lyric-stage[data-style="handwriting"] .lyric-stage-backdrop::before')
     .some(b => b.includes('scaleX(var(--line-progress, 0))')), '手寫筆跡隨進度延伸');
@@ -190,8 +190,8 @@ test('第二十一批全套 CSS：舞台/嵌入列表/music-card/面板預覽五
 });
 
 test('第二十一批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricRasterAssemble', 'lyricHandStroke', 'lyricWanderNode',
-    'lyricArchivePull', 'lyricSignalTearDrift', 'lyricSignalRejoin']) {
+  for (const name of ['liziDiffraction', 'liziHandBoil', 'liziWalkingLine',
+    'liziArchivePull', 'liziSignalTear']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);

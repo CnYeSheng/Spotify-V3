@@ -1929,3 +1929,20 @@ sw static-v57）：
 | 和紙詩鏡 washi-poem-mirror | 696 和纸诗镜 `lizi-696-washi-poetry` | 和紙 #f4f2ed/毛筆游絲/水彩取色 |
 | 流光表情堆 glow-emoji-pile | 697 流光表情堆 `lizi-697-glitter-stack` | 純白底/流光字/表情瀑布/Q 彈 |
 | 斷時巨刃 timebreak-blade | 699 断时巨刃 `lizi-699-chrono-guillotine` | 工業排字/紅刃 #ff2a4b/色散掃描線 |
+
+LIZI 空檔補移植第 4 批（2026-12-27，收尾，來源同第 1 批；
+701 為 commit 5f3db87，其餘 80d2dd5；702/720 內嵌 Three.js、
+715 書法字庫與筆順資料不搬，舊原創刪除 155 規則／189 選擇器／
+8 keyframes，sw static-v58）。**32 種空檔全數完成補移植，
+剩 0 種無源；LIZI 原版已移植 64 種。**
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 失重建築 weightless-architecture | 700 失重建筑 `lizi-700-zero-gravity` | 瑞士粗野 20 鏡/紙 #F4F3EE/紅 #FF2A00 |
+| 聲軌鎖鏡 soundtrack-lockmirror | 701 声轨锁镜 `lizi-701-daw-lens` | DAW 軌道/追蹤框/LED 子像素 |
+| 像素奇旅 pixel-odyssey | 702 像素奇旅 `lizi-702-pixel-odyssey` | 體素世界/密林/晴空/金幣金 |
+| 光柵字境 raster-word-realm | 714 光栅字境 `lizi-714-optical-diffraction` | 衍射輪廓/色散 .85/光絲簾 |
+| 手寫 handwriting | 715 手写 `lizi-715-handwriting` | 晴空鐵絲網/筆順書寫/8fps 沸騰 |
+| 空間游走之線 spatial-wandering-line | 716 空间游走之线 `lizi-716-walking-line` | 美術館 XZ 單線/發光筆尖/座標網 |
+| 暗工業檔案 dark-industrial-archive | 717 暗工业档案 `lizi-717-industrial-archive` | 純黑檔案/遙測/紅 #d41c24 |
+| 訊號撕裂 signal-tear | 720 信号撕裂 `lizi-720-signal-tear` | CRT 故障/品紅 #FF00A8/酸青 #00FFC6 |
