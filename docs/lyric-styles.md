@@ -1770,3 +1770,28 @@ app.js 僅有目錄條目，無原碼可對照，不編造、維持原創。
 | 暗房顯影 darkroom | 564 暗房显影 `public/stages/564-polaroid-darkroom-develop.html` | 銀鹽結晶生長、安全燈 #ff3a1c 封頂 .72、相紙 #fff1de、accent [198,116,78] |
 | 重工電鋸火花 chainsaw-sparks | 568 重工电锯火花 `public/stages/568-chainsaw-industrial-sparks.html` | 鋼板等離子切穿、未唱藍白 #9fd8ff/唱中熔融/唱過暗藍氧化、Canvas 火花原色盤 |
 | 血月鴉群 blood-moon-crows | 570 血月鸦群 `public/stages/570-blood-moon-crow.html` | 血月 #8c1420、鴉群剪影、宋體碑文餘燼描邊、flash 不頻閃封頂 |
+
+第 4 批移植 6 種＋維持原創 2 種（SW `static-v51`；舊原創主舞台
+區塊/預覽/專屬 keyframes 直接刪除，非覆蓋堆疊。582/604/614/617
+來源優先社區模組 furry-maimai-fork/lizi-mods（commit 6d6768c，
+逐模組 LICENSE AGPL-3.0、client 預設 opacity 1/accent #96a5ff，
+614/617 上游舞台檔為空檔、以社區模組 stage.mjs 內嵌原版 HTML
+為準）；581/584 社區樹無模組本體，用上游 woshi32s/liziair
+（66f66c0，README AGPL-3.0 聲明、無 LICENSE/package.json MIT
+矛盾）。6 種皆內嵌 Three.js 不搬，3D 體素/折射場景以 CSS 等效
+構圖重現並註明差異）：
+
+| 樣式 | LIZI 原版 | 移植重點 |
+|---|---|---|
+| 空間玻璃視窗 spatial-glass | 581 空间玻璃视窗 `public/stages/581-glassmorphism-os-spatial.html` | 流體玻璃面板堆疊、玻璃字折射色散、底 #05060c、accent [150,168,255] 三色盤 |
+| 隧道遠光 tunnel-headlight | 582 隧道远光 `lizi-582-tunnel` | 混凝土拱隧道/鈉燈/尾燈、遠光眩光封頂 .66 不頻閃、accent [255,153,34] |
+| 建築工程藍圖 blueprint | 584 建筑工程蓝图 `public/stages/584-architectural-blueprint-cad.html` | 字形剖面線框、尺寸標註框/刻度環、未唱 #2a7798 唱中 #e9f9ff |
+| 黑色電影 film-noir | 604 黑色电影 `lizi-604-noir` | 百葉窗斜紋切石膏字、95% 黑白灰＋accent 紅 #ce2a20、flash 不頻閃封頂 .58 |
+| 非歐傳送門 non-euclidean-portal | 614 非欧传送门 `lizi-614-portal` | 冷藍↔暖金雙世界門框、字塊前冷後暖雙層、accent [255,150,70] |
+| 水底教室 underwater-classroom | 617 水底教室 `lizi-617-underwater` | 黑板粉筆浮雕字、丁達爾光柱封頂 .68、Canvas 氣泡 #dcfaff |
+
+第 4 批維持原創 2 種：末班地鐵 last-metro（618）與煙花
+hanabi-lizi（620）的上游舞台檔（`618-midnight-subway-window-blur.html`／
+`620-ferris-wheel-fireworks-night.html`）在 commit 66f66c0 為
+0 byte 空檔且社區 lizi-mods 樹無模組本體，無原碼可對照，
+不編造、維持原創。

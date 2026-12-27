@@ -7735,7 +7735,8 @@ class SpotifyLyricsPlayer {
                 }
                 const swayX = Math.sin(timeSec * p.swaySpeed + p.swayPhase) * p.swayAmp;
                 ctx.globalAlpha = p.alpha;
-                ctx.strokeStyle = '#c9f4ff';
+                // 水底教室 LIZI 617 移植：氣泡 sprite 原色 0xdcfaff
+                ctx.strokeStyle = '#dcfaff';
                 ctx.lineWidth = 1.1;
                 ctx.beginPath();
                 ctx.arc(p.x + swayX, p.y, p.size, 0, Math.PI * 2);

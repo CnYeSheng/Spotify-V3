@@ -143,18 +143,19 @@ test('第十五批全套 CSS：舞台/嵌入列表/music-card/面板預覽五種
     .some(b => /color:#eaf4ff/.test(b)), '藍圖 music-card 固定亮字');
   assert.ok(ruleBodies('html[data-lyric-style="film-noir"] .music-card')
     .some(b => /color:#f5f5f2/.test(b)), '黑色電影 music-card 固定亮字');
+  // LIZI 第 4 批移植：藍圖唱中 bright #e9f9ff、水底粉筆唱中 #fff1cf
   assert.ok(ruleBodies('.lyric-stage[data-style="blueprint"] .stage-word.active')
-    .some(b => /color:\s*#2c2103/.test(b)), '藍圖目前字固定深墨');
+    .some(b => /color:\s*#e9f9ff/.test(b)), '藍圖目前字固定亮青白');
   assert.ok(ruleBodies('.lyric-stage[data-style="underwater-classroom"] .stage-word.active')
-    .some(b => /color:\s*#07303f/.test(b)), '水底教室目前字固定深青墨');
+    .some(b => /color:\s*#fff1cf/.test(b)), '水底教室目前字固定暖粉筆');
   assert.ok(ruleBodies('.lyric-stage[data-style="last-metro"] .stage-word.active')
     .some(b => /color:\s*#2b1d02/.test(b)), '末班地鐵目前字固定深墨');
 });
 
 test('光敏安全：黑色電影聚光/水底光柱/末班地鐵燈暈慢呼吸、峰值亮度封頂不頻閃', () => {
   const cases = [
-    ['lyricNoirSpot', '.58'],
-    ['lyricClassRays', '.68'],
+    ['liziNoirFlash', '.58'], // LIZI 604 移植（原 lyricNoirSpot 已刪）
+    ['liziTyndall', '.68'], // LIZI 617 移植（原 lyricClassRays 已刪）
     ['lyricMetroLamp', '.66']
   ];
   for (const [name, cap] of cases) {
@@ -167,7 +168,7 @@ test('光敏安全：黑色電影聚光/水底光柱/末班地鐵燈暈慢呼吸
   }
   const spot = ruleBodies('.lyric-stage[data-style="film-noir"] .lyric-stage-backdrop::after')
     .join('\n');
-  assert.ok(/animation:\s*lyricNoirSpot calc\(11s \/ var\(--stage-motion,1\)\) ease-in-out infinite alternate/.test(spot),
+  assert.ok(/animation:\s*liziNoirFlash calc\(11s \/ var\(--stage-motion, ?1\)\) ease-in-out infinite alternate/.test(spot),
     '聚光週期 11s 除以強度 motionScale（calm 約 24 秒、chaotic 約 6.5 秒一呼一吸）');
   const period = i => 11 / LyricStyles.intensityParams(i).motionScale;
   assert.ok(period('calm') > 23 && period('chaotic') > 6,
@@ -185,16 +186,17 @@ test('第十五批渲染接線：五種拆字揭示（上限 240 沿用）、水
     '氣泡生成/繪製分支');
   assert.ok(script.includes("'code-rain', 'quiet-snow', 'embers', 'glitter-flow', 'bioluminescence', 'underwater-classroom'"),
     '常駐型 fallback 清單含水底教室');
-  assert.ok(script.includes("ctx.strokeStyle = '#c9f4ff';"), '氣泡空心環描邊');
+  assert.ok(script.includes("ctx.strokeStyle = '#dcfaff';"), '氣泡空心環描邊（LIZI 617 原色）');
   assert.ok(script.includes('Object.assign(p, this._spawnAmbientParticle(styleId, false));'),
     '氣泡出界回收重用、數量恆等於預算');
 });
 
 test('第十五批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  for (const name of ['lyricBlueprintFrame', 'lyricBlueprintDial', 'lyricBlueprintTag',
-    'lyricNoirBlinds', 'lyricNoirSpot', 'lyricNoirSub',
-    'lyricPortalFrames', 'lyricPortalSwirl', 'lyricPortalFlip',
-    'lyricClassRays', 'lyricClassDesk', 'lyricClassFloat',
+  // LIZI 第 4 批已刪藍圖/黑色電影/傳送門/水底原創 keyframes，改驗移植 keyframes
+  for (const name of ['liziBlueprintDial', 'liziBlueprintDraw',
+    'liziNoirBlinds', 'liziNoirFlash', 'liziNoirPlaster',
+    'liziPortalCold', 'liziPortalWarm', 'liziPortalCross',
+    'liziTyndall', 'liziChalkBuoy',
     'lyricMetroTrain', 'lyricMetroLamp', 'lyricMetroSign']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);

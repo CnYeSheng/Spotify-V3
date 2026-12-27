@@ -146,14 +146,15 @@ test('第十四批全套 CSS：舞台/嵌入列表/music-card/面板預覽六種
     .some(b => /color:\s*#3a2418/.test(b)), '暗房唱過字固定深墨');
   assert.ok(ruleBodies('.lyric-stage[data-style="blood-moon-crows"] .stage-word.active')
     .some(b => /color:\s*#fff1e6/.test(b)), '血月目前字固定暖白');
+  // LIZI 第 4 批移植：玻璃字唱中固定白字色散描邊
   assert.ok(ruleBodies('.lyric-stage[data-style="spatial-glass"] .stage-word.active')
-    .some(b => /color:\s*#0c3049/.test(b)), '玻璃目前字固定深青墨');
+    .some(b => /color:\s*#ffffff/.test(b)), '玻璃目前字固定白字');
 });
 
 test('光敏安全：暗房安全燈/隧道遠光/電鋸切口慢呼吸、峰值亮度封頂不頻閃', () => {
   const cases = [
     ['liziSafelight', '.72'], // LIZI 564 移植安全燈（原 lyricDarkroomLamp 已刪）
-    ['lyricTunnelBeam', '.66']
+    ['liziTunnelFlare', '.66'] // LIZI 582 移植眩光（原 lyricTunnelBeam 已刪）
   ];
   for (const [name, cap] of cases) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
@@ -166,7 +167,7 @@ test('光敏安全：暗房安全燈/隧道遠光/電鋸切口慢呼吸、峰值
   }
   const beam = ruleBodies('.lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::after')
     .join('\n');
-  assert.ok(/animation:\s*lyricTunnelBeam calc\(9s \/ var\(--stage-motion,1\)\) ease-in-out infinite alternate/.test(beam),
+  assert.ok(/animation:\s*liziTunnelFlare calc\(9s \/ var\(--stage-motion, ?1\)\) ease-in-out infinite alternate/.test(beam),
     '遠光週期 9s 除以強度 motionScale（calm 約 20 秒、chaotic 約 5.3 秒一呼一吸）');
   const period = i => 9 / LyricStyles.intensityParams(i).motionScale;
   assert.ok(period('calm') > 19 && period('chaotic') > 5,
@@ -192,11 +193,10 @@ test('第十四批渲染接線：六種拆字揭示（上限 240 沿用）、電
 });
 
 test('第十四批效能封頂：新 keyframes 只用 transform/opacity、reduced-motion 全停', () => {
-  // LIZI 第 3 批已刪體素/暗房/電鋸/血月原創 keyframes，改驗移植 keyframes
+  // LIZI 第 3/4 批已刪原創 keyframes，改驗移植 keyframes
   for (const name of ['liziVoxelDrop', 'liziSafelight', 'liziSilverDevelop',
     'liziPlasmaCut', 'liziEmberStele',
-    'lyricGlassFloat', 'lyricGlassDrift', 'lyricGlassGlow',
-    'lyricTunnelRush', 'lyricTunnelBeam', 'lyricTunnelGlow']) {
+    'liziFluidGlass', 'liziTunnelFlare', 'liziHeadlightPass']) {
     const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`));
     assert.ok(m, `應有 @keyframes ${name}`);
     const props = [...m[1].matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:/g)].map(x => x[1]);
@@ -229,6 +229,6 @@ test('第十四批全螢幕與手機：布景略透、手機寬度收斂', () =>
     '圓鋸手機收斂不擋字');
   assert.ok(batch14Css.includes('.lyric-stage[data-style="blood-moon-crows"] .lyric-stage-backdrop::before { width: 22vmin; height: 22vmin; right: 5%; top: 5%; }'),
     '血月手機收斂');
-  assert.ok(batch14Css.includes('.lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::after { width: 58vmin; bottom: 10%; }'),
-    '遠光手機收斂');
+  assert.ok(batch14Css.includes('.lyric-stage[data-style="tunnel-headlight"] .lyric-stage-backdrop::after { width: 58vmin; }'),
+    '遠光手機收斂（LIZI 第 4 批移植層）');
 });

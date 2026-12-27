@@ -59,5 +59,5 @@ test('LIZI 第 1 批移植層：全螢幕/光敏/降載，sw v49', () => {
   assert.ok(layer.includes('data-lyric-fullscreen="on"'));
   assert.ok(layer.includes('prefers-reduced-motion'));
   assert.ok(layer.includes('max-width: 640px'));
-  assert.ok(sw.includes("const STATIC_CACHE = 'static-v50';"));
+  assert.ok(sw.includes("const STATIC_CACHE = 'static-v51';"));
 });

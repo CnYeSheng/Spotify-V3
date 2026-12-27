@@ -414,3 +414,52 @@ LIZI stage forms, port batch 3 of 8 (community modules first)
   "LIZI port layer batch 3"). The previous original stage blocks,
   previews and dedicated keyframes for these 8 styles were deleted,
   not overlaid.
+
+LIZI stage forms, port batch 4 of 8 (community modules first)
+  Community source (preferred): https://github.com/furry-maimai-fork/lizi-mods
+  (checked at commit 6d6768c; read as text only, its code was not
+  executed). Each module below carries an AGPL-3.0 LICENSE file and
+  an SPDX AGPL-3.0-or-later header, Copyright (C) 2026
+  furry-maimai-fork; its stage.mjs embeds the original LIZI stage
+  HTML and client.mjs defaults are opacity 1 / accentColor #96a5ff.
+  woshi32s's own folia-mod-lizi-* series contains only
+  folia-mod-lizi-imessage-504 (MIT), no module for this batch.
+  - tunnel-headlight (隧道遠光): LIZI 582 隧道远光, module
+    lizi-582-tunnel (screen-blend over host background).
+  - film-noir (黑色電影): LIZI 604 黑色电影, module
+    lizi-604-noir (screen-blend over host background). The
+    original flash overlay is NOT reproduced as flashing
+    (photosensitivity cap); only a slow cold-light breathing
+    remains.
+  - non-euclidean-portal (非歐傳送門): LIZI 614 非欧传送门,
+    module lizi-614-portal (screen-blend). The upstream stage
+    file 614-non-euclidean-portal-rooms.html is 0 bytes at
+    66f66c0; the community module's embedded stage HTML is the
+    source.
+  - underwater-classroom (水底教室): LIZI 617 水底教室, module
+    lizi-617-underwater (screen-blend). The upstream stage file
+    617-underwater-classroom-sunbeam.html is 0 bytes at 66f66c0;
+    the community module's embedded stage HTML is the source.
+    Canvas bubble palette in public/script.js likewise.
+  Upstream source (no community module in the lizi-mods tree):
+  https://github.com/woshi32s/liziair (commit 66f66c0, read as
+  text only). License basis as batch 1: README explicitly declares
+  AGPL-3.0; contradictions noted: NO LICENSE file, package.json
+  declares "MIT", non-commercial disclaimer.
+  - spatial-glass (空間玻璃視窗): LIZI 581 空间玻璃视窗,
+    public/stages/581-glassmorphism-os-spatial.html.
+  - blueprint (建築工程藍圖): LIZI 584 建筑工程蓝图,
+    public/stages/584-architectural-blueprint-cad.html.
+  Skipped, original implementation kept (empty stage file and no
+  community module): last-metro (末班地鐵, LIZI 618 末班地铁,
+  public/stages/618-midnight-subway-window-blur.html) and
+  hanabi-lizi (煙花, LIZI 620 烟花,
+  public/stages/620-ferris-wheel-fireworks-night.html) — both
+  0 bytes at 66f66c0, nothing to port, not fabricated.
+  The embedded Three.js library in each ported stage file is NOT
+  included; rendering logic, layout, palettes, animation and
+  defaults are reproduced with native CSS/Canvas equivalents
+  (3D voxel/refraction scenes approximated in composition, noted
+  per section in public/styles.css "LIZI port layer batch 4").
+  The previous original stage blocks, previews and dedicated
+  keyframes for the 6 ported styles were deleted, not overlaid.

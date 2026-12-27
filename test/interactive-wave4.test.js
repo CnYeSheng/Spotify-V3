@@ -131,7 +131,7 @@ test('互動推廣第四波目前字跟隨：16 種皆 --word-ratio 於 ::after'
 test('互動推廣第四波光敏安全：隧道/黑色電影慢呼吸封頂不變、紙頁硬切不變、無新頻閃', () => {
   assert.ok(!wave4Main.includes('@keyframes'), '第四波不新增 keyframes');
   // 隧道雙遠光既有動畫未被接管：9 秒慢呼吸、峰值 .66×glow 封頂不變
-  assert.ok(cssRaw.includes('animation: lyricTunnelBeam calc(9s'),
+  assert.ok(cssRaw.includes('animation: liziTunnelFlare calc(9s'),
     '隧道雙遠光維持 9 秒慢呼吸');
   assert.ok(cssRaw.includes('opacity: calc(.66 * var(--stage-glow,.75))'),
     '隧道雙遠光亮度封頂不變');
@@ -145,7 +145,7 @@ test('互動推廣第四波光敏安全：隧道/黑色電影慢呼吸封頂不�
     .find(b => b.includes('var(--line-progress'));
   assert.ok(!/animation:|opacity:/.test(ring), '第四波不改隧道環動畫/亮度');
   // 黑色電影聚光錐既有動畫未被接管：11 秒慢呼吸、峰值 .58×glow 封頂不變
-  assert.ok(cssRaw.includes('animation: lyricNoirSpot calc(11s'),
+  assert.ok(cssRaw.includes('animation: liziNoirFlash calc(11s'),
     '黑色電影聚光錐維持 11 秒慢呼吸');
   assert.ok(cssRaw.includes('opacity: calc(.58 * var(--stage-glow,.75))'),
     '黑色電影聚光錐亮度封頂不變');
