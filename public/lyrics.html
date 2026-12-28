@@ -350,12 +350,25 @@
         function showResyncPill() { document.getElementById('resync-pill').classList.add('show'); }
         function hideResyncPill() { document.getElementById('resync-pill').classList.remove('show'); }
 
+        // Use an explicit viewport target on mobile; Safari's scrollIntoView can
+        // choose the sticky header or an ancestor as the scroll target.
+        function scrollLineToCenter(line) {
+            if (!line) return;
+            if (window.matchMedia('(max-width: 600px)').matches) {
+                const rect = line.getBoundingClientRect();
+                const top = window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;
+                window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+                return;
+            }
+            line.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
         document.getElementById('resync-pill').addEventListener('click', () => {
             autoScroll = true;
             hideResyncPill();
             const lines = document.getElementsByClassName('lyrics-line');
             if (lastActiveIndex >= 0 && lines[lastActiveIndex]) {
-                lines[lastActiveIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                scrollLineToCenter(lines[lastActiveIndex]);
             }
         });
 
@@ -382,7 +395,7 @@
                         if (!lines[i].classList.contains('active')) {
                             lines[i].classList.add('active');
                             if (autoScroll) {
-                                lines[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                scrollLineToCenter(lines[i]);
                             }
                         }
                     } else {

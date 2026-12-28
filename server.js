@@ -696,6 +696,8 @@ app.get('/callback', async (req, res) => {
 
 // Get currently playing track with enhanced information
 app.get('/api/current-track', async (req, res) => {
+    const serverRequestStartedAt = Date.now();
+    res.setHeader('X-Server-Request-Start', String(serverRequestStartedAt));
     // Disable browser caching
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');
@@ -724,6 +726,7 @@ app.get('/api/current-track', async (req, res) => {
              // 自己的延遲補償，兩邊疊加就會讓 progress 算得比實際快。不同裝置輪詢
              // 頻率不同、命中這段快取的比例也不同，疊加出來的誤差就不一樣，
              // 结果就是「一個裝置快、一個裝置慢」。
+             res.setHeader('X-Server-Time', String(now));
              return res.json({ ...cachedData, progress: estimatedProgress, timestamp: now });
         }
         return res.json(cachedData);
@@ -787,7 +790,7 @@ app.get('/api/current-track', async (req, res) => {
         }
 
         // 一次性獲取所有需要的數據，避免分批請求
-        const [playerResponse, userResponse, queueResponse] = await Promise.all([
+        let [playerResponse, userResponse, queueResponse] = await Promise.all([
             makeSpotifyAPICall('https://api.spotify.com/v1/me/player', {
                 headers: { 'Authorization': `Bearer ${session.accessToken}` }
             }, sessionId).then(response => {
@@ -800,6 +803,27 @@ app.get('/api/current-track', async (req, res) => {
             userProfilePromise,
             queuePromise
         ]);
+
+        // Spotify can briefly return 204 while playback moves between tracks or
+        // devices. If our last snapshot was actively playing, retry once before
+        // freezing the shared player state as paused on every client.
+        if ((playerResponse.status === 204 || !playerResponse.data?.item) &&
+            session.currentTrackCache?.data?.isPlaying) {
+            await new Promise(resolve => setTimeout(resolve, 350));
+            try {
+                const retryResponse = await makeSpotifyAPICall('https://api.spotify.com/v1/me/player', {
+                    headers: { 'Authorization': `Bearer ${session.accessToken}` }
+                }, sessionId);
+                if (retryResponse.status !== 204 && retryResponse.data?.item) {
+                    retryResponse.progressSampledAt = Date.now();
+                    playerResponse = retryResponse;
+                }
+            } catch (retryError) {
+                if (process.env.VERBOSE_LOGS === 'true') {
+                    console.warn('Spotify playback transition retry failed:', retryError.message);
+                }
+            }
+        }
         
         // console.log(`📊 Player API response status: ${playerResponse.status}`);
         // console.log(`👤 User API response status: ${userResponse.status}`);
@@ -820,6 +844,7 @@ app.get('/api/current-track', async (req, res) => {
                     isPlaying: false,
                     progress: cachedTrack.progress || 0
                 };
+                session.currentTrackCache = { data: responseData, timestamp: Date.now() };
                 return res.json(responseData);
             }
 
@@ -939,6 +964,7 @@ app.get('/api/current-track', async (req, res) => {
             });
         }
 
+        res.setHeader('X-Server-Time', String(Date.now()));
         res.json(currentTrack);
     } catch (error) {
         if (spotifyTls.isTlsCertificateError(error)) {
@@ -1628,14 +1654,15 @@ app.post('/api/kv/save-time-offset', async (req, res) => {
         const userId = await getSpotifyUserId(session, req.sessionId);
         if (!userId) return res.status(401).json({ error: 'Could not identify user' });
 
-        const { trackInfo, timeOffset } = req.body;
+        const { trackInfo, timeOffset, timestamp } = req.body;
         if (!trackInfo || !trackInfo.id) {
             return res.status(400).json({ error: 'Missing trackInfo' });
         }
 
         await enhancedStorage.saveSongSettings(userId, trackInfo.id, {
             offset: timeOffset,
-            trackInfo: trackInfo
+            trackInfo: trackInfo,
+            offsetUpdatedAt: timestamp || Date.now()
         });
 
         // 廣播即時同步事件（只同步偏移量，不觸發完整的 track 重新獲取）
@@ -1669,7 +1696,10 @@ app.get('/api/kv/get-time-offset/:trackKey', async (req, res) => {
         }
 
         const settings = await enhancedStorage.getSongSettings(userId, trackId);
-        res.json({ timeOffset: settings?.offset || 0 });
+        res.json({
+            timeOffset: settings?.offset ?? 0,
+            updatedAt: settings?.offsetUpdatedAt || settings?.updated_at || settings?.updatedAt || null
+        });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

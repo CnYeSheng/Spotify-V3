@@ -246,6 +246,9 @@ class SpotifyLyricsPlayer {
         // Spotify timestamp sync for accurate timing
         this.spotifyProgress = 0;
         this.spotifyTimestamp = 0;
+        // Calibrated against the midpoint of current-track requests so every
+        // client can account for time elapsed since the server sampled playback.
+        this._serverClockOffsetMs = null;
 
         // 速率限制狀態
         this.isRateLimited = false;
@@ -674,10 +677,24 @@ class SpotifyLyricsPlayer {
         }
         if ((d.type === 'playback-sync' || d.type === 'playback-time-sync') && (d.isPlaying !== undefined || d.progress !== undefined)) {
             this.log(`🔄 應用播放同步: ${d.isPlaying !== undefined ? (d.isPlaying ? '播放' : '暫停') : ''} 進度: ${d.progress || d.lastProgress || 0}ms`);
+            if (d.type === 'playback-time-sync' && d.trackId &&
+                this.currentTrack && d.trackId !== this.currentTrack.id) {
+                // Time events can arrive before this client has polled the new
+                // track metadata. Refresh immediately so every device changes song together.
+                this.lastCheckTime = 0;
+                this.checkCurrentTrackWithRateLimit();
+                return;
+            }
             if (this.currentTrack) {
                 if (d.isPlaying !== undefined) this.currentTrack.isPlaying = d.isPlaying;
-                if (d.progress !== undefined) this.currentTrack.progress = d.progress;
-                else if (d.lastProgress !== undefined) this.currentTrack.progress = d.lastProgress;
+                let syncedProgress = d.progress !== undefined ? Number(d.progress) : Number(d.lastProgress);
+                if (d.type === 'playback-time-sync' && this._serverClockOffsetMs !== null &&
+                    Number.isFinite(Number(d.timestamp)) && this.currentTrack.isPlaying &&
+                    Number.isFinite(syncedProgress)) {
+                    syncedProgress += Math.max(0, Math.min(5000,
+                        Date.now() + this._serverClockOffsetMs - Number(d.timestamp)));
+                }
+                if (Number.isFinite(syncedProgress)) this.currentTrack.progress = syncedProgress;
                 this.currentTrack.lastUpdated = Date.now();
                 this.lastCheckTime = d.timestamp || Date.now();
                 this.updateLyricsHighlight(this.getCurrentProgress() + this.lyricsTimeOffset);
@@ -1377,6 +1394,25 @@ class SpotifyLyricsPlayer {
         document.getElementById('mobile-lyrics-slow')?.addEventListener('click', () => {
             this.adjustLyricsOffset(100);
             this.hideMobileLyricsPanel();
+        });
+
+        // 手機歌詞設定重用桌面既有面板，避免面板狀態和保存邏輯分叉。
+        [
+            ['mobile-theme-open', () => {
+                const panel = document.getElementById('theme-system-panel');
+                if (!panel) return;
+                panel.hidden = !panel.hidden;
+                if (!panel.hidden) window.ThemeManager?._renderUI?.();
+            }],
+            ['mobile-style-open', () => this._toggleLyricStylePanel?.()],
+            ['mobile-background-open', () => this._toggleBackgroundPanel?.()],
+            ['mobile-visual-open', () => this._toggleVisualPanel?.()]
+        ].forEach(([mobileId, openPanel]) => {
+            document.getElementById(mobileId)?.addEventListener('click', (event) => {
+                event.stopPropagation();
+                this.hideMobileLyricsPanel();
+                openPanel();
+            });
         });
 
         // 其他歌詞功能
@@ -4078,11 +4114,17 @@ class SpotifyLyricsPlayer {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 10000);
 
+            const requestStartedAt = Date.now();
             const response = await fetch(`${this.apiBase}/api/current-track`, {
                 headers,
                 signal: controller.signal
             });
             clearTimeout(timeoutId);
+            const responseReceivedAt = Date.now();
+            const serverResponseHeader = response.headers.get('X-Server-Time');
+            const serverRequestHeader = response.headers.get('X-Server-Request-Start');
+            const serverResponseTime = serverResponseHeader ? Number(serverResponseHeader) : NaN;
+            const serverRequestStartedAt = serverRequestHeader ? Number(serverRequestHeader) : NaN;
 
             // 處理認證錯誤
             if (response.status === 401) {
@@ -4143,6 +4185,19 @@ class SpotifyLyricsPlayer {
             }
 
             const data = await response.json();
+            const dataReceivedAt = Date.now();
+            if (Number.isFinite(serverResponseTime) && Number.isFinite(serverRequestStartedAt)) {
+                const clientMidpoint = requestStartedAt + (responseReceivedAt - requestStartedAt) / 2;
+                const serverMidpoint = serverRequestStartedAt + (serverResponseTime - serverRequestStartedAt) / 2;
+                this._serverClockOffsetMs = serverMidpoint - clientMidpoint;
+                if (data.isPlaying && this._serverClockOffsetMs !== null &&
+                    Number.isFinite(Number(data.timestamp)) && Number.isFinite(Number(data.progress))) {
+                    const sampleAge = Math.max(0, Math.min(5000,
+                        dataReceivedAt + this._serverClockOffsetMs - Number(data.timestamp)));
+                    data.progress = Math.min(Number(data.duration) || Infinity,
+                        Number(data.progress) + sampleAge);
+                }
+            }
             this.log(`📥 API 響應: ${JSON.stringify({
                 isPlaying: data.isPlaying,
                 hasName: !!data.name,
@@ -6093,6 +6148,7 @@ class SpotifyLyricsPlayer {
         this._backgroundPanel = document.getElementById('background-mode-panel');
         const panelBody = document.getElementById('background-mode-panel-body');
         if (!this._backgroundPanel || !panelBody) return;
+        document.body.appendChild(this._backgroundPanel);
         this._backgroundSettings = window.BackgroundModes.loadSettings(window.localStorage);
         this._backgroundLayer = window.BackgroundLayer.create({
             getContext: () => this._backgroundContext()
@@ -6179,6 +6235,7 @@ class SpotifyLyricsPlayer {
         this._visualPanel = document.getElementById('visual-preset-panel');
         const panelBody = document.getElementById('visual-preset-panel-body');
         if (!this._visualPanel || !panelBody) return;
+        document.body.appendChild(this._visualPanel);
         this._visualSettings = window.VisualPresets.loadSettings(window.localStorage);
         this._visualLayer = window.VisualLayer.create({
             getContext: () => this._backgroundContext()
@@ -6215,6 +6272,7 @@ class SpotifyLyricsPlayer {
                 renderPanel();
             }
         };
+        this._toggleVisualPanel = togglePanel;
         document.getElementById('visual-preset-open-btn')
             ?.addEventListener('click', togglePanel);
         document.getElementById('stage-fab-visual')
@@ -6302,6 +6360,9 @@ class SpotifyLyricsPlayer {
         // 模組或 DOM 尚未就緒（例如快取混版）時不要標記已初始化，
         // 之後 updateLyricsHighlight 會再嘗試，避免面板永遠沒反應。
         if (!this._stageEl || !this._stagePanel) return;
+        // These fixed panels must not remain children of the mobile-hidden
+        // lyrics toolbar (opacity: 0 / pointer-events: none).
+        document.body.appendChild(this._stagePanel);
         this._lyricStyleInitialized = true;
         this._lyricStyleSettings = window.LyricStyles.loadSettings(window.localStorage);
         this._stageFx.canvas = this._stageEl.querySelector('.lyric-stage-canvas');
@@ -8512,7 +8573,7 @@ class SpotifyLyricsPlayer {
     resetLyricsOffset() {
         this.lyricsTimeOffset = 0;
         this.lastLocalOffsetChangeTime = Date.now();
-        this.localOffsetOverride = false;
+        this.localOffsetOverride = true;
         this.showOffsetMessage();
         console.log('⏰ 歌词时间偏移已重置');
 
@@ -12327,6 +12388,22 @@ document.addEventListener('DOMContentLoaded', () => {
 // 效能優化：原本這段邏輯分散在檔案兩處各自的 visibilitychange 監聽器裡
 // (一個管輪詢頻率、一個管自動登入檢查)，每次切換分頁會各自重複判斷 document.hidden、
 // 各自查詢 DOM。合併成單一監聽器，減少重複的事件處理與 DOM 查詢。
+let foregroundPlaybackRefreshTimer = null;
+const refreshPlaybackOnForeground = () => {
+    if (!playerInstance || document.hidden) return;
+    clearTimeout(foregroundPlaybackRefreshTimer);
+    foregroundPlaybackRefreshTimer = setTimeout(() => {
+        if (!playerInstance || document.hidden) return;
+        // Returning from another mobile app can leave the 15-second playback
+        // poll just short of its next tick. Force one fresh snapshot on return.
+        playerInstance.lastCheckTime = 0;
+        playerInstance.checkCurrentTrackWithRateLimit();
+        if (playerInstance.currentTrack?.isPlaying && !playerInstance.animationFrameId) {
+            playerInstance.updateProgress();
+        }
+    }, 120);
+};
+
 document.addEventListener('visibilitychange', () => {
     if (!playerInstance) return;
 
@@ -12341,7 +12418,7 @@ document.addEventListener('visibilitychange', () => {
         return;
     }
 
-    // 頁面重新可見：恢復正常輪詢頻率
+    // 頁面重新可見：恢復正常輪詢頻率，並立即刷新播放狀態
     console.log('📱 頁面可見，恢復正常輪詢');
     if (playerInstance.updateInterval) {
         clearInterval(playerInstance.updateInterval);
@@ -12349,8 +12426,7 @@ document.addEventListener('visibilitychange', () => {
             playerInstance.checkCurrentTrackWithRateLimit();
         }, playerInstance.currentCheckInterval);
     }
-    // 立即執行一次檢查
-    playerInstance.checkCurrentTrackWithRateLimit();
+    refreshPlaybackOnForeground();
 
     // 同時檢查是否需要自動登入（原本第二個獨立監聽器的職責，合併於此）
     const needsLogin = !playerInstance.sessionId ||
@@ -12364,6 +12440,11 @@ document.addEventListener('visibilitychange', () => {
         }, 1000);
     }
 });
+
+// iOS Safari / PWA 從背景返回時，pageshow 或 focus 可能先於 visibilitychange，
+// 這兩個事件也共用同一個去抖刷新，避免畫面留在上一首歌。
+window.addEventListener('pageshow', refreshPlaybackOnForeground);
+window.addEventListener('focus', refreshPlaybackOnForeground);
 
 class KVSyncManager {
     constructor() {

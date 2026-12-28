@@ -7,6 +7,7 @@ class KVStorageManager {
         this.kvAvailable = false;
         this.userKey = '';
         this.fallbackToLocalStorage = true;
+        this.offsetSaveQueues = new Map();
         
         // 初始化時檢查 KV 狀態
         this.checkKVStatus();
@@ -385,9 +386,9 @@ class KVStorageManager {
 
     // 保存到 localStorage (帶配額管理和自動清理)
     saveToLocalStorage(storageKey, trackInfo, data) {
+        const trackKey = this.generateTrackKey(trackInfo);
         try {
-            const trackKey = this.generateTrackKey(trackInfo);
-            const existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            let existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
             existingData[trackKey] = { ...data, trackKey };
             
             // 檢查是否會超出配額 (localStorage 通常限制為 5MB)
@@ -398,17 +399,19 @@ class KVStorageManager {
 				console.warn(`⚠️ ${storageKey} 數據大小 (${Math.round(estimatedSize/1024)}KB) 接近配額限制，執行自動清理...`);
 				// 清理歌詞內容（最佔空間）後再按數量限制清理
 				for (const [key, val] of Object.entries(existingData)) {
-					if (val && val.lyrics && Array.isArray(val.lyrics)) {
+					if (key !== trackKey && val && val.lyrics && Array.isArray(val.lyrics)) {
 						delete existingData[key].lyrics;
 					}
 				}
-				Object.assign(existingData, this.cleanupOldData(storageKey, existingData, 30));
+				existingData = this.cleanupOldData(storageKey, existingData, 30);
+				existingData[trackKey] = { ...data, trackKey };
 				
 				// 再次檢查大小
 				const newSize = JSON.stringify(existingData).length;
 				if (newSize > maxAllowedSize) {
 					console.warn(`⚠️ 清理後數據仍過大 (${Math.round(newSize/1024)}KB)，嘗試更激進的清理...`);
-					Object.assign(existingData, this.cleanupOldData(storageKey, existingData, 10));
+					existingData = this.cleanupOldData(storageKey, existingData, 10);
+					existingData[trackKey] = { ...data, trackKey };
 				}
 			}
 
@@ -426,15 +429,15 @@ class KVStorageManager {
                 // 多級清理策略：逐步縮減保留數量，直到能保存成功
                 for (const maxItems of [50, 20, 10, 0]) {
                     try {
-                        const existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
+                        let existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
                         // 先清理歌詞內容（最佔空間的欄位）
                         for (const [key, val] of Object.entries(existingData)) {
-                            if (val && val.lyrics && Array.isArray(val.lyrics)) {
+                            if (key !== trackKey && val && val.lyrics && Array.isArray(val.lyrics)) {
                                 delete existingData[key].lyrics;
                             }
                         }
                         if (maxItems > 0) {
-                            Object.assign(existingData, this.cleanupOldData(storageKey, existingData, maxItems));
+                            existingData = this.cleanupOldData(storageKey, existingData, maxItems);
                         } else {
                             // 極端清理：清空整個 key
                             for (const key of Object.keys(existingData)) {
@@ -442,7 +445,6 @@ class KVStorageManager {
                             }
                         }
                         // 加入新資料後一次性保存
-                        const trackKey = this.generateTrackKey(trackInfo);
                         existingData[trackKey] = { ...data, trackKey };
                         localStorage.setItem(storageKey, JSON.stringify(existingData));
                         console.log(`✅ 清理完成（保留 ${maxItems} 條），重新保存成功`);
@@ -495,7 +497,11 @@ class KVStorageManager {
             if (userData) {
                 userData.lastUsed = Date.now();
                 data[trackKey] = userData;
-                localStorage.setItem(storageKey, JSON.stringify(data));
+                try {
+                    localStorage.setItem(storageKey, JSON.stringify(data));
+                } catch (writeError) {
+                    console.warn(`⚠️ 更新 ${storageKey} 使用時間失敗，仍回傳已讀取的歌詞:`, writeError);
+                }
                 console.log(`🎯 localStorage: 找到 ${storageKey}`);
                 return userData;
             }
@@ -1125,49 +1131,53 @@ class LyricsStorageManager {
 
     async saveLyricsTimeOffset(trackInfo, offset) {
         const trackKey = this.generateTrackKey(trackInfo);
-
-        try {
-            const offsetData = {
-                trackKey,
-                trackInfo: {
-                    id: trackInfo.id,
-                    name: trackInfo.name,
-                    artist: trackInfo.artist
-                },
-                timeOffset: offset,
-                timestamp: Date.now(),
-                // ✨ 添加用户操作标记
-                modifiedBy: 'user_adjustment'
-            };
-
-            // 📤 上传时间偏移到 Upstash
-            const response = await fetch(`${this.apiBase}/api/kv/save-time-offset`, {
-                method: 'POST',
-                headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
-                body: JSON.stringify(offsetData)
-            });
-
-            if (response.ok) {
+        const savedTime = Date.now();
+        this.lyricsTimeOffsets.set(trackKey, offset);
+        const localSaved = this.saveOffsetToLocalStorage(trackKey, offset, savedTime, true);
+        const previousSave = this.offsetSaveQueues.get(trackKey) || Promise.resolve(false);
+        const savePromise = previousSave.catch(() => false).then(async () => {
+            try {
+                const response = await fetch(`${this.apiBase}/api/kv/save-time-offset`, {
+                    method: 'POST',
+                    headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({
+                        trackKey,
+                        trackInfo: { id: trackInfo.id, name: trackInfo.name, artist: trackInfo.artist },
+                        timeOffset: offset,
+                        timestamp: savedTime,
+                        modifiedBy: 'user_adjustment'
+                    })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                this.saveOffsetToLocalStorage(trackKey, offset, savedTime, false);
                 console.log(`✅ 时间偏移已保存: ${offset}ms`);
-                
-                // 💾 同时保存到内存
-                this.lyricsTimeOffsets.set(trackKey, offset);
-                
-                // 💾 保存到 localStorage 备份
-                this.saveOffsetToLocalStorage(trackKey, offset);
-                
                 return true;
+            } catch (error) {
+                console.warn('⚠️ 云端时间偏移保存失败，保留本地待同步值:', error);
+                return localSaved;
             }
-        } catch (error) {
-            console.error('❌ 保存时间偏移失败:', error);
-            // 降级：仅保存到本地
-            this.saveOffsetToLocalStorage(trackKey, offset);
-            return false;
+        });
+        this.offsetSaveQueues.set(trackKey, savePromise);
+        try {
+            return await savePromise;
+        } finally {
+            if (this.offsetSaveQueues.get(trackKey) === savePromise) this.offsetSaveQueues.delete(trackKey);
         }
     }
 
     async getLyricsTimeOffset(trackInfo) {
         const trackKey = this.generateTrackKey(trackInfo);
+
+        const localRecord = this.getOffsetRecordFromLocalStorage(trackKey);
+        if (this.offsetSaveQueues.has(trackKey)) {
+            return this.lyricsTimeOffsets.get(trackKey) ?? localRecord?.offset ?? 0;
+        }
+        if (localRecord?.pending) {
+            if (localRecord) {
+                this.lyricsTimeOffsets.set(trackKey, localRecord.offset);
+                return localRecord.offset;
+            }
+        }
 
         try {
             // 1️⃣ 查 Redis
@@ -1178,6 +1188,11 @@ class LyricsStorageManager {
             if (response.ok) {
                 const data = await response.json();
                 if (data.timeOffset !== undefined) {
+                    const cloudSavedTime = Number(data.updatedAt) || Date.parse(data.updatedAt) || 0;
+                    if (localRecord && localRecord.savedTime > cloudSavedTime) {
+                        this.saveLyricsTimeOffset(trackInfo, localRecord.offset);
+                        return localRecord.offset;
+                    }
                     console.log(`✅ 读取时间偏移: ${data.timeOffset}ms`);
                     this.lyricsTimeOffsets.set(trackKey, data.timeOffset);
                     return data.timeOffset;
@@ -1249,16 +1264,42 @@ class LyricsStorageManager {
         }
     }
 
-    saveOffsetToLocalStorage(trackKey, offset) {
+    saveOffsetToLocalStorage(trackKey, offset, savedTime = Date.now(), pending = false) {
         try {
             const offsets = JSON.parse(localStorage.getItem('lyrics_offsets') || '{}');
+            if (!pending && offsets[trackKey]?.savedTime > savedTime) return true;
             offsets[trackKey] = {
                 offset,
-                savedTime: Date.now()
+                savedTime,
+                pending
             };
             localStorage.setItem('lyrics_offsets', JSON.stringify(offsets));
+            return true;
         } catch (error) {
             console.warn('⚠️ 本地时间偏移保存失败:', error);
+            if (error.name === 'QuotaExceededError') {
+                try {
+                    localStorage.removeItem('enhanced_lyrics_cache');
+                    const offsets = JSON.parse(localStorage.getItem('lyrics_offsets') || '{}');
+                    if (!pending && offsets[trackKey]?.savedTime > savedTime) return true;
+                    offsets[trackKey] = { offset, savedTime, pending };
+                    localStorage.setItem('lyrics_offsets', JSON.stringify(offsets));
+                    return true;
+                } catch (retryError) {
+                    console.warn('⚠️ 清除可重建歌詞快取後，偏量仍無法保存:', retryError);
+                }
+            }
+            return false;
+        }
+    }
+
+    getOffsetRecordFromLocalStorage(trackKey) {
+        try {
+            const offsets = JSON.parse(localStorage.getItem('lyrics_offsets') || '{}');
+            return offsets[trackKey] || null;
+        } catch (error) {
+            console.warn('⚠️ 本地時間偏移讀取失敗:', error);
+            return null;
         }
     }
 
