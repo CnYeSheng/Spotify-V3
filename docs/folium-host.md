@@ -213,6 +213,22 @@ vendor 步驟待使用者了解風險後明確同意再進行（見「待辦」�
    執行）並明確同意前，不複製其檔案進專案。同意後照上表
    repo/path/commit 取檔放入 `public/folium-mods/<id>/`，
    驗證 mod.json/client 入口與相對 import 完整，即可實測。
+
+## Folium 市場每日同步
+
+`/.github/workflows/sync-folium-market.yml` 每天 03:37 UTC 讀取
+Folium 市場 `catalog.json`，選出 official/community 的 release
+歌詞動畫，下載市場 ZIP，核對 ZIP SHA-256、大小、模組 id/version、
+入口路徑與解壓限制，再將原始模組檔更新至
+`public/folium-mods/<id>/`。同步清單寫入
+`public/folium-mods/market-catalog.json`；播放器載入清單後，把
+新模組加入歌詞樣式選單。Action 只在檔案有變動時提交並推送，
+也可從 Actions 手動執行 `workflow_dispatch`。
+
+Action 需要 repository 的 GitHub Actions workflow permission 設為
+Read and write，且目標分支允許 `GITHUB_TOKEN` 推送。Folium 模組是
+可執行 JavaScript，市場簽名和 ZIP 雜湊驗證只確認來源／檔案完整性，
+不提供執行沙箱；啟用模組仍有宿主 API 權限。
 2. 模組設定 UI（settings schema 表單）是否下一波做。
 3. 全量 vendor 範圍與刪原創批次順序。
 

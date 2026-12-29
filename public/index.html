@@ -452,6 +452,13 @@
                             換景透明背景
                         </label>
                     </div>
+                    <div class="folium-user-upload">
+                        <label for="folium-user-mod-file">安裝自己的 Folium 動畫（ZIP）</label>
+                        <input id="folium-user-mod-file" type="file" accept=".zip,application/zip">
+                        <small>只保存在這個瀏覽器，不會上傳到伺服器或分享給其他人。模組程式會在此頁執行，請只安裝你信任的檔案。</small>
+                        <div id="folium-user-mod-list" aria-live="polite"></div>
+                        <small>Folium 市場正式版歌詞動畫由 GitHub Actions 每天同步，更新後提供給所有使用者。</small>
+                    </div>
                     <div class="lyric-style-grid" id="lyric-style-grid"></div>
                 </section>
 
@@ -1040,6 +1047,8 @@
     <!-- Folium 模組宿主先載入，歌詞樣式清單只登記有模組本體的樣式 -->
     <script src="js/modules/folium-host.js"></script>
     <script src="js/modules/lyric-styles.js"></script>
+    <script src="js/vendor/fflate.min.js"></script>
+    <script src="js/modules/folium-user-mods.js"></script>
     <!-- 背景類型：background-modes.js（純邏輯/預設參數）須在 background-layer.js（渲染/面板）之前 -->
     <script src="js/modules/background-modes.js"></script>
     <script src="js/modules/background-layer.js"></script>

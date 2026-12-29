@@ -82,7 +82,7 @@
     {"styleId": "spring-verse", "modId": "lizi-663-spring-verse", "name": "LIZI 663 弹簧诗行", "license": "AGPL-3.0", "author": "furry-maimai-fork", "source": "https://github.com/furry-maimai-fork/lizi-mods", "sourcePath": "lizi-663-spring-verse", "sourceCommit": "80d2dd5bdd47ddc17e34f97917b9a7512c1039e6", "compoundPath": "mods/community/lizi-663-spring-verse", "version": "1.0.0"},
     {"styleId": "hz52", "modId": "visualizer52hz", "name": "52Hz", "license": "AGPL-3.0", "author": "Folia Mod Samples", "source": "https://github.com/chthollyphile/folia-major", "sourcePath": "mods/visualizer52hz", "sourceCommit": "770fe5c925249bd1ae43b91cf067cfd819c777ed", "compoundPath": "mods/official/visualizer52hz", "version": "1.0.1"},
     {"styleId": "aurora", "modId": "sample-aurora-visualizer", "name": "虹光歌词动画（样例）", "license": "AGPL-3.0", "author": "Folia Mod Samples", "source": "https://github.com/chthollyphile/folia-major", "sourcePath": "mods/sample-aurora-visualizer", "sourceCommit": "770fe5c925249bd1ae43b91cf067cfd819c777ed", "compoundPath": "mods/official/sample-aurora-visualizer", "version": "1.0.1"},
-    {"styleId": "huajian", "modId": "huajian", "name": "花笺", "license": "MIT", "author": "wittyfunn", "source": "https://github.com/wittyfunn/folia-huajian", "sourcePath": "huajian", "sourceCommit": "0ac9a7ec9680d63a14dbac033ff0b3dd9b919974", "compoundPath": "mods/community/huajian", "version": "1.2.0"},
+    {"styleId": "huajian", "modId": "huajian", "name": "花笺", "license": "MIT", "author": "wittyfunn", "source": "https://github.com/wittyfunn/folia-huajian", "sourcePath": "huajian", "sourceCommit": "4ccd5ef79f99e6f1c363c2cc2e183f52b70f7aa1", "compoundPath": "mods/community/huajian", "version": "2.0.2"},
     {"styleId": "miside-drop", "modId": "miside-drop", "name": "MiSide 立体掉落歌词", "license": "MIT", "author": "baiyangmuzz", "source": "https://github.com/baiyangmuzz/miside-drop", "sourcePath": "", "sourceCommit": "a9d5b1b5b52527e26fa1a8ef1be2e7b08fd3bda8", "compoundPath": "mods/community/miside-drop", "version": "2.5.3"},
     {"styleId": "iron-time", "modId": "iron-time", "name": "IronTime", "license": "MIT", "author": "voidkio", "source": "https://github.com/voidkio/iron-time", "sourcePath": "mod", "sourceCommit": "9e9fa6c57e9ca1d9cbedf8ff7bb4b8b6d9272a27", "compoundPath": "mods/community/iron-time", "version": "1.0.0"},
     {"styleId": "jizura-pv", "modId": "visualizer-kinetic", "name": "文字PV", "license": "MIT", "author": "baixiao", "source": "https://github.com/baixiao0919/folia-visualizer-mods", "sourcePath": "visualizer-kinetic", "sourceCommit": "7b5358bd76772b3c51c8ba00957d190fae17ab44", "compoundPath": "mods/community/visualizer-kinetic", "version": "1.1.12"},
@@ -166,7 +166,7 @@
   }
 
   function modBasePath(mod) {
-    return 'folium-mods/' + mod.modId + '/';
+    return mod.basePath || ('folium-mods/' + mod.modId + '/');
   }
 
   // ---------- 純函數：資料映射（我們播放器 → Folium 形狀） ----------

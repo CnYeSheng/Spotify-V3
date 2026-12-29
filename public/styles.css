@@ -7747,6 +7747,11 @@ html[data-lyric-animation] .lyrics-content[data-lyric-fx="on"] .lyrics-line {
 .lyric-style-panel[hidden] { display: none; }
 .lyric-style-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lyric-style-panel-header h3 { margin: 0; font-size: 1.1rem; }
+.folium-user-upload { display: grid; grid-template-columns: auto minmax(160px, 1fr); gap: 8px 12px; align-items: center; margin: 12px 0; padding: 12px; border: 1px solid var(--border-color, rgba(255,255,255,.14)); border-radius: 10px; }
+.folium-user-upload > small, #folium-user-mod-list { grid-column: 1 / -1; color: var(--text-dim, var(--text-secondary)); font-size: .82rem; }
+#folium-user-mod-list { display: grid; gap: 6px; }
+#folium-user-mod-list > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#folium-user-mod-list button { border: 1px solid var(--border-color, rgba(255,255,255,.18)); border-radius: 7px; padding: 4px 9px; color: inherit; background: transparent; cursor: pointer; }
 .lyric-style-panel-btn {
     padding: 8px 14px; border: 1px solid var(--border-color, var(--border));
     border-radius: 8px; background: var(--surface-elevated, var(--bg-tertiary));

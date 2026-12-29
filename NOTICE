@@ -19,6 +19,12 @@ Source code: https://github.com/CnYeSheng/Spotify-V3
 Third-party origins and attribution
 ----------------------------------------------------------------------
 
+fflate (101arrowz/fflate)
+  https://github.com/101arrowz/fflate
+  MIT License. The browser UMD build is included at
+  public/js/vendor/fflate.min.js for local Folium ZIP installation.
+  License text: public/js/vendor/fflate.LICENSE.
+
 Folia (chthollyphile/folia-major)
   https://github.com/chthollyphile/folia-major
   Licensed under the GNU Affero General Public License, version 3.
@@ -937,11 +943,16 @@ Folium vendored modules wave 2 batch 1: non-LIZI community/official (2026-12-27)
     path mods/sample-aurora-visualizer, commit 770fe5c925249bd1ae43b91cf067cfd819c777ed
     (folium-compound mods/official/sample-aurora-visualizer; vendored unmodified under
     public/folium-mods/sample-aurora-visualizer/, preview/build/test files excluded.)
-  - huajian: huajian "花笺" v1.2.0 by wittyfunn, MIT.
+  - huajian: huajian "花笺" v2.0.2 by wittyfunn, MIT.
     https://github.com/wittyfunn/folia-huajian
-    path huajian, commit 0ac9a7ec9680d63a14dbac033ff0b3dd9b919974
+    path huajian, commit 4ccd5ef79f99e6f1c363c2cc2e183f52b70f7aa1
     (folium-compound mods/community/huajian; vendored unmodified under
     public/folium-mods/huajian/, preview/build/test files excluded.)
+  - aftertide: "潮落 · 多米诺 / Aftertide" v1.0.0 by Aftertide, AGPL-3.0.
+    https://github.com/furry-maimai-fork/aftertide
+    commit 3ce307388915daf23ab80e2b164661b4f6d2608a
+    (folium-compound mods/community/aftertide; vendored with its LICENSE
+    and signed package metadata under public/folium-mods/aftertide/.)
   - miside-drop: miside-drop "MiSide 立体掉落歌词" v2.5.3 by baiyangmuzz, MIT.
     https://github.com/baiyangmuzz/miside-drop
     path (repo root), commit a9d5b1b5b52527e26fa1a8ef1be2e7b08fd3bda8

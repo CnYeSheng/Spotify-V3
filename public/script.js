@@ -6305,6 +6305,7 @@ class SpotifyLyricsPlayer {
     _toggleLyricStylePanel() {
         if (!this._stagePanel) return;
         const opening = this._stagePanel.hidden;
+        if (opening) this._renderLyricStylePanel();
         this._stagePanel.hidden = !opening;
         this._stageOpenBtn?.setAttribute('aria-expanded', String(opening));
         document.getElementById('stage-fab-style')?.setAttribute('aria-expanded', String(opening));
@@ -6406,6 +6407,7 @@ class SpotifyLyricsPlayer {
         }
 
         this._renderLyricStylePanel();
+        document.addEventListener('folium-user-mods-changed', () => this._renderLyricStylePanel());
 
         this._stageOpenBtn?.addEventListener('click', () => this._toggleLyricStylePanel());
         document.getElementById('lyric-style-close-btn')?.addEventListener('click', () => this._closeLyricStylePanel());

@@ -30,6 +30,8 @@ const STATIC_ASSETS = [
   '/js/modules/visual-layer.js',
   '/js/modules/playback-logic.js',
   '/js/modules/folium-host.js',
+  '/js/modules/folium-user-mods.js',
+  '/js/vendor/fflate.min.js',
   // Folium 模組檔（/folium-mods/<id>/client.mjs 等）按需動態載入，
   // 不全 precache；首次載入後由下方 stale-while-revalidate 快取。
   '/spotify-web-player.js',
@@ -114,6 +116,37 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.method !== 'GET') {
+    return;
+  }
+
+  // 個人 Folium ZIP 只存 IndexedDB；虛擬同源路徑讓原生 ESM 相對 import
+  // 能正常載入，檔案不會寫到伺服器或一般資源快取。
+  if (url.pathname.startsWith('/__folium_user__/')) {
+    event.respondWith((async () => {
+      const parts = url.pathname.slice('/__folium_user__/'.length).split('/').map(decodeURIComponent);
+      if (parts.length < 2 || parts.some((part) => !part || part === '.' || part === '..')) {
+        return new Response('Bad path', { status: 400 });
+      }
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('spotify-folium-user-mods-v1', 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const item = await new Promise((resolve, reject) => {
+        const request = db.transaction('modules', 'readonly').objectStore('modules').get(parts[0]);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      const file = item && item.files[parts.slice(1).join('/')];
+      if (!file) return new Response('Not found', { status: 404 });
+      const path = parts[parts.length - 1].toLowerCase();
+      const type = path.endsWith('.mjs') || path.endsWith('.js') ? 'text/javascript' :
+        path.endsWith('.json') ? 'application/json' : path.endsWith('.css') ? 'text/css' :
+        path.endsWith('.svg') ? 'image/svg+xml' : path.endsWith('.png') ? 'image/png' :
+        path.endsWith('.jpg') || path.endsWith('.jpeg') ? 'image/jpeg' : 'application/octet-stream';
+      return new Response(file, { headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff' } });
+    })().catch(() => new Response('Local module unavailable', { status: 404 })));
     return;
   }
 

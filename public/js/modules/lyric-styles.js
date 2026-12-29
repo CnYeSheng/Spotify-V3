@@ -286,6 +286,22 @@
     return null;
   }
 
+  function registerUserModule(mod) {
+    if (!mod || !mod.id || getStyle(mod.id)) return false;
+    var style = {
+      id: mod.id,
+      name: String(mod.name || mod.id).slice(0, 80),
+      concept: String(mod.description || '個人上傳的 Folium 歌詞動畫').slice(0, 500),
+      status: 'implemented',
+      group: '場景系',
+      origin: 'folia-mod',
+      userUploaded: true
+    };
+    STYLES.push(style);
+    ALL_STYLES.push(style);
+    return true;
+  }
+
   function isImplemented(id) {
     var style = getStyle(id);
     return Boolean(style && style.status === 'implemented');
@@ -1040,6 +1056,7 @@
     STYLES: STYLES,
     ALL_STYLES: ALL_STYLES,
     getStyle: getStyle,
+    registerUserModule: registerUserModule,
     isImplemented: isImplemented,
     intensityParams: intensityParams,
     splitSections: splitSections,
