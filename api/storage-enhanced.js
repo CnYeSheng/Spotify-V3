@@ -471,7 +471,7 @@ class EnhancedStorage {
 
         // Attach full lyrics array and lyricsType to manualLyrics if available
         if (settings && settings.manualLyrics) {
-            if (settings.lyricsContent && Array.isArray(settings.lyricsContent)) {
+            if (settings.lyricsContent && (Array.isArray(settings.lyricsContent) || typeof settings.lyricsContent === 'string')) {
                 settings.manualLyrics.lyrics = settings.lyricsContent;
                 settings.manualLyrics.lyricsType = settings.customLyricsMeta?.lyricsType || 'plain';
             }

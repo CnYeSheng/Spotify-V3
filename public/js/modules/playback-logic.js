@@ -193,6 +193,23 @@
     return { ignoreSample: true, expectedMs: expected, confirmed: false };
   }
 
+
+  /**
+   * 判斷伺服器送來的手動歌詞是否比本地已套用的新、需要重新套用。
+   * 舊邏輯只比 id：同一個來源改了內容（id 不變）時，另一台瀏覽器
+   * 永遠當作沒變、不更新。改為 id 不同、或 updatedAt 較新、或本地
+   * 還沒套用過，都算變更；incoming 沒有 updatedAt 時退回比 id。
+   */
+  function manualLyricsChanged(prev, incoming) {
+    if (!incoming || !incoming.id) return false;
+    if (!prev || !prev.id) return true;
+    if (prev.id !== incoming.id) return true;
+    var prevAt = Number(prev.updatedAt) || 0;
+    var incomingAt = Number(incoming.updatedAt) || 0;
+    if (incomingAt && incomingAt !== prevAt) return incomingAt > prevAt;
+    return false;
+  }
+
   return {
     SEEK_END_GUARD_MS: SEEK_END_GUARD_MS,
     clampSeekPositionMs: clampSeekPositionMs,
@@ -202,6 +219,7 @@
     previewRestoreState: previewRestoreState,
     reconcileProgressMs: reconcileProgressMs,
     statsBackoffMs: statsBackoffMs,
-    seekGuardDecision: seekGuardDecision
+    seekGuardDecision: seekGuardDecision,
+    manualLyricsChanged: manualLyricsChanged
   };
 });

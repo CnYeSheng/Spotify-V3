@@ -931,7 +931,14 @@ app.get('/api/current-track', async (req, res) => {
             })() : null,
             // Control state - Use saved settings or defaults
             lyricsOffset: savedSettings.offset || 0,
-            manualLyrics: savedSettings.manualLyrics || null,
+            // 附上 updatedAt（毫秒），前端才能判斷同 id 的歌詞內容
+            // 是否已更新，而不是只比 id 把變更當沒變。
+            manualLyrics: savedSettings.manualLyrics ? {
+                ...savedSettings.manualLyrics,
+                updatedAt: savedSettings.updated_at
+                    ? new Date(savedSettings.updated_at).getTime()
+                    : (savedSettings.manualLyrics.updatedAt || null)
+            } : null,
             lyricsVersion: savedSettings.lyricsContent
                 ? (savedSettings.updated_at || savedSettings.updatedAt || savedSettings.lastModified || 0)
                 : 0
@@ -1160,7 +1167,10 @@ app.post('/api/control/manual-lyrics', async (req, res) => {
         // 🔧 修正：如果客戶端已經把完整歌詞內容一併送過來，直接存起來。
         // 這樣其他裝置輪詢 /api/current-track 時可以直接拿到內容顯示，
         // 不需要再用 id 去 /api/get-lyrics/:source/:id 反查。
-        if (Array.isArray(lyrics) && lyrics.length > 0) {
+        // 陣列（已解析）或 LRC 文字（編輯器格式）都要存，否則其他
+        // 裝置只收到 id/source、沒有內容可套用，同步等於沒發生。
+        if ((Array.isArray(lyrics) && lyrics.length > 0) ||
+            (typeof lyrics === 'string' && lyrics.trim())) {
             manualLyricsData.lyrics = lyrics;
             manualLyricsData.lyricsType = lyricsType || 'plain';
         }

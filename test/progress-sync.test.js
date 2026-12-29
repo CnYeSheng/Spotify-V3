@@ -78,3 +78,22 @@ test('seek guard while paused expects exact target', () => {
   assert.strictEqual(d.confirmed, true);
   assert.strictEqual(d.expectedMs, 60000);
 });
+
+const { manualLyricsChanged } = require('../public/js/modules/playback-logic.js');
+
+test('manual lyrics: same id with newer updatedAt is a change', () => {
+  assert.strictEqual(manualLyricsChanged(
+    { id: 'src1', updatedAt: 1000 }, { id: 'src1', updatedAt: 2000 }), true);
+});
+
+test('manual lyrics: same id same version is not a change', () => {
+  assert.strictEqual(manualLyricsChanged(
+    { id: 'src1', updatedAt: 2000 }, { id: 'src1', updatedAt: 2000 }), false);
+});
+
+test('manual lyrics: different id or no prev is a change', () => {
+  assert.strictEqual(manualLyricsChanged(
+    { id: 'src1', updatedAt: 2000 }, { id: 'src2', updatedAt: 1000 }), true);
+  assert.strictEqual(manualLyricsChanged(null, { id: 'src1' }), true);
+  assert.strictEqual(manualLyricsChanged({ id: 'src1' }, null), false);
+});

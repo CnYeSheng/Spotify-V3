@@ -4516,7 +4516,9 @@ class SpotifyLyricsPlayer {
         }
 
         // 🚀 關鍵：偵測手動歌詞變更（用於跨裝置同步）
-        if (data.manualLyrics && (!this.overriddenLyricsSource || this.overriddenLyricsSource.id !== data.manualLyrics.id)) {
+        if (data.manualLyrics && (window.PlaybackLogic && typeof window.PlaybackLogic.manualLyricsChanged === 'function'
+            ? window.PlaybackLogic.manualLyricsChanged(this.overriddenLyricsSource, data.manualLyrics)
+            : (!this.overriddenLyricsSource || this.overriddenLyricsSource.id !== data.manualLyrics.id))) {
             this.log(`🔄 偵測到來自伺服器的手動歌詞變更: ${data.manualLyrics.source}`);
             this.isLyricsOverridden = true;
             this.overriddenLyricsSource = data.manualLyrics;
@@ -8583,8 +8585,26 @@ class SpotifyLyricsPlayer {
 
     // 從 broadcast/SSE 數據直接套用手動歌詞（不需要再反查伺服器）
     fetchManualLyricsFromServer(manualLyrics) {
-        if (!manualLyrics || !manualLyrics.lyrics) {
-            this.log('⚠️ fetchManualLyricsFromServer: 缺少歌詞內容');
+        if (!manualLyrics) return;
+        // 歌詞可能是 LRC 文字（編輯器儲存的格式），先解析成陣列；
+        // 完全沒有內容時不要靜默放棄——清掉覆蓋狀態重新載入，
+        // 讓這台至少抓到伺服器上的最新歌詞。
+        if (typeof manualLyrics.lyrics === 'string' && manualLyrics.lyrics.trim()) {
+            const parsed = this.parseLrcFormat(manualLyrics.lyrics);
+            if (parsed && parsed.lyrics && parsed.lyrics.length > 0) {
+                manualLyrics = { ...manualLyrics, lyrics: parsed.lyrics,
+                    lyricsType: manualLyrics.lyricsType || (parsed.isLrc ? 'synced' : 'plain') };
+            }
+        }
+        if (!manualLyrics.lyrics || (Array.isArray(manualLyrics.lyrics) && manualLyrics.lyrics.length === 0)) {
+            this.log('⚠️ 手動歌詞同步缺少內容，改走重新載入');
+            this.overriddenLyricsSource = manualLyrics;
+            this.isLyricsOverridden = false;
+            this.lyrics = [];
+            this.currentLyricsTrackId = null;
+            this.isLoadingLyrics = false;
+            this.lastLyricsRequest = null;
+            if (typeof this.safeLyricsLoad === 'function') this.safeLyricsLoad();
             return;
         }
         this.log(`🔄 直接套用手動歌詞: ${manualLyrics.title || manualLyrics.source}`);
