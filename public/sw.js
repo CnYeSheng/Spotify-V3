@@ -1,5 +1,5 @@
 const CACHE_NAME = 'spotify-lyrics-player-v2';
-const STATIC_CACHE = 'static-v73';
+const STATIC_CACHE = 'static-v74';
 const DYNAMIC_CACHE = 'dynamic-v2';
 
 // 需要快取的靜態資源（每個路徑都必須在 public/ 實際存在，
@@ -29,6 +29,7 @@ const STATIC_ASSETS = [
   '/js/modules/visual-presets.js',
   '/js/modules/visual-layer.js',
   '/js/modules/playback-logic.js',
+  '/js/modules/api-router.js',
   '/js/modules/folium-host.js',
   '/js/modules/folium-user-mods.js',
   '/js/vendor/fflate.min.js',
