@@ -158,6 +158,41 @@
     return Math.min(5000 * Math.pow(2, n), 60000);
   }
 
+
+  // seek 後守衛窗口：Spotify / 其他裝置的輪詢可能短暫回傳 seek 前
+  // 的舊進度，窗口內與目標差太遠的樣本視為舊數據忽略。
+  var SEEK_GUARD_MS = 6000;
+  var SEEK_CONFIRM_TOLERANCE_MS = 2500;
+
+  /**
+   * 判斷一筆進度樣本是否該被 seek 守衛擋下。
+   * 回傳 { ignoreSample, expectedMs, confirmed }：
+   * - 無守衛或窗口已過：不擋。
+   * - 樣本接近目標推算位置（目標 + seek 後經過時間）：seek 已
+   *   生效，confirmed=true，呼叫端可解除守衛並採用樣本。
+   * - 樣本離目標太遠：多半是 seek 前的舊進度，ignoreSample=true，
+   *   呼叫端應保留 expectedMs，不要讓畫面跳回舊位置。
+   */
+  function seekGuardDecision(opts) {
+    var o = opts || {};
+    var now = Number(o.nowMs);
+    var startedAt = Number(o.seekStartedAtMs);
+    var target = Number(o.targetMs);
+    var sample = Number(o.sampleProgressMs);
+    if (!Number.isFinite(now) || !Number.isFinite(startedAt) || !Number.isFinite(target)) {
+      return { ignoreSample: false, expectedMs: Number.isFinite(sample) ? sample : 0, confirmed: false };
+    }
+    var elapsed = Math.max(0, now - startedAt);
+    var expected = target + (o.wasPlaying ? elapsed : 0);
+    if (elapsed > SEEK_GUARD_MS || !Number.isFinite(sample)) {
+      return { ignoreSample: false, expectedMs: expected, confirmed: false };
+    }
+    if (Math.abs(sample - expected) <= SEEK_CONFIRM_TOLERANCE_MS) {
+      return { ignoreSample: false, expectedMs: expected, confirmed: true };
+    }
+    return { ignoreSample: true, expectedMs: expected, confirmed: false };
+  }
+
   return {
     SEEK_END_GUARD_MS: SEEK_END_GUARD_MS,
     clampSeekPositionMs: clampSeekPositionMs,
@@ -166,6 +201,7 @@
     seekFailureMessage: seekFailureMessage,
     previewRestoreState: previewRestoreState,
     reconcileProgressMs: reconcileProgressMs,
-    statsBackoffMs: statsBackoffMs
+    statsBackoffMs: statsBackoffMs,
+    seekGuardDecision: seekGuardDecision
   };
 });

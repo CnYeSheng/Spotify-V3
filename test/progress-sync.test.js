@@ -41,3 +41,40 @@ test('stats backoff doubles from 5s and caps at 60s', () => {
   assert.strictEqual(statsBackoffMs(3), 40000);
   assert.strictEqual(statsBackoffMs(9), 60000);
 });
+
+const { seekGuardDecision } = require('../public/js/modules/playback-logic.js');
+
+test('seek guard ignores pre-seek sample inside window', () => {
+  const d = seekGuardDecision({
+    nowMs: 10000, seekStartedAtMs: 8000, targetMs: 60000,
+    wasPlaying: true, sampleProgressMs: 32000
+  });
+  assert.strictEqual(d.ignoreSample, true);
+  assert.strictEqual(d.expectedMs, 62000);
+});
+
+test('seek guard confirms when sample reaches target', () => {
+  const d = seekGuardDecision({
+    nowMs: 10000, seekStartedAtMs: 8000, targetMs: 60000,
+    wasPlaying: true, sampleProgressMs: 61500
+  });
+  assert.strictEqual(d.ignoreSample, false);
+  assert.strictEqual(d.confirmed, true);
+});
+
+test('seek guard expires after window', () => {
+  const d = seekGuardDecision({
+    nowMs: 20000, seekStartedAtMs: 8000, targetMs: 60000,
+    wasPlaying: true, sampleProgressMs: 32000
+  });
+  assert.strictEqual(d.ignoreSample, false);
+});
+
+test('seek guard while paused expects exact target', () => {
+  const d = seekGuardDecision({
+    nowMs: 10000, seekStartedAtMs: 8000, targetMs: 60000,
+    wasPlaying: false, sampleProgressMs: 60100
+  });
+  assert.strictEqual(d.confirmed, true);
+  assert.strictEqual(d.expectedMs, 60000);
+});

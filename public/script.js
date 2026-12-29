@@ -694,6 +694,26 @@ class SpotifyLyricsPlayer {
                     syncedProgress += Math.max(0, Math.min(5000,
                         Date.now() + this._serverClockOffsetMs - Number(d.timestamp)));
                 }
+                // seek 守衛（同 processTrackData）：其他裝置輪詢廣播的
+                // 舊進度不能把剛點選的位置拉回去。
+                if (Number.isFinite(syncedProgress) && this._pendingSeek &&
+                    this._pendingSeek.trackId === this.currentTrack.id &&
+                    window.PlaybackLogic && typeof window.PlaybackLogic.seekGuardDecision === 'function') {
+                    const guard = window.PlaybackLogic.seekGuardDecision({
+                        nowMs: Date.now(),
+                        seekStartedAtMs: this._pendingSeek.startedAtMs,
+                        targetMs: this._pendingSeek.targetMs,
+                        wasPlaying: this._pendingSeek.wasPlaying,
+                        sampleProgressMs: syncedProgress
+                    });
+                    if (guard.confirmed) {
+                        this._pendingSeek = null;
+                    } else if (guard.ignoreSample) {
+                        syncedProgress = guard.expectedMs;
+                    } else if (Date.now() - this._pendingSeek.startedAtMs > 6000) {
+                        this._pendingSeek = null;
+                    }
+                }
                 if (Number.isFinite(syncedProgress)) this.currentTrack.progress = syncedProgress;
                 this.currentTrack.lastUpdated = Date.now();
                 this.lastCheckTime = d.timestamp || Date.now();
@@ -4532,6 +4552,28 @@ class SpotifyLyricsPlayer {
 
         // This progress value is already anchored by the server timestamp;
         // local interpolation continues from the browser's receipt time.
+
+        // seek 守衛：剛 seek 完的窗口內，API 可能還回 seek 前的舊
+        // 進度；離目標太遠的樣本忽略進度、保留目標推算位置，避免
+        // 畫面跳回點選前的地方。樣本接近目標即解除守衛。
+        if (!isNewTrack && this._pendingSeek && this._pendingSeek.trackId === data.id &&
+            window.PlaybackLogic && typeof window.PlaybackLogic.seekGuardDecision === 'function') {
+            const guard = window.PlaybackLogic.seekGuardDecision({
+                nowMs: Date.now(),
+                seekStartedAtMs: this._pendingSeek.startedAtMs,
+                targetMs: this._pendingSeek.targetMs,
+                wasPlaying: this._pendingSeek.wasPlaying,
+                sampleProgressMs: finalProgress
+            });
+            if (guard.confirmed) {
+                this._pendingSeek = null;
+            } else if (guard.ignoreSample) {
+                this.log(`🛡️ seek 守衛擋下舊進度樣本 ${Math.round(finalProgress)}ms，保留目標 ${Math.round(guard.expectedMs)}ms`);
+                finalProgress = guard.expectedMs;
+            } else if (Date.now() - this._pendingSeek.startedAtMs > 6000) {
+                this._pendingSeek = null;
+            }
+        }
 
         if (!isNewTrack && data.isPlaying && this.currentTrack) {
             const currentEstimatedTime = (Date.now() - this.currentTrack.lastUpdated) + this.currentTrack.progress;
@@ -10268,25 +10310,38 @@ async seekTo(positionMs) {
     const wasPlaying = Boolean(this.currentTrack.isPlaying);
     const seekStartedAtMs = Date.now();
     const trackId = this.currentTrack.id;
+    // seek 前的推算位置，失敗時還原用（樂觀更新後 getCurrentProgress
+    // 會回目標位置，不能再拿來還原）。
+    const preSeekProgressMs = this.getCurrentProgress();
 
     const applySeekedPosition = () => {
         if (!this.currentTrack || this.currentTrack.id !== trackId) return;
-        this.currentTrack.progress = targetMs;
+        // 從點選當下起算：樂觀更新與 seek 成功後都用「目標 + 經過
+        // 時間」，時間連續往前走，不會在 API 回來時跳回目標原點。
+        const positionMs = targetMs + (wasPlaying ? Date.now() - seekStartedAtMs : 0);
+        this.currentTrack.progress = positionMs;
         this.currentTrack.lastUpdated = Date.now();
         this.updateProgress();
-        this.updateLyricsHighlight(targetMs + this.lyricsTimeOffset);
+        this.updateLyricsHighlight(positionMs + this.lyricsTimeOffset);
     };
     const restorePreview = () => {
-        // seek 失敗時把拖曳預覽還原到目前實際進度，不要停在預覽處
+        // seek 失敗時還原到 seek 前的實際進度（加上失敗前經過的時間），
+        // 不要停在樂觀更新的目標處。
         if (!this.currentTrack) return;
+        if (this._pendingSeek && this._pendingSeek.startedAtMs === seekStartedAtMs) {
+            this._pendingSeek = null;
+        }
+        const restoredMs = preSeekProgressMs + (wasPlaying ? Date.now() - seekStartedAtMs : 0);
+        this.currentTrack.progress = restoredMs;
+        this.currentTrack.lastUpdated = Date.now();
         const restore = logic
             ? logic.previewRestoreState({
-                currentProgressMs: this.getCurrentProgress(),
+                currentProgressMs: restoredMs,
                 durationMs: this.currentTrack.duration,
                 lyricsOffsetMs: this.lyricsTimeOffset
             })
             : null;
-        const pos = restore ? restore.positionMs : this.getCurrentProgress();
+        const pos = restore ? restore.positionMs : restoredMs;
         if (this.progressFill) {
             const percent = restore
                 ? restore.progressPercent
@@ -10297,6 +10352,14 @@ async seekTo(positionMs) {
         this.updateLyricsHighlight(restore ? restore.highlightTimeMs : pos + this.lyricsTimeOffset);
         this.updateProgress();
     };
+    // 樂觀更新：點下時間軸/歌詞的當下就把畫面時間、進度條、歌詞
+    // 高亮移到目標位置並從那裡繼續走，不要等 API 回來才跳；等待
+    // 期間 rAF 時鐘用舊進度會把畫面拉回舊位置。pendingSeek 守衛
+    // 擋下隨後回來的 seek 前舊進度樣本（見 processTrackData /
+    // applySyncEvent），直到樣本接近目標或守衛窗口結束。
+    this._pendingSeek = { targetMs, trackId, startedAtMs: seekStartedAtMs, wasPlaying };
+    applySeekedPosition();
+
     const failSeek = (status, detail) => {
         // seek 失敗要給使用者可見提示，不要只寫 log
         this.log(`❌ Seek failed${status ? ` (${status})` : ''}: ${detail || ''}`);
