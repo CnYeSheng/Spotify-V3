@@ -1,5 +1,5 @@
 const CACHE_NAME = 'spotify-lyrics-player-v2';
-const STATIC_CACHE = 'static-v70';
+const STATIC_CACHE = 'static-v71';
 const DYNAMIC_CACHE = 'dynamic-v2';
 
 // 需要快取的靜態資源（每個路徑都必須在 public/ 實際存在，
@@ -116,6 +116,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.method !== 'GET') {
+    return;
+  }
+  // API 請求不攔截：即時數據走網路直連，避免 SW 轉發讓每支請求
+  // 在 Network 出現兩次，且失敗時回舊快取的 current-track/統計。
+  if (url.pathname.startsWith('/api/')) {
     return;
   }
 

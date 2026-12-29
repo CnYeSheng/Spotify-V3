@@ -4537,11 +4537,16 @@ class SpotifyLyricsPlayer {
             const currentEstimatedTime = (Date.now() - this.currentTrack.lastUpdated) + this.currentTrack.progress;
             const diff = finalProgress - currentEstimatedTime;
 
-            // 如果 API 回報的進度與本地估算相差較小，則保留本地估算，避免抖動
-            if (Math.abs(diff) < 3000 && !isProgressReset) {
-                this.log(`🛡️ 進度微調: ${Math.round(diff)}ms (保留本地估算)`);
+            // 進度校正：死區（300ms）內保留本地估算防抖，死區外逐步
+            // 追回 API 進度、差異過大直接對齊。舊邏輯差異 <3 秒整段
+            // 保留本地估算，落後會一直保留、永遠追不回。
+            if (window.PlaybackLogic && typeof window.PlaybackLogic.reconcileProgressMs === 'function') {
+                finalProgress = window.PlaybackLogic.reconcileProgressMs(
+                    finalProgress, currentEstimatedTime, { isProgressReset });
+            } else if (Math.abs(diff) <= 300 && !isProgressReset) {
                 finalProgress = currentEstimatedTime;
             }
+            this.log(`🛡️ 進度校正: API 與本地差 ${Math.round(diff)}ms，校正後偏移 ${Math.round(finalProgress - currentEstimatedTime)}ms`);
         }
 
         // 更新 currentTrack
@@ -13589,7 +13594,7 @@ SpotifyLyricsPlayer.prototype.initLiveStats = function () {
 
     // 設定定時更新 (每 5 秒，從伺服器獲取權威數據)
     this.liveStatsInterval = setInterval(() => {
-        if (this.sessionId) {
+        if (this.sessionId && !document.hidden) {
             this.updateLiveStats();
         }
     }, 5000);
@@ -13621,7 +13626,7 @@ SpotifyLyricsPlayer.prototype.initLiveStats = function () {
         if (panel) {
             panel.classList.toggle('hidden');
             if (!panel.classList.contains('hidden')) {
-                this.updateLiveStats();
+                this.updateLiveStats(true);
             }
         }
     });
@@ -13662,15 +13667,23 @@ SpotifyLyricsPlayer.prototype.tickRecentHistoryCurrentItem = function (delta) {
     }
 };
 
-SpotifyLyricsPlayer.prototype.updateLiveStats = async function () {
+SpotifyLyricsPlayer.prototype.updateLiveStats = async function (force) {
     if (!this.sessionId) return;
+    // 防堆積：上一支還沒回來就不再發。路徑卡住時舊邏輯每 5 秒
+    // 堆一支 Pending，越堆越塞（2026-12-29 live 實測）。
+    if (this._liveStatsInFlight) return;
+    if (!force && this._liveStatsNextAllowedAt && Date.now() < this._liveStatsNextAllowedAt) return;
+    this._liveStatsInFlight = true;
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
     try {
         const response = await fetch('/api/stats/listening?days=1', {
-            headers: { 'X-Session-Id': this.sessionId }
+            headers: { 'X-Session-Id': this.sessionId },
+            signal: controller.signal
         });
 
-        if (!response.ok) return;
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data = await response.json();
         if (data.success) {
@@ -13712,8 +13725,18 @@ SpotifyLyricsPlayer.prototype.updateLiveStats = async function () {
             // 更新最近歷史面板
             this.updateRecentHistoryUI(data.history);
         }
+        this._liveStatsFailures = 0;
+        this._liveStatsNextAllowedAt = 0;
     } catch (error) {
-        this.log(`❌ 更新即時統計失敗: ${error.message}`);
+        this._liveStatsFailures = (this._liveStatsFailures || 0) + 1;
+        const backoff = (window.PlaybackLogic && typeof window.PlaybackLogic.statsBackoffMs === 'function')
+            ? window.PlaybackLogic.statsBackoffMs(this._liveStatsFailures)
+            : Math.min(5000 * Math.pow(2, this._liveStatsFailures), 60000);
+        this._liveStatsNextAllowedAt = Date.now() + backoff;
+        this.log(`❌ 更新即時統計失敗: ${error.message}，${Math.round(backoff / 1000)} 秒後再試`);
+    } finally {
+        clearTimeout(timeoutId);
+        this._liveStatsInFlight = false;
     }
 };
 

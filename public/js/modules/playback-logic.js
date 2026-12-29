@@ -116,12 +116,56 @@
     };
   }
 
+
+  // 進度校正參數：死區內視為 API 抖動不動；死區外逐步追回；
+  // 差異過大（seek / 切歌 / 長時間卡住後恢復）直接對齊 API。
+  var PROGRESS_DEADBAND_MS = 300;
+  var PROGRESS_SNAP_MS = 2500;
+  var PROGRESS_MAX_CORRECTION_MS = 1600;
+
+  /**
+   * 把本地推算進度朝 API 進度校正，回傳校正後進度（ms）。
+   * 舊邏輯是差異 <3 秒就整段保留本地估算，結果落後多少就一直
+   * 落後多少、永遠追不回（2026-12-29 live 經 Cloudflare 路徑
+   * 卡住後，畫面時間比 Spotify 慢約 4 秒即此因）。改為：
+   * - |diff| <= 300ms：保留本地，避免 API 抖動造成歌詞跳動。
+   * - 300ms < |diff| < 2500ms：追回差異的 75%（單次上限
+   *   1600ms），兩三個輪詢週期內收斂到死區。
+   * - |diff| >= 2500ms 或 isProgressReset：直接採用 API。
+   */
+  function reconcileProgressMs(apiProgressMs, localEstimateMs, opts) {
+    var api = Number(apiProgressMs);
+    var local = Number(localEstimateMs);
+    if (!Number.isFinite(api)) return Number.isFinite(local) ? local : 0;
+    if (!Number.isFinite(local)) return api;
+    var diff = api - local;
+    var absDiff = Math.abs(diff);
+    if ((opts && opts.isProgressReset) || absDiff >= PROGRESS_SNAP_MS) return api;
+    if (absDiff <= PROGRESS_DEADBAND_MS) return local;
+    var correction = Math.sign(diff) * Math.min(
+      absDiff * 0.75,
+      PROGRESS_MAX_CORRECTION_MS
+    );
+    return local + correction;
+  }
+
+  /**
+   * 統計輪詢失敗後的退避間隔（ms）：5 秒起跳、每次失敗翻倍、
+   * 上限 60 秒。路徑卡住時避免每 5 秒再堆一支 Pending 請求。
+   */
+  function statsBackoffMs(failureCount) {
+    var n = Math.max(0, Math.floor(Number(failureCount) || 0));
+    return Math.min(5000 * Math.pow(2, n), 60000);
+  }
+
   return {
     SEEK_END_GUARD_MS: SEEK_END_GUARD_MS,
     clampSeekPositionMs: clampSeekPositionMs,
     chooseSeekPath: chooseSeekPath,
     shouldResumeAfterSeek: shouldResumeAfterSeek,
     seekFailureMessage: seekFailureMessage,
-    previewRestoreState: previewRestoreState
+    previewRestoreState: previewRestoreState,
+    reconcileProgressMs: reconcileProgressMs,
+    statsBackoffMs: statsBackoffMs
   };
 });

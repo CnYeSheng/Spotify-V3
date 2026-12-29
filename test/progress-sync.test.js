@@ -1,0 +1,43 @@
+// 進度校正與統計退避（2026-12-29 live 時間落後修復）
+const test = require('node:test');
+const assert = require('node:assert');
+const { reconcileProgressMs, statsBackoffMs } = require('../public/js/modules/playback-logic.js');
+
+test('deadband: small diff keeps local estimate (no jitter)', () => {
+  assert.strictEqual(reconcileProgressMs(10000, 10200), 10200);
+  assert.strictEqual(reconcileProgressMs(10000, 9700), 9700);
+});
+
+test('lagging local estimate catches up over successive polls', () => {
+  let local = 100000;
+  const apiAt = (poll) => 102400 + poll * 15000; // API 領先 2.4s，本地同速推算
+  for (let poll = 0; poll < 6; poll++) {
+    local = reconcileProgressMs(apiAt(poll), local + (poll ? 15000 : 0));
+  }
+  const finalApi = apiAt(5);
+  assert.ok(Math.abs(finalApi - local) <= 300, `remaining lag ${finalApi - local}ms`);
+});
+
+test('large diff or progress reset snaps to API', () => {
+  assert.strictEqual(reconcileProgressMs(103700, 100000), 103700);
+  assert.strictEqual(reconcileProgressMs(5000, 100000, { isProgressReset: true }), 5000);
+});
+
+test('correction per poll is capped', () => {
+  const out = reconcileProgressMs(102400, 100000);
+  assert.ok(out - 100000 <= 1600);
+  assert.ok(out > 100000);
+});
+
+test('invalid inputs fall back safely', () => {
+  assert.strictEqual(reconcileProgressMs(NaN, 1234), 1234);
+  assert.strictEqual(reconcileProgressMs(5678, NaN), 5678);
+});
+
+test('stats backoff doubles from 5s and caps at 60s', () => {
+  assert.strictEqual(statsBackoffMs(0), 5000);
+  assert.strictEqual(statsBackoffMs(1), 10000);
+  assert.strictEqual(statsBackoffMs(2), 20000);
+  assert.strictEqual(statsBackoffMs(3), 40000);
+  assert.strictEqual(statsBackoffMs(9), 60000);
+});
