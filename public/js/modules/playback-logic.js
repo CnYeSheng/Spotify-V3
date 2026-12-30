@@ -210,6 +210,28 @@
     return false;
   }
 
+  /**
+   * 由一支請求的四個時間戳估算伺服器時鐘偏移（server - client）。
+   * 中點法假設去回程延遲對稱；請求走慢路徑（例如 Cloudflare 退路）
+   * 時不對稱延遲會把偏移估歪好幾秒，之後每筆 SSE 同步都多加這段，
+   * 畫面就比實際快。RTT 過大或偏移不合理時回傳 null（不採用），
+   * 保留上一個可信值。
+   */
+  function computeServerClockOffsetMs(input) {
+    var requestStartedAt = Number(input && input.requestStartedAt);
+    var responseReceivedAt = Number(input && input.responseReceivedAt);
+    var serverRequestStartedAt = Number(input && input.serverRequestStartedAt);
+    var serverResponseTime = Number(input && input.serverResponseTime);
+    if (![requestStartedAt, responseReceivedAt, serverRequestStartedAt, serverResponseTime].every(Number.isFinite)) return null;
+    var rtt = responseReceivedAt - requestStartedAt;
+    if (rtt < 0 || rtt > 2000) return null;
+    var clientMidpoint = requestStartedAt + rtt / 2;
+    var serverMidpoint = serverRequestStartedAt + (serverResponseTime - serverRequestStartedAt) / 2;
+    var offset = serverMidpoint - clientMidpoint;
+    if (!Number.isFinite(offset) || Math.abs(offset) > 2000) return null;
+    return offset;
+  }
+
   return {
     SEEK_END_GUARD_MS: SEEK_END_GUARD_MS,
     clampSeekPositionMs: clampSeekPositionMs,
@@ -220,6 +242,7 @@
     reconcileProgressMs: reconcileProgressMs,
     statsBackoffMs: statsBackoffMs,
     seekGuardDecision: seekGuardDecision,
-    manualLyricsChanged: manualLyricsChanged
+    manualLyricsChanged: manualLyricsChanged,
+    computeServerClockOffsetMs: computeServerClockOffsetMs
   };
 });

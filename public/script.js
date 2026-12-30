@@ -4207,9 +4207,13 @@ class SpotifyLyricsPlayer {
             const data = await response.json();
             const dataReceivedAt = Date.now();
             if (Number.isFinite(serverResponseTime) && Number.isFinite(serverRequestStartedAt)) {
-                const clientMidpoint = requestStartedAt + (responseReceivedAt - requestStartedAt) / 2;
-                const serverMidpoint = serverRequestStartedAt + (serverResponseTime - serverRequestStartedAt) / 2;
-                this._serverClockOffsetMs = serverMidpoint - clientMidpoint;
+                const offset = window.PlaybackLogic && typeof window.PlaybackLogic.computeServerClockOffsetMs === 'function'
+                    ? window.PlaybackLogic.computeServerClockOffsetMs({
+                        requestStartedAt, responseReceivedAt,
+                        serverRequestStartedAt, serverResponseTime
+                    })
+                    : null;
+                if (offset !== null) this._serverClockOffsetMs = offset;
                 if (data.isPlaying && this._serverClockOffsetMs !== null &&
                     Number.isFinite(Number(data.timestamp)) && Number.isFinite(Number(data.progress))) {
                     const sampleAge = Math.max(0, Math.min(5000,

@@ -165,7 +165,8 @@ app.use(cors({
         }
     },
     credentials: true,
-    allowedHeaders: ['Content-Type', 'X-Session-Id', 'X-Spotify-User-Id']
+    allowedHeaders: ['Content-Type', 'X-Session-Id', 'X-Spotify-User-Id'],
+    exposedHeaders: ['X-Server-Time', 'X-Server-Request-Start']
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));

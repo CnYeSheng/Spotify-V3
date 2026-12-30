@@ -97,3 +97,27 @@ test('manual lyrics: different id or no prev is a change', () => {
   assert.strictEqual(manualLyricsChanged(null, { id: 'src1' }), true);
   assert.strictEqual(manualLyricsChanged({ id: 'src1' }, null), false);
 });
+
+test('clock offset: fast direct request gives sane offset', () => {
+  const offset = PlaybackLogic.computeServerClockOffsetMs({
+    requestStartedAt: 10000, responseReceivedAt: 10100,
+    serverRequestStartedAt: 10520, serverResponseTime: 10580
+  });
+  assert.equal(offset, 500);
+});
+
+test('clock offset: slow asymmetric path is rejected', () => {
+  const offset = PlaybackLogic.computeServerClockOffsetMs({
+    requestStartedAt: 10000, responseReceivedAt: 18000,
+    serverRequestStartedAt: 10100, serverResponseTime: 10200
+  });
+  assert.equal(offset, null);
+});
+
+test('clock offset: implausible offset is rejected', () => {
+  const offset = PlaybackLogic.computeServerClockOffsetMs({
+    requestStartedAt: 10000, responseReceivedAt: 10100,
+    serverRequestStartedAt: 20000, serverResponseTime: 20050
+  });
+  assert.equal(offset, null);
+});
