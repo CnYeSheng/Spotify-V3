@@ -41,7 +41,9 @@ class EnhancedStorage {
 
                 this.redis = Redis.createClient({
 
-                    url: process.env.REDIS_URL || 'redis://localhost:6379'
+                    url: process.env.REDIS_URL || 'redis://localhost:6379',
+
+                    socket: { reconnectStrategy: false, connectTimeout: 3000 }
 
                 });
 
@@ -56,6 +58,10 @@ class EnhancedStorage {
                 console.error('❌ Failed to connect to Redis:', e.message);
 
                 this.useRedis = false;
+
+                try { this.redis.destroy(); } catch (_) {}
+
+                this.redis = null;
 
             }
 
@@ -282,6 +288,8 @@ class EnhancedStorage {
 
             console.log('⚠️ Falling back to in-memory/file storage only');
 
+            this.db = null;
+
             this.dbType = 'json';
 
             this.localFilePath = path.join(__dirname, '..', 'lyrics-storage.json');
@@ -353,7 +361,7 @@ class EnhancedStorage {
 
         try {
 
-            if (this.dbType === 'postgres') {
+            if ((this.dbType === 'postgres' && this.db)) {
 
                 const res = await this.db.query('SELECT * FROM song_settings WHERE user_id = $1 AND track_id = $2', [userId, trackId]);
 
@@ -387,7 +395,7 @@ class EnhancedStorage {
 
                 }
 
-            } else if (this.dbType === 'mysql' || this.dbType === 'mariadb') {
+            } else if ((((this.dbType === 'mysql' && this.db) || this.dbType === 'mariadb') && this.db)) {
 
                 const [rows] = await this.db.execute('SELECT * FROM song_settings WHERE user_id = ? AND track_id = ?', [userId, trackId]);
 
@@ -421,7 +429,7 @@ class EnhancedStorage {
 
                 }
 
-            } else if (this.dbType === 'mongo') {
+            } else if ((this.dbType === 'mongo' && this.historyModel)) {
 
                 const doc = await this.db.findOne({ userId, trackId });
 
@@ -551,7 +559,7 @@ class EnhancedStorage {
 
 
 
-            if (this.dbType === 'postgres') {
+            if ((this.dbType === 'postgres' && this.db)) {
                 const lyricsContentStr = updated.lyricsContent ? JSON.stringify(updated.lyricsContent) : null;
                 const metaDataStr = updated.customLyricsMeta ? JSON.stringify(updated.customLyricsMeta) : null;
                 const manualLyrics = updated.manualLyrics || {};
@@ -584,7 +592,7 @@ class EnhancedStorage {
                     lyricsContentStr,
                     metaDataStr
                 ]);
-            } else if (this.dbType === 'mysql' || this.dbType === 'mariadb') {
+            } else if ((((this.dbType === 'mysql' && this.db) || this.dbType === 'mariadb') && this.db)) {
 
                 await this.db.execute(`
 
@@ -632,7 +640,7 @@ class EnhancedStorage {
 
                 ]);
 
-            } else if (this.dbType === 'mongo') {
+            } else if ((this.dbType === 'mongo' && this.historyModel)) {
 
                 await this.db.findOneAndUpdate(
 
@@ -700,7 +708,7 @@ class EnhancedStorage {
 
         try {
 
-            if (this.dbType === 'postgres') {
+            if ((this.dbType === 'postgres' && this.db)) {
 
                 const res = await this.db.query('SELECT * FROM song_settings WHERE user_id = $1', [userId]);
 
@@ -730,7 +738,7 @@ class EnhancedStorage {
 
                 }));
 
-            } else if (this.dbType === 'mysql' || this.dbType === 'mariadb') {
+            } else if ((((this.dbType === 'mysql' && this.db) || this.dbType === 'mariadb') && this.db)) {
 
                 const [rows] = await this.db.execute('SELECT * FROM song_settings WHERE user_id = ?', [userId]);
 
@@ -760,7 +768,7 @@ class EnhancedStorage {
 
                 }));
 
-            } else if (this.dbType === 'mongo') {
+            } else if ((this.dbType === 'mongo' && this.historyModel)) {
 
                 const docs = await this.db.find({ userId });
 
@@ -821,13 +829,13 @@ class EnhancedStorage {
     async updateListeningHistoryDuration(userId, durationMs) {
         if (!userId || !durationMs) return;
         try {
-            if (this.dbType === 'postgres') {
+            if ((this.dbType === 'postgres' && this.db)) {
                 await this.db.query(`
                     UPDATE listening_history 
                     SET duration_ms = $1 
                     WHERE id = (SELECT id FROM listening_history WHERE user_id = $2 ORDER BY played_at DESC LIMIT 1)
                 `, [durationMs, userId]);
-            } else if (this.dbType === 'mysql' || this.dbType === 'mariadb') {
+            } else if ((((this.dbType === 'mysql' && this.db) || this.dbType === 'mariadb') && this.db)) {
                 await this.db.execute(`
                     UPDATE listening_history 
                     SET duration_ms = ? 
@@ -873,7 +881,7 @@ class EnhancedStorage {
     async saveListeningHistory(userId, historyData) {
         if (!userId || !historyData) return;
         try {
-            if (this.dbType === 'postgres') {
+            if ((this.dbType === 'postgres' && this.db)) {
                 await this.db.query(`
                     INSERT INTO listening_history (user_id, track_id, track_name, artist_name, album_name, duration_ms, played_at, context_type, context_name, context_uri)
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -889,7 +897,7 @@ class EnhancedStorage {
                     historyData.contextName || null,
                     historyData.contextUri || null
                 ]);
-            } else if (this.dbType === 'mysql' || this.dbType === 'mariadb') {
+            } else if ((((this.dbType === 'mysql' && this.db) || this.dbType === 'mariadb') && this.db)) {
                 await this.db.execute(`
                     INSERT INTO listening_history (user_id, track_id, track_name, artist_name, album_name, duration_ms, played_at, context_type, context_name, context_uri)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -905,7 +913,7 @@ class EnhancedStorage {
                     historyData.contextName || null,
                     historyData.contextUri || null
                 ]);
-            } else if (this.dbType === 'mongo') {
+            } else if ((this.dbType === 'mongo' && this.historyModel)) {
                 await this.historyModel.create({
                     userId,
                     trackId: historyData.trackId,
@@ -956,7 +964,7 @@ class EnhancedStorage {
         }
         
         try {
-            if (this.dbType === 'postgres') {
+            if ((this.dbType === 'postgres' && this.db)) {
                 let query = 'SELECT * FROM listening_history WHERE user_id = $1 AND played_at >= $2';
                 const params = [userId, since];
                 if (until) {
@@ -976,7 +984,7 @@ class EnhancedStorage {
                     contextName: row.context_name,
                     contextUri: row.context_uri
                 }));
-            } else if (this.dbType === 'mysql' || this.dbType === 'mariadb') {
+            } else if ((((this.dbType === 'mysql' && this.db) || this.dbType === 'mariadb') && this.db)) {
                 let query = 'SELECT * FROM listening_history WHERE user_id = ? AND played_at >= ?';
                 const params = [userId, since];
                 if (until) {
@@ -996,7 +1004,7 @@ class EnhancedStorage {
                     contextName: row.context_name,
                     contextUri: row.context_uri
                 }));
-            } else if (this.dbType === 'mongo') {
+            } else if ((this.dbType === 'mongo' && this.historyModel)) {
                 const query = {
                     userId,
                     playedAt: { $gte: since }
@@ -1066,7 +1074,7 @@ class EnhancedStorage {
         // 2. Try DB
         let lyrics = null;
         try {
-            if (this.dbType === 'postgres' && this.db) {
+            if ((this.dbType === 'postgres' && this.db)) {
                 const result = await this.db.query(
                     'SELECT lyrics_content, lyrics_type, source, updated_at FROM shared_lyrics WHERE track_id = $1',
                     [trackId]
@@ -1080,7 +1088,7 @@ class EnhancedStorage {
                         updatedAt: row.updated_at
                     };
                 }
-            } else if (this.dbType === 'mysql' && this.db) {
+            } else if ((this.dbType === 'mysql' && this.db)) {
                 const [rows] = await this.db.query(
                     'SELECT lyrics_content, lyrics_type, source, updated_at FROM shared_lyrics WHERE track_id = ?',
                     [trackId]
@@ -1094,7 +1102,7 @@ class EnhancedStorage {
                         updatedAt: row.updated_at
                     };
                 }
-            } else if (this.dbType === 'mongo' && this.db) {
+            } else if ((this.dbType === 'mongo' && this.historyModel) && this.db) {
                 const doc = await this.db.collection('sharedLyrics').findOne({ trackId });
                 if (doc) {
                     lyrics = {
@@ -1153,7 +1161,7 @@ class EnhancedStorage {
         try {
             const lyricsContentStr = lyrics ? JSON.stringify(lyrics) : null;
 
-            if (this.dbType === 'postgres' && this.db) {
+            if ((this.dbType === 'postgres' && this.db)) {
                 await this.db.query(`
                     INSERT INTO shared_lyrics (track_id, lyrics_content, lyrics_type, source, updated_at)
                     VALUES ($1, $2, $3, $4, NOW())
@@ -1163,7 +1171,7 @@ class EnhancedStorage {
                         source = EXCLUDED.source,
                         updated_at = NOW()
                 `, [trackId, lyricsContentStr, lyricsType, sourceValue]);
-            } else if (this.dbType === 'mysql' && this.db) {
+            } else if ((this.dbType === 'mysql' && this.db)) {
                 await this.db.query(`
                     INSERT INTO shared_lyrics (track_id, lyrics_content, lyrics_type, source, updated_at)
                     VALUES (?, ?, ?, ?, NOW())
@@ -1173,7 +1181,7 @@ class EnhancedStorage {
                         source = VALUES(source),
                         updated_at = NOW()
                 `, [trackId, lyricsContentStr, lyricsType, sourceValue]);
-            } else if (this.dbType === 'mongo' && this.db) {
+            } else if ((this.dbType === 'mongo' && this.historyModel) && this.db) {
                 await this.db.collection('sharedLyrics').updateOne(
                     { trackId },
                     { $set: { lyricsContent: lyrics, lyricsType, source, updatedAt: new Date() } },
@@ -1215,11 +1223,11 @@ class EnhancedStorage {
 
         // 2. Delete from DB
         try {
-            if (this.dbType === 'postgres' && this.db) {
+            if ((this.dbType === 'postgres' && this.db)) {
                 await this.db.query('DELETE FROM shared_lyrics WHERE track_id = $1', [trackId]);
-            } else if (this.dbType === 'mysql' && this.db) {
+            } else if ((this.dbType === 'mysql' && this.db)) {
                 await this.db.query('DELETE FROM shared_lyrics WHERE track_id = ?', [trackId]);
-            } else if (this.dbType === 'mongo' && this.db) {
+            } else if ((this.dbType === 'mongo' && this.historyModel) && this.db) {
                 await this.db.collection('sharedLyrics').deleteOne({ trackId });
             } else if (this.dbType === 'json') {
                 if (this.localData.sharedLyrics) {
@@ -1244,7 +1252,7 @@ class EnhancedStorage {
         const results = [];
 
         try {
-            if (this.dbType === 'postgres' && this.db) {
+            if ((this.dbType === 'postgres' && this.db)) {
                 const result = await this.db.query(
                     `SELECT track_id, lyrics_content, lyrics_type, source, updated_at FROM shared_lyrics 
                      WHERE track_id ILIKE $1 OR track_id ILIKE $2`,
@@ -1261,7 +1269,7 @@ class EnhancedStorage {
                         });
                     });
                 }
-            } else if (this.dbType === 'mysql' && this.db) {
+            } else if ((this.dbType === 'mysql' && this.db)) {
                 const [rows] = await this.db.query(
                     `SELECT track_id, lyrics_content, lyrics_type, source, updated_at FROM shared_lyrics 
                      WHERE track_id LIKE ? OR track_id LIKE ?`,
@@ -1278,7 +1286,7 @@ class EnhancedStorage {
                         });
                     });
                 }
-            } else if (this.dbType === 'mongo' && this.db) {
+            } else if ((this.dbType === 'mongo' && this.historyModel) && this.db) {
                 const docs = await this.db.collection('sharedLyrics').find({
                     $or: [
                         { trackId: { $regex: query, $options: 'i' } },
