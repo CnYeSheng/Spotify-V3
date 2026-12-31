@@ -11,8 +11,9 @@
     "vercel-build": "echo 'Build complete'",
     "sync:folium-market": "node scripts/sync-folium-market.js",
     "test": "node --test test/*.test.js",
-    "app:dev": "npx -y @tauri-apps/cli@^2 dev",
-    "app:build": "npx -y @tauri-apps/cli@^2 build"
+    "app:dev": "tauri dev",
+    "app:build": "tauri build",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@braccato/core": "^1.22.0",
@@ -33,6 +34,7 @@
     "youtubei.js": "^18.0.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "eslint": "^8.57.0",
     "nodemon": "^3.0.1",
     "prettier": "^3.2.5"

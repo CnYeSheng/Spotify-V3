@@ -1,6 +1,6 @@
 name: Build App (Tauri)
 
-# 五平台編譯：Windows / macOS (arm+x64) / Linux / Android / iOS。
+# 五平台編譯：Windows / macOS (universal) / Linux / Android / iOS。
 # 注意：public/ 約 75MB（含 folium-mods）會整包嵌入 App，
 # 首次編譯與打包時間較長，故 timeout 拉高並啟用 cargo cache。
 # iOS 僅做未簽章編譯驗證：實際安裝/TestFlight 需 Apple 開發者帳號
@@ -27,20 +27,18 @@ jobs:
             os: windows-latest
             rust-target: x86_64-pc-windows-msvc
             args: ''
-          - name: macos-arm64
-            os: macos-latest
-            rust-target: aarch64-apple-darwin
-            args: '--target aarch64-apple-darwin'
-          - name: macos-x64
-            os: macos-latest
-            rust-target: x86_64-apple-darwin
-            args: '--target x86_64-apple-darwin'
+          # run #1 macos-arm64 未搶到 runner（capacity），改 macos-14 單一
+          # universal binary（arm64+x86_64）取代兩個 job，少搶一台 mac runner。
+          - name: macos-universal
+            os: macos-14
+            rust-target: aarch64-apple-darwin,x86_64-apple-darwin
+            args: '--target universal-apple-darwin'
           - name: linux-x64
             os: ubuntu-22.04
             rust-target: x86_64-unknown-linux-gnu
             args: ''
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-22.04'
@@ -55,9 +53,9 @@ jobs:
             libsoup-3.0-dev \
             libjavascriptcoregtk-4.1-dev
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -67,16 +65,19 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Install Tauri CLI (local devDependency)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Build with tauri-action
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tauriScript: npx -y @tauri-apps/cli@^2
+          tauriScript: npm run tauri --
           args: ${{ matrix.args }}
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: spotify-v3-${{ matrix.name }}
           if-no-files-found: warn
@@ -89,19 +90,19 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       - name: Setup Android SDK/NDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install NDK
         run: sdkmanager "ndk;27.0.12077973"
@@ -114,20 +115,23 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Install Tauri CLI (local devDependency)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       # gen/android 尚未進版控（第一批），CI 現場產生；
       # 之後若要客製 Android 設定，應把 gen/android 提交進 repo。
       - name: Init Android project
         env:
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
-        run: npx -y @tauri-apps/cli@^2 android init
+        run: npm run tauri -- android init
 
       - name: Build APK
         env:
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
-        run: npx -y @tauri-apps/cli@^2 android build --apk --target aarch64
+        run: npm run tauri -- android build --apk --target aarch64
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: spotify-v3-android-arm64
           if-no-files-found: warn
@@ -135,16 +139,20 @@ jobs:
 
   ios:
     # 未簽章僅編譯驗證：無 Apple 開發者帳號（US$99/年）無法簽章安裝，
-    # 此 job 只確認 iOS target 能編譯通過，不產出可安裝 IPA。
+    # 此 job 只確認 iOS target 能編譯通過並產出未簽章 IPA（可 AltStore 側載）。
+    # run #1 失敗推斷：ios init 會把 CLI 呼叫方式寫進 Xcode project 的
+    # build phase，先前用 npx -y @tauri-apps/cli@^2 呼叫，產生的
+    # xcode-script 指令無法解析。官方文件建議 CLI 裝在專案內並經
+    # npm run tauri 呼叫（init/build 都必須如此）。
     name: iOS (compile check only, unsigned)
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -154,15 +162,33 @@ jobs:
         with:
           workspaces: src-tauri
 
-      # gen/apple 尚未進版控（第一批），CI 現場產生。
-      - name: Init iOS project
-        run: npx -y @tauri-apps/cli@^2 ios init --ci
+      - name: Show toolchain versions
+        run: |
+          set -x
+          xcodebuild -version
+          pod --version || echo "cocoapods not found"
+          rustc --version
 
+      - name: Install Tauri CLI (local devDependency)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # gen/apple 尚未進版控，CI 現場產生。必須經 npm run tauri 呼叫，
+      # 見上方註解；--ci 跳過互動提示。
+      - name: Init iOS project
+        run: |
+          set -x
+          npm run tauri -- ios init --ci
+          ls src-tauri/gen/apple
+
+      # --no-sign：不簽章產出未簽章 IPA，不需 Apple ID/憑證/profile。
       - name: Build (no sign)
-        run: npx -y @tauri-apps/cli@^2 ios build --ci --no-sign --target aarch64
+        run: |
+          set -x
+          npm run tauri -- ios build --ci --no-sign --target aarch64
+          find src-tauri/gen/apple/build -name '*.ipa' -o -name '*.app' | head -20
 
       - name: Upload unsigned IPA (if produced)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: spotify-v3-ios-unsigned
           if-no-files-found: warn
