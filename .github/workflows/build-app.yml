@@ -82,9 +82,14 @@ jobs:
         with:
           name: spotify-v3-${{ matrix.name }}
           if-no-files-found: warn
+          # 只上傳安裝包本體：bundle/ 全包會含 rpm/.app 等重複格式，
+          # 每份都內嵌 75MB 前端，Linux artifact 因此膨脹到 387MB。
           path: |
-            src-tauri/target/release/bundle/**/*
-            src-tauri/target/*/release/bundle/**/*
+            src-tauri/target/**/bundle/nsis/*.exe
+            src-tauri/target/**/bundle/msi/*.msi
+            src-tauri/target/**/bundle/dmg/*.dmg
+            src-tauri/target/**/bundle/appimage/*.AppImage
+            src-tauri/target/**/bundle/deb/*.deb
 
   android:
     name: Android (arm64 APK, unsigned debug-signing)
@@ -194,3 +199,68 @@ jobs:
           name: spotify-v3-ios-unsigned
           if-no-files-found: warn
           path: src-tauri/gen/apple/build/**/*.ipa
+
+  release:
+    name: Publish GitHub Release
+    needs: [desktop, android, ios]
+    # 某平台失敗也發佈成功平台；只在 tag push 時跑。
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Collect installers and build notes
+        id: collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          # 只收安裝包，依檔名去重（同名取第一份）
+          find artifacts -type f \( -iname '*.exe' -o -iname '*.msi' -o -iname '*.dmg' \
+            -o -iname '*.AppImage' -o -iname '*.deb' -o -iname '*.apk' -o -iname '*.ipa' \) \
+            -print0 | while IFS= read -r -d '' f; do
+              base="$(basename "$f")"
+              [ -e "release-assets/$base" ] || cp "$f" "release-assets/$base"
+            done
+          ls -lh release-assets || true
+          count=$(find release-assets -type f | wc -l)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Spotify-V3 App ${GITHUB_REF_NAME}"
+            echo
+            echo "Tauri 2 打包，124 種歌詞樣式全保留，預設連 live API。"
+            echo
+            echo "### 平台狀態"
+            for pair in "Windows:spotify-v3-windows-x64" "macOS (universal):spotify-v3-macos-universal" \
+                        "Linux:spotify-v3-linux-x64" "Android (arm64 APK):spotify-v3-android-arm64" \
+                        "iOS (未簽章 IPA):spotify-v3-ios-unsigned"; do
+              label="${pair%%:*}"; dir="${pair##*:}"
+              if [ -d "artifacts/$dir" ] && [ -n "$(find "artifacts/$dir" -type f -print -quit)" ]; then
+                echo "- ✅ $label"
+              else
+                echo "- ❌ $label（本次編譯失敗或未產出，見 Actions run）"
+              fi
+            done
+            echo
+            echo "### 注意"
+            echo "- 全部未簽章：Windows SmartScreen / macOS Gatekeeper 會跳警告，需手動允許。"
+            echo "- iOS 為未簽章 IPA：需 Apple 開發者帳號（US\$99/年）簽章或 AltStore 側載（每 7 天重簽）。"
+            echo "- 手機版（Android/iOS）因 Spotify DRM 限制定位為歌詞顯示＋遙控，播放交給 Spotify App。"
+            echo "- 原始碼 AGPL-3.0。"
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create/update release
+        if: steps.collect.outputs.count != '0'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Spotify-V3 App ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: release-assets/*
+          fail_on_unmatched_files: false
