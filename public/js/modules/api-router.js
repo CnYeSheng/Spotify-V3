@@ -198,6 +198,57 @@
     window.EventSource = RoutedEventSource;
   }
 
+  if (isTauri) {
+    // 清除舊版 App 可能註冊的 Service Worker 與其快取：
+    // Tauri custom protocol 下 SW 攔截靜態資源會造成 CSS 等載入異常
+    // （白底無樣式），App 資源已本地嵌入，不需要 SW。
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      var hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (r) { return r.unregister(); }));
+      }).then(function () {
+        if (window.caches && caches.keys) {
+          return caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          });
+        }
+      }).then(function () {
+        if (hadController && !sessionStorage.getItem('swPurgedReload')) {
+          sessionStorage.setItem('swPurgedReload', '1');
+          location.reload();
+        }
+      }).catch(function () { /* ignore */ });
+    }
+    // /api/* 的一般連結（如 /api/auth 登入）在 App 內沒有同源後端，
+    // 點擊時改導向 apiMode 後端。
+    if (typeof document !== 'undefined') document.addEventListener('click', function (event) {
+      var a = event.target && event.target.closest && event.target.closest('a[href^="/api/"]');
+      if (a) { event.preventDefault(); location.href = DIRECT_ORIGIN + a.getAttribute('href'); }
+    }, true);
+    // CSS 自檢：styles.css 未套用時顯示提示並自動重載一次樣式，
+    // 避免白底無樣式又看不出原因。
+    if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(function () {
+        var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
+        var ok = false;
+        try { ok = Boolean(link && link.sheet && link.sheet.cssRules.length > 100); } catch (e) { ok = Boolean(link && link.sheet); }
+        if (ok) return;
+        if (link && !link.dataset.retried) {
+          link.dataset.retried = '1';
+          var retry = document.createElement('link');
+          retry.rel = 'stylesheet';
+          retry.href = link.getAttribute('href') + '?retry=' + Date.now();
+          document.head.appendChild(retry);
+        }
+        var banner = document.createElement('div');
+        banner.textContent = '⚠️ 樣式表（styles.css）未載入，已自動重試；若仍白底請回報此畫面。';
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;padding:10px 14px;font:14px sans-serif;text-align:center';
+        document.body.appendChild(banner);
+        setTimeout(function () { banner.remove(); }, 8000);
+      }, 1500);
+    });
+  }
+
   window.__apiRouter = {
     directOrigin: DIRECT_ORIGIN,
     isTauri: isTauri,

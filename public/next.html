@@ -110,7 +110,7 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
     </style>
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1ed760">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -306,9 +306,9 @@
         loop();
     </script>
     <script>
-        if ('serviceWorker' in navigator) {
+        if ('serviceWorker' in navigator && !window.__TAURI__ && !window.__TAURI_INTERNALS__ && location.hostname !== 'tauri.localhost' && location.protocol !== 'tauri:') { // Tauri App 內不註冊 SW：custom protocol 下 SW 攔截/快取會讓靜態資源（CSS）載入異常，App 資源本來就本地嵌入
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
+                navigator.serviceWorker.register('sw.js')
                     .then((reg) => console.log('SW registered:', reg.scope))
                     .catch((err) => console.log('SW registration failed:', err));
             });
