@@ -1,0 +1,169 @@
+name: Build App (Tauri)
+
+# 五平台編譯：Windows / macOS (arm+x64) / Linux / Android / iOS。
+# 注意：public/ 約 75MB（含 folium-mods）會整包嵌入 App，
+# 首次編譯與打包時間較長，故 timeout 拉高並啟用 cargo cache。
+# iOS 僅做未簽章編譯驗證：實際安裝/TestFlight 需 Apple 開發者帳號
+# （US$99/年）簽章，本 workflow 不產出可安裝的 IPA。
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            rust-target: x86_64-pc-windows-msvc
+            args: ''
+          - name: macos-arm64
+            os: macos-latest
+            rust-target: aarch64-apple-darwin
+            args: '--target aarch64-apple-darwin'
+          - name: macos-x64
+            os: macos-latest
+            rust-target: x86_64-apple-darwin
+            args: '--target x86_64-apple-darwin'
+          - name: linux-x64
+            os: ubuntu-22.04
+            rust-target: x86_64-unknown-linux-gnu
+            args: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libgtk-3-dev \
+            libsoup-3.0-dev \
+            libjavascriptcoregtk-4.1-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build with tauri-action
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: npx -y @tauri-apps/cli@^2
+          args: ${{ matrix.args }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotify-v3-${{ matrix.name }}
+          if-no-files-found: warn
+          path: |
+            src-tauri/target/release/bundle/**/*
+            src-tauri/target/*/release/bundle/**/*
+
+  android:
+    name: Android (arm64 APK, unsigned debug-signing)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK/NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: sdkmanager "ndk;27.0.12077973"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # gen/android 尚未進版控（第一批），CI 現場產生；
+      # 之後若要客製 Android 設定，應把 gen/android 提交進 repo。
+      - name: Init Android project
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: npx -y @tauri-apps/cli@^2 android init
+
+      - name: Build APK
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: npx -y @tauri-apps/cli@^2 android build --apk --target aarch64
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotify-v3-android-arm64
+          if-no-files-found: warn
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+
+  ios:
+    # 未簽章僅編譯驗證：無 Apple 開發者帳號（US$99/年）無法簽章安裝，
+    # 此 job 只確認 iOS target 能編譯通過，不產出可安裝 IPA。
+    name: iOS (compile check only, unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # gen/apple 尚未進版控（第一批），CI 現場產生。
+      - name: Init iOS project
+        run: npx -y @tauri-apps/cli@^2 ios init --ci
+
+      - name: Build (no sign)
+        run: npx -y @tauri-apps/cli@^2 ios build --ci --no-sign --target aarch64
+
+      - name: Upload unsigned IPA (if produced)
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotify-v3-ios-unsigned
+          if-no-files-found: warn
+          path: src-tauri/gen/apple/build/**/*.ipa

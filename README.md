@@ -389,6 +389,58 @@ npm test
 
 ---
 
+## App 版（Tauri 2，Windows / macOS / Linux / Android / iOS）
+
+App 版以 Tauri 2 + 系統 WebView 包裝既有 `public/` 前端，124 種歌詞樣式
+全保留，樣式動畫由 WebView 的 GPU 合成（WebView2 / WKWebView / Android
+WebView 皆硬體加速）。`public/` 約 75MB（含 folium-mods）會整包嵌入
+App，安裝包與編譯時間都會比一般 Tauri App 大。
+
+### 後端模式（apiMode）
+
+App 沒有同源後端，`/api/*` 由 `public/js/modules/api-router.js` 改寫：
+
+- `live`（預設）：連 `https://api-live.lljxk.org`，與網頁版共用儲存與同步。
+- `local`：連 `http://127.0.0.1:3000`。**本地後端打包為第二批**，目前需
+  自行先在本機啟動 `node server.js`；切換方式為在 App 內執行
+  `__apiRouter.setApiMode('local')` 後重新載入（設定 UI 亦為第二批）。
+
+### 本地編譯
+
+前置需求：Rust stable、Node 20；Linux 另需 webkit2gtk-4.1 等系統套件
+（見 `.github/workflows/build-app.yml` 的 apt 清單），Android 需
+JDK 17 + Android SDK/NDK，iOS 需 macOS + Xcode。
+
+```bash
+npm run app:dev     # 開發模式（devUrl 指向 127.0.0.1:3000，需先跑 server.js）
+npm run app:build   # 編譯目前平台的安裝包
+npx -y @tauri-apps/cli@^2 android init && npx -y @tauri-apps/cli@^2 android build --apk
+npx -y @tauri-apps/cli@^2 ios init     # 僅 macOS
+```
+
+CI：`.github/workflows/build-app.yml`（手動觸發或推 `v*` tag）以 matrix
+編譯五平台並上傳 artifacts。
+
+### 各平台限制
+
+- **iOS**：安裝到實機/TestFlight 需 Apple 開發者帳號（US$99/年）簽章；
+  無帳號時 CI 僅做未簽章編譯驗證，不產出可安裝 IPA（側載工具需每
+  7 天重簽）。
+- **未簽章警告**：Windows 安裝包未簽章會跳 SmartScreen、macOS 未公證
+  會被 Gatekeeper 擋（需右鍵開啟或 `xattr -cr`），Android APK 為
+  debug 簽章可直接安裝但非商店版。
+- **手機版播放**：Spotify Web Playback SDK 需要 Widevine/PlayReady
+  DRM，iOS WKWebView 與 Android WebView 不支援 App 內直接播放；
+  手機版定位為「歌詞顯示 + 遙控 Spotify App」，桌面版（WebView2）
+  播放支援程度待實機驗證。
+- 圖示由 `public/icon-512.png` 產生（`src-tauri/icons/`）；正式發布前
+  可用 `npx -y @tauri-apps/cli@^2 icon public/icon-512.png` 重新產生
+  全平台圖示（含 Android/iOS）。
+- CSP 目前設為 `null`（前端需載入 Spotify SDK 等外部資源），正式發布
+  前應評估收緊。
+
+---
+
 ## 授權
 
 本專案以 **GNU Affero General Public License v3.0（AGPL-3.0）** 授權，

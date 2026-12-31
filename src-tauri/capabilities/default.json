@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "最小權限：僅 Tauri core 預設功能（視窗/事件），不開放 shell、fs、http 等 plugin",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

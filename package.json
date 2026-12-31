@@ -10,7 +10,9 @@
     "format": "prettier --write \"**/*.js\"",
     "vercel-build": "echo 'Build complete'",
     "sync:folium-market": "node scripts/sync-folium-market.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "app:dev": "npx -y @tauri-apps/cli@^2 dev",
+    "app:build": "npx -y @tauri-apps/cli@^2 build"
   },
   "dependencies": {
     "@braccato/core": "^1.22.0",
