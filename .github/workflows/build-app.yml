@@ -27,10 +27,12 @@ jobs:
             os: windows-latest
             rust-target: x86_64-pc-windows-msvc
             args: ''
-          # run #1 macos-arm64 未搶到 runner（capacity），改 macos-14 單一
+          # run #1 macos-arm64 未搶到 runner（capacity），改單一
           # universal binary（arm64+x86_64）取代兩個 job，少搶一台 mac runner。
+          # run #2 macos-14 立即 internal server error 被取消、iOS macos-15
+          # 排隊 15 分鐘未搶到 runner，兩者改 macos-latest 重試。
           - name: macos-universal
-            os: macos-14
+            os: macos-latest
             rust-target: aarch64-apple-darwin,x86_64-apple-darwin
             args: '--target universal-apple-darwin'
           - name: linux-x64
@@ -145,7 +147,7 @@ jobs:
     # xcode-script 指令無法解析。官方文件建議 CLI 裝在專案內並經
     # npm run tauri 呼叫（init/build 都必須如此）。
     name: iOS (compile check only, unsigned)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
