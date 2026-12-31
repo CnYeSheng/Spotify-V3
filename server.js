@@ -585,6 +585,17 @@ app.get('/api/force-relogin', (req, res) => {
     res.redirect('/api/auth');
 });
 
+// App 版 OAuth 回跳：只允許 Tauri origin 與本機開發，避免 open redirect。
+function validAuthReturn(value) {
+    try {
+        const u = new URL(value);
+        const okHost = u.hostname === 'tauri.localhost' ||
+            u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+        const okProto = ['http:', 'https:', 'tauri:'].includes(u.protocol);
+        return okHost && okProto ? u.origin + '/' : null;
+    } catch { return null; }
+}
+
 // Spotify authorization URL with enhanced scopes
 app.get('/api/auth', async (req, res) => {
     // Try to reuse existing session ID if available to keep devices synced
@@ -620,14 +631,20 @@ app.get('/api/auth', async (req, res) => {
         `client_id=${CLIENT_ID}&` +
         `scope=${encodeURIComponent(scopes)}&` +
         `redirect_uri=${encodeURIComponent(REDIRECT_URI)}&` +
-        `state=${sessionId}`;
+        `state=${encodeURIComponent(sessionId + (validAuthReturn(req.query.return)
+            ? '|' + Buffer.from(validAuthReturn(req.query.return)).toString('base64url')
+            : ''))}`;
     
     res.redirect(authUrl);
 });
 
 // Spotify callback
 app.get('/callback', async (req, res) => {
-    const { code, state: sessionId } = req.query;
+    const { code, state: rawState } = req.query;
+    const [sessionId, encodedReturn] = String(rawState || '').split('|');
+    const authReturn = encodedReturn
+        ? validAuthReturn(Buffer.from(encodedReturn, 'base64url').toString())
+        : null;
     
     try {
         const response = await spotifyAxios.post('https://accounts.spotify.com/api/token', 
@@ -684,7 +701,7 @@ app.get('/callback', async (req, res) => {
             secure: process.env.NODE_ENV === 'production'
         });
         
-        res.redirect(`/?auth=success&session=${finalSessionId}`);
+        res.redirect(`${authReturn || '/'}?auth=success&session=${finalSessionId}`);
     } catch (error) {
         if (spotifyTls.isTlsCertificateError(error)) {
             console.error(spotifyTls.describeTlsError(error));

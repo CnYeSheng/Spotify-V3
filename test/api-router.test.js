@@ -227,3 +227,25 @@ test('setApiMode 寫入 localStorage 開關', () => {
   assert.equal(window.__apiRouter.setApiMode('whatever'), 'live');
   assert.equal(store.get('apiMode'), 'live');
 });
+
+test('authUrl：App 版導向後端帶 return，網頁版同源', () => {
+  const app = loadRouter({ location: { ...tauriLocation, pathname: '/' }, tauri: true });
+  assert.equal(
+    app.window.__apiRouter.authUrl(),
+    'https://api-live.lljxk.org/api/auth?return=' +
+      encodeURIComponent('http://tauri.localhost/')
+  );
+  const web = loadRouter({ location: liveLocation });
+  assert.equal(web.window.__apiRouter.authUrl(), '/api/auth');
+});
+
+test('App 頁面落在 /api/* fallback 時回根目錄自癒', () => {
+  let replaced = null;
+  const location = {
+    ...tauriLocation,
+    pathname: '/api/auth',
+    replace: (url) => { replaced = url; },
+  };
+  loadRouter({ location, tauri: true });
+  assert.equal(replaced, '/');
+});

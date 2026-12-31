@@ -4,10 +4,10 @@
   "version": "2.1.0",
   "identifier": "org.lljxk.spotify-v3",
   "build": {
-    "frontendDist": "../public",
+    "frontendDist": "../dist-app",
     "devUrl": "http://127.0.0.1:3000",
-    "beforeDevCommand": "",
-    "beforeBuildCommand": ""
+    "beforeDevCommand": "node scripts/prepare-app-dist.js",
+    "beforeBuildCommand": "node scripts/prepare-app-dist.js"
   },
   "app": {
     "withGlobalTauri": true,

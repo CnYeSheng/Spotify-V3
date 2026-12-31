@@ -70,6 +70,9 @@ jobs:
       - name: Install Tauri CLI (local devDependency)
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      - name: Prepare App frontend (dist-app, inline CSS)
+        run: node scripts/prepare-app-dist.js
+
       # 不用 tauri-action：它在 npm runner 時會自己在 args 前加 --，
       # 與 tauriScript 結尾的 -- 疊成雙重，--target 被丟給 Cargo
       # （Cargo 無 universal-apple-darwin target）導致 macOS 失敗。
@@ -124,6 +127,9 @@ jobs:
       - name: Install Tauri CLI (local devDependency)
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      - name: Prepare App frontend (dist-app, inline CSS)
+        run: node scripts/prepare-app-dist.js
+
       # gen/android 尚未進版控（第一批），CI 現場產生；
       # 之後若要客製 Android 設定，應把 gen/android 提交進 repo。
       - name: Init Android project
@@ -177,6 +183,9 @@ jobs:
 
       - name: Install Tauri CLI (local devDependency)
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Prepare App frontend (dist-app, inline CSS)
+        run: node scripts/prepare-app-dist.js
 
       # gen/apple 尚未進版控，CI 現場產生。必須經 npm run tauri 呼叫，
       # 見上方註解；--ci 跳過互動提示。

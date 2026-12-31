@@ -159,7 +159,7 @@ class EnhancedSessionManager {
             this.clearCurrentSession();
             
             // 重定向到登入頁面
-            window.location.href = '/api/auth';
+            window.location.href = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
         } catch (error) {
             this.log(`❌ 自動登入執行失敗: ${error.message}`);
         }

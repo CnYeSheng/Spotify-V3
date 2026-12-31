@@ -2120,7 +2120,7 @@ class SpotifyLyricsPlayer {
     bindEvents() {
         // 登入按鈕
         this.loginBtn?.addEventListener('click', () => {
-            const authUrl = '/api/auth';
+            const authUrl = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
             this.log(`🔗 重定向到登入頁面: ${authUrl}`);
             window.location.href = authUrl;
         });
@@ -3389,7 +3389,7 @@ class SpotifyLyricsPlayer {
             if (!authData.authenticated) {
                 this.log('🔑 認證已失效，觸發自動登入');
                 // 如果未認證，自動觸發登入流程
-                const authUrl = '/api/auth';
+                const authUrl = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
                 this.log(`🔗 自動重定向到登入頁面: ${authUrl}`);
                 window.location.href = authUrl;
             } else {
@@ -3741,7 +3741,7 @@ class SpotifyLyricsPlayer {
                             loginButton.click();
                         } else {
                             this.log('🔗 直接跳转到认证页面');
-                            window.location.href = '/api/auth';
+                            window.location.href = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
                         }
                     }, 100);
                 } else {
@@ -3784,7 +3784,7 @@ class SpotifyLyricsPlayer {
 
         // 点击重新登录
         messageDiv.onclick = () => {
-            window.location.href = '/api/auth';
+            window.location.href = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
         };
 
         document.body.appendChild(messageDiv);
@@ -3857,7 +3857,7 @@ class SpotifyLyricsPlayer {
             // 延遲重定向，給用戶一點反應時間
             setTimeout(() => {
                 this.log('🚀 執行重定向到 /api/auth');
-                window.location.href = '/api/auth';
+                window.location.href = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
             }, 2000);
 
         } catch (error) {
@@ -4246,7 +4246,7 @@ class SpotifyLyricsPlayer {
 
                             // 延迟2秒后自动跳转登录
                             setTimeout(() => {
-                                const authUrl = '/api/auth';
+                                const authUrl = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
                                 this.log(`🔗 自动重定向到登录页面: ${authUrl}`);
                                 window.location.href = authUrl;
                             }, 2000);

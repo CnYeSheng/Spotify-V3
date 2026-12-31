@@ -482,7 +482,7 @@ class AutoErrorLogger {
                     if (tm && typeof tm.triggerAuth === 'function') {
                         tm.triggerAuth();
                     } else {
-                        window.location.href = '/api/auth';
+                        window.location.href = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
                     }
                 }
             } catch (e) {}

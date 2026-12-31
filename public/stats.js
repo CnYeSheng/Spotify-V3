@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         handle401Error: async () => {
             console.log('Session expired, redirecting to auth...');
-            window.location.href = '/api/auth';
+            window.location.href = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
         }
     };
 
@@ -176,7 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!playerMock.sessionId) {
             setTimeout(() => {
                 console.log('No session ID found, triggering auto-login...');
-                window.location.href = '/api/auth';
+                window.location.href = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
             }, 2000);
         }
     }
@@ -408,7 +408,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (sessionManager) {
                     sessionManager.onSessionExpired('api-401-error');
                 } else {
-                    window.location.href = '/api/auth';
+                    window.location.href = (window.__apiRouter && window.__apiRouter.authUrl) ? window.__apiRouter.authUrl() : '/api/auth';
                 }
                 return;
             }

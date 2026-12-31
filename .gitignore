@@ -71,3 +71,5 @@ logs/
 folia-major/
 SDK-Docs/
 .test
+
+dist-app/

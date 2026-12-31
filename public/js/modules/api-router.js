@@ -199,6 +199,13 @@
   }
 
   if (isTauri) {
+    // 若頁面落在 /api/*（舊版登入導航到 tauri.localhost/api/auth，
+    // Tauri SPA fallback 回 index.html，相對資源全解析到 /api/ 下
+    // 變成 HTML，JS/CSS 全滅），立即回根目錄自癒。
+    if (isApiPath(window.location.pathname || '')) {
+      window.location.replace('/');
+      return;
+    }
     // 清除舊版 App 可能註冊的 Service Worker 與其快取：
     // Tauri custom protocol 下 SW 攔截靜態資源會造成 CSS 等載入異常
     // （白底無樣式），App 資源已本地嵌入，不需要 SW。
@@ -253,6 +260,20 @@
     directOrigin: DIRECT_ORIGIN,
     isTauri: isTauri,
     apiMode: apiMode,
+    // 登入導航：網頁版同源 /api/auth（cookie 流程不變）；
+    // App 版導向後端 /api/auth 並帶 return，OAuth callback 後
+    // server 會把 session 帶回 App origin（見 server.js /callback）。
+    // 絕不能在 App 內導航相對 /api/auth：會落在 tauri.localhost
+    // 的 SPA fallback，相對資源全變 HTML。
+    authUrl: function () {
+      if (!isTauri) return '/api/auth';
+      var origin = window.location.origin;
+      if (!origin || origin === 'null') {
+        origin = window.location.protocol + '//' + window.location.host;
+      }
+      return DIRECT_ORIGIN + '/api/auth?return=' +
+        encodeURIComponent(origin + '/');
+    },
     // 設定開關（第二批 UI 會接這裡）：切換後需重新載入頁面生效。
     setApiMode: function (mode) {
       var next = mode === 'local' ? 'local' : 'live';
