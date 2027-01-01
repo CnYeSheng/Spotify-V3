@@ -155,7 +155,15 @@ jobs:
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "::error::ANDROID_KEYSTORE_BASE64 secret is not set"; exit 1
           fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          # secret 可能混入空白/引號/CRLF 等非 base64 字元（v0.1.7 run #8 因此
+          # base64: invalid input），解碼前先只保留 base64 字元集。
+          CLEAN_B64=$(printf %s "$ANDROID_KEYSTORE_BASE64" | tr -dc 'A-Za-z0-9+/=')
+          echo "keystore secret length: raw=${#ANDROID_KEYSTORE_BASE64} cleaned=${#CLEAN_B64}"
+          printf %s "$CLEAN_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "decoded keystore bytes: $(wc -c < "$RUNNER_TEMP/release.p12")"
+          # 密碼/alias 去掉可能誤入的 CR/LF
+          ANDROID_KEYSTORE_PASSWORD=$(printf %s "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')
+          ANDROID_KEY_ALIAS=$(printf %s "$ANDROID_KEY_ALIAS" | tr -d '\r\n ')
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           echo "build-tools: $BT"
           find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | while read -r apk; do
@@ -285,7 +293,7 @@ jobs:
             done
             echo
             echo "### 注意"
-            echo "- 全部未簽章：Windows SmartScreen / macOS Gatekeeper 會跳警告，需手動允許。"
+            echo "- 桌面版未簽章：Windows SmartScreen / macOS Gatekeeper 會跳警告，需手動允許。Android APK 為 release 簽名。"
             echo "- iOS 為未簽章 IPA：需 Apple 開發者帳號（US\$99/年）簽章或 AltStore 側載（每 7 天重簽）。"
             echo "- 手機版（Android/iOS）因 Spotify DRM 限制定位為歌詞顯示＋遙控，播放交給 Spotify App。"
             echo "- 原始碼 AGPL-3.0。"
