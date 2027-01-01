@@ -147,13 +147,17 @@ jobs:
       # Tauri 產出的是未簽名 release APK，這裡 zipalign + apksigner 簽名並驗證。
       - name: Sign APK (release keystore from secrets)
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          # keystore base64 分三段存（單一 secret 貼上時曾被截斷，v0.1.7 run #9）
+          ANDROID_KEYSTORE_B64_PART1: ${{ secrets.ANDROID_KEYSTORE_B64_PART1 }}
+          ANDROID_KEYSTORE_B64_PART2: ${{ secrets.ANDROID_KEYSTORE_B64_PART2 }}
+          ANDROID_KEYSTORE_B64_PART3: ${{ secrets.ANDROID_KEYSTORE_B64_PART3 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
+          ANDROID_KEYSTORE_BASE64="${ANDROID_KEYSTORE_B64_PART1}${ANDROID_KEYSTORE_B64_PART2}${ANDROID_KEYSTORE_B64_PART3}"
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 secret is not set"; exit 1
+            echo "::error::ANDROID_KEYSTORE_B64_PART1/2/3 secrets are not set"; exit 1
           fi
           # secret 可能混入空白/引號/CRLF 等非 base64 字元（v0.1.7 run #8 因此
           # base64: invalid input），解碼前先只保留 base64 字元集。
