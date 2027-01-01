@@ -159,11 +159,25 @@ jobs:
           # base64: invalid input），解碼前先只保留 base64 字元集。
           CLEAN_B64=$(printf %s "$ANDROID_KEYSTORE_BASE64" | tr -dc 'A-Za-z0-9+/=')
           echo "keystore secret length: raw=${#ANDROID_KEYSTORE_BASE64} cleaned=${#CLEAN_B64}"
-          printf %s "$CLEAN_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
-          echo "decoded keystore bytes: $(wc -c < "$RUNNER_TEMP/release.p12")"
           # 密碼/alias 去掉可能誤入的 CR/LF
           ANDROID_KEYSTORE_PASSWORD=$(printf %s "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')
           ANDROID_KEY_ALIAS=$(printf %s "$ANDROID_KEY_ALIAS" | tr -d '\r\n ')
+          # secret 長度若不是 4 的倍數（v0.1.7 run #9 為 3097，mod 4 = 1），
+          # 嘗試截掉尾端多餘字元或補 padding 再解碼。
+          if ! printf %s "$CLEAN_B64" | base64 -d > "$RUNNER_TEMP/release.p12" 2>/dev/null; then
+            echo "strict base64 decode failed, trying tolerant decode"
+            TRIMMED=${CLEAN_B64:0:$((${#CLEAN_B64} / 4 * 4))}
+            printf %s "$TRIMMED" | base64 -d > "$RUNNER_TEMP/release.p12"
+          fi
+          echo "decoded keystore bytes: $(wc -c < "$RUNNER_TEMP/release.p12")"
+          # 簽名前先驗證 keystore 能用密碼開啟，失敗就明確報錯
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.p12" -storetype PKCS12 \
+              -storepass "$ANDROID_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/ks-list.txt" 2>&1; then
+            echo "::error::keystore cannot be opened with ANDROID_KEYSTORE_PASSWORD; re-set ANDROID_KEYSTORE_BASE64 secret from a fresh base64 -w0 encoding"
+            cat "$RUNNER_TEMP/ks-list.txt"
+            exit 1
+          fi
+          grep -E 'Your keystore contains|Entry type' "$RUNNER_TEMP/ks-list.txt" || true
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           echo "build-tools: $BT"
           find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | while read -r apk; do
