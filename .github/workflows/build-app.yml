@@ -95,7 +95,7 @@ jobs:
             src-tauri/target/**/bundle/deb/*.deb
 
   android:
-    name: Android (arm64 APK, unsigned debug-signing)
+    name: Android (arm64 APK, release-signed)
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
@@ -141,6 +141,34 @@ jobs:
         env:
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
         run: npm run tauri -- android build --apk --target aarch64
+
+      # Release 簽名：keystore 只存在 GitHub Secrets（ANDROID_KEYSTORE_BASE64 /
+      # ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS），不進 repo。
+      # Tauri 產出的是未簽名 release APK，這裡 zipalign + apksigner 簽名並驗證。
+      - name: Sign APK (release keystore from secrets)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is not set"; exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          echo "build-tools: $BT"
+          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | while read -r apk; do
+            echo "signing $apk"
+            "$BT/zipalign" -f -p 4 "$apk" "$apk.aligned"
+            mv "$apk.aligned" "$apk"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.p12" \
+              --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --key-pass "pass:$ANDROID_KEYSTORE_PASSWORD" "$apk"
+            "$BT/apksigner" verify --verbose --print-certs "$apk" | head -5
+          done
+          rm -f "$RUNNER_TEMP/release.p12"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
