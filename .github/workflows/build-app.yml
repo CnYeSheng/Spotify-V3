@@ -288,6 +288,8 @@ jobs:
             -o -iname '*.AppImage' -o -iname '*.deb' -o -iname '*.apk' -o -iname '*.ipa' \) \
             -print0 | while IFS= read -r -d '' f; do
               base="$(basename "$f")"
+              # APK 已 release 簽名，檔名去掉 unsigned 避免誤會
+              case "$base" in *.apk) base="Spotify-V3-${GITHUB_REF_NAME}.apk";; esac
               [ -e "release-assets/$base" ] || cp "$f" "release-assets/$base"
             done
           ls -lh release-assets || true
