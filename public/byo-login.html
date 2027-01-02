@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotify 登入（自帶 Client ID）</title>
+<script src="js/modules/api-router.js"></script>
+<style>body{background:#121212;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;padding:20px}a{color:#1db954}</style>
+</head><body><div><p id="msg">正在前往 Spotify 登入…</p>
+<p><a href="#" id="fallback" hidden>若未自動跳轉，點此重試</a></p></div>
+<script>
+(function () {
+  var id = '', secret = '';
+  try {
+    id = localStorage.getItem('spotifyByoClientId') || '';
+    secret = localStorage.getItem('spotifyByoClientSecret') || '';
+  } catch (e) {}
+  var ret = new URLSearchParams(location.search).get('return') || '';
+  function fail(text) {
+    document.getElementById('msg').textContent = text;
+    var a = document.getElementById('fallback');
+    a.hidden = false; a.textContent = '回首頁（改用預設登入請先清除自帶憑證）';
+    a.href = '/';
+  }
+  if (!id || !secret) { location.replace('/api/auth'); return; }
+  fetch('/api/auth/byo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientId: id, clientSecret: secret, return: ret })
+  }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (r) {
+      if (r.ok && r.j.authUrl) location.replace(r.j.authUrl);
+      else fail('登入失敗：' + ((r.j && r.j.error) || '請檢查 Client ID/Secret 與 Redirect URI 設定'));
+    })
+    .catch(function () { fail('連不上後端，請稍後再試'); });
+})();
+</script></body></html>

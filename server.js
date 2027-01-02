@@ -23,6 +23,9 @@ const soloistBridge = require('./api/soloist-bridge');
 const lyricsService = require('./lyrics');
 const logger = require('./utils/logger');
 const monitor = require('./utils/monitor');
+const byo = require('./utils/byoCredentials');
+const byoPending = new byo.PendingAuthStore();
+const byoRate = new byo.RateLimiter(10, 10*60*1000);
 
 // Spotify 專用 HTTP client：預設完整 TLS 驗證；僅當使用者明確設
 // SPOTIFY_ALLOW_INSECURE_TLS=true 才略過憑證驗證（只影響 Spotify 連線，
@@ -596,6 +599,39 @@ function validAuthReturn(value) {
     } catch { return null; }
 }
 
+const SPOTIFY_SCOPES = ['user-read-currently-playing','user-read-playback-state','user-modify-playback-state','user-read-playback-position','user-read-private','user-library-modify','user-library-read','playlist-read-private','playlist-read-collaborative','streaming'].join(' ');
+function buildAuthorizeUrl(clientId, state) {
+    return 'https://accounts.spotify.com/authorize?response_type=code' +
+        '&client_id=' + encodeURIComponent(clientId) +
+        '&scope=' + encodeURIComponent(SPOTIFY_SCOPES) +
+        '&redirect_uri=' + encodeURIComponent(REDIRECT_URI) +
+        '&state=' + encodeURIComponent(state);
+}
+function authState(sessionId, returnValue, pendingId) {
+    const ret = validAuthReturn(returnValue);
+    return sessionId + '|' + (ret ? Buffer.from(ret).toString('base64url') : '') +
+        (pendingId ? '|' + pendingId : '');
+}
+// BYO: 前端顯示要填進自己 Spotify App 的 Redirect URI（站方實際值）
+app.get('/api/byo-config', (req, res) => {
+    res.json({ redirectUri: REDIRECT_URI, byoEnabled: true });
+});
+// BYO: 用 POST 接收使用者自己的 Client ID/Secret（不進 URL/log），
+// 回傳 Spotify authorize URL；憑證以 pending id 綁定 OAuth state。
+app.post('/api/auth/byo', async (req, res) => {
+    if (!byoRate.allow(req.ip || 'unknown')) {
+        return res.status(429).json({ error: '嘗試次數過多，請稍後再試' });
+    }
+    const v = byo.validateByoCredentials(req.body && req.body.clientId, req.body && req.body.clientSecret);
+    if (!v.ok) return res.status(400).json({ error: v.error });
+    byoPending.prune();
+    let sessionId = null;
+    try { const session = await getUserSession(req); if (session) sessionId = req.sessionId; } catch (e) {}
+    if (!sessionId) sessionId = generateSessionId();
+    const pendingId = byoPending.create({ clientId: v.clientId, clientSecret: v.clientSecret });
+    res.json({ authUrl: buildAuthorizeUrl(v.clientId, authState(sessionId, req.body && req.body.return, pendingId)) });
+});
+
 // Spotify authorization URL with enhanced scopes
 app.get('/api/auth', async (req, res) => {
     // Try to reuse existing session ID if available to keep devices synced
@@ -613,27 +649,7 @@ app.get('/api/auth', async (req, res) => {
         sessionId = generateSessionId();
     }
     
-    const scopes = [
-        'user-read-currently-playing',
-        'user-read-playback-state',
-        'user-modify-playback-state',
-        'user-read-playback-position',
-        'user-read-private',  // 這個權限用於檢測會員狀態
-        'user-library-modify',
-        'user-library-read',
-        'playlist-read-private',
-        'playlist-read-collaborative',
-        'streaming'
-    ].join(' ');
-    
-    const authUrl = `https://accounts.spotify.com/authorize?` +
-        `response_type=code&` +
-        `client_id=${CLIENT_ID}&` +
-        `scope=${encodeURIComponent(scopes)}&` +
-        `redirect_uri=${encodeURIComponent(REDIRECT_URI)}&` +
-        `state=${encodeURIComponent(sessionId + (validAuthReturn(req.query.return)
-            ? '|' + Buffer.from(validAuthReturn(req.query.return)).toString('base64url')
-            : ''))}`;
+    const authUrl = buildAuthorizeUrl(CLIENT_ID, authState(sessionId, req.query.return));
     
     res.redirect(authUrl);
 });
@@ -641,7 +657,9 @@ app.get('/api/auth', async (req, res) => {
 // Spotify callback
 app.get('/callback', async (req, res) => {
     const { code, state: rawState } = req.query;
-    const [sessionId, encodedReturn] = String(rawState || '').split('|');
+    const [sessionId, encodedReturn, pendingId] = String(rawState || '').split('|');
+    const pendingCreds = pendingId ? byoPending.take(pendingId) : null;
+    const creds = pendingCreds || { clientId: CLIENT_ID, clientSecret: CLIENT_SECRET };
     const authReturn = encodedReturn
         ? validAuthReturn(Buffer.from(encodedReturn, 'base64url').toString())
         : null;
@@ -652,8 +670,8 @@ app.get('/callback', async (req, res) => {
                 grant_type: 'authorization_code',
                 code: code,
                 redirect_uri: REDIRECT_URI,
-                client_id: CLIENT_ID,
-                client_secret: CLIENT_SECRET
+                client_id: creds.clientId,
+                client_secret: creds.clientSecret
             }),
             {
                 headers: {
@@ -663,6 +681,8 @@ app.get('/callback', async (req, res) => {
         );
         
         const sessionData = {
+            ...(pendingCreds ? { byoClientId: pendingCreds.clientId,
+                byoClientSecretEnc: byo.encryptSecret(pendingCreds.clientSecret) } : {}),
             accessToken: response.data.access_token,
             refreshToken: response.data.refresh_token,
             expiresAt: Date.now() + (response.data.expires_in * 1000)
@@ -684,7 +704,8 @@ app.get('/callback', async (req, res) => {
             for (const [sid, existingSession] of userSessions.entries()) {
                 if (existingSession.userProfile && 
                     existingSession.userProfile.data && 
-                    existingSession.userProfile.data.id === userId) {
+                    existingSession.userProfile.data.id === userId &&
+                    (existingSession.byoClientId || null) === (pendingCreds ? pendingCreds.clientId : null)) {
                     console.log(`♻️ Reusing existing session ${sid} for Spotify user ${userId}`);
                     finalSessionId = sid;
                     break;
@@ -2311,8 +2332,8 @@ async function refreshAccessToken(session, sessionId, options) {
                 new URLSearchParams({
                     grant_type: 'refresh_token',
                     refresh_token: session.refreshToken,
-                    client_id: CLIENT_ID,
-                    client_secret: CLIENT_SECRET
+                    client_id: byo.resolveCredentials(session, { clientId: CLIENT_ID, clientSecret: CLIENT_SECRET }).clientId,
+                    client_secret: byo.resolveCredentials(session, { clientId: CLIENT_ID, clientSecret: CLIENT_SECRET }).clientSecret
                 }),
                 {
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

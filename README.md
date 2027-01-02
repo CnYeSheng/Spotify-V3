@@ -453,3 +453,22 @@ CI：`.github/workflows/build-app.yml`（手動觸發或推 `v*` tag）以 matri
   提供對應原始碼；網站頁面已附原始碼連結。
 - `soloist/` 為改授權前即存在的第三方預建 bundle，不在本專案
   AGPL-3.0 授權範圍內，公開散布前請先確認其原作者條款（見 NOTICE）。
+
+## BYO Client ID（公開使用）
+
+Spotify Personal 方案每個 App 上限 5 位白名單使用者，Business 方案需
+已登記公司/商號。公開散布時，每位使用者可自帶 Spotify Developer App
+憑證，用自己的額度登入：
+
+1. 到 https://developer.spotify.com/dashboard 建立 App（需 Premium）。
+2. Redirect URI 填站方後端的實際值（頁面左下「🔑 自帶 Client ID」
+   設定介面會顯示並可複製；即後端 `REDIRECT_URI`，路徑為 `/callback`）。
+3. 勾選 Web API；在 User Management 把自己的 Spotify email 加白名單。
+4. 在設定介面填 Client ID / Client Secret 儲存，重新登入即可；
+   清除後改回站方預設憑證。
+
+安全設計：Secret 存使用者裝置 localStorage，登入時以 POST 送後端
+（不進 URL/log），後端以 AES-256-GCM 加密存入 session 供 token
+refresh（金鑰由 `BYO_ENCRYPTION_KEY` 或站方 `SPOTIFY_CLIENT_SECRET`
+衍生；兩者皆未設時用程序內隨機金鑰，重啟後 BYO 使用者需重新登入）。
+未填 BYO 時行為與原本站方憑證完全相同。

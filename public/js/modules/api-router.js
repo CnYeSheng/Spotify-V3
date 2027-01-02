@@ -266,11 +266,16 @@
     // 絕不能在 App 內導航相對 /api/auth：會落在 tauri.localhost
     // 的 SPA fallback，相對資源全變 HTML。
     authUrl: function () {
+      // BYO Client ID：經 byo-login.html 以 POST 送憑證（不進 URL）。
+      var byo = false;
+      try { byo = !!localStorage.getItem('spotifyByoClientId'); } catch (e) {}
+      if (byo && !isTauri) return '/byo-login.html';
       if (!isTauri) return '/api/auth';
       var origin = window.location.origin;
       if (!origin || origin === 'null') {
         origin = window.location.protocol + '//' + window.location.host;
       }
+      if (byo) return '/byo-login.html?return=' + encodeURIComponent(origin + '/');
       return DIRECT_ORIGIN + '/api/auth?return=' +
         encodeURIComponent(origin + '/');
     },
